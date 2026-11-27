@@ -1,0 +1,16 @@
+{
+    "configurations": [
+        {
+            "name": "PIC32MZ",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "C:/Program Files/Microchip/MPLABX/v6.35/packs/Microchip/PIC32MZ-EF_DFP/1.6.179/include/**"
+            ],
+            "defines": [
+                "__32MZ2048EFH100__"
+            ],
+            "compilerPath": "C:/Program Files/Microchip/xc32/v4.60/bin/xc32-gcc.exe"
+        }
+    ],
+    "version": 4
+}

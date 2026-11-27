@@ -1,0 +1,19 @@
+{
+    "projectType": "mplabx",
+    "sourceProject": "c:\\Users\\davec\\GIT\\Pic32mzCNC_xc32",
+    "device": "32MZ2048EFH100",
+    "imported": "2026-11-24T06:59:57.111Z",
+    "lastSync": "2026-11-24T06:59:57.111Z",
+    "usesBootloader": true,
+    "toolchain": {
+        "compiler": "XC32",
+        "compilerPath": "C:/Program Files/Microchip/xc32/v5.10/bin",
+        "dfpPath": "C:/Program Files/Microchip/MPLABX/v6.20/packs/Microchip/PIC32MZ-EF_DFP/1.6.179"
+    },
+    "folders": {
+        "mccGenerated": "",
+        "userCode": [
+            "srcs"
+        ]
+    }
+}
