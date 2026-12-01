@@ -248,7 +248,7 @@ Microchip PIC32 Memory-Usage Report By Module
         1072           0           0        1072         430    data_init                                    data_init
          988           0           0         988         3dc    _umoddi3.o                                   libgcc.a
          932           0           0         932         3a4    _udivdi3.o                                   libgcc.a
-           0         776           0         776         308    cc58dpfP.o                                   C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+           0         776           0         776         308    ccYQyfE1.o                                   C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
          708           0          36         744         2e8    sbrk.o                                       libpic32.a
          588           0           0         588         24c    startup.o                                    ../objs/startup.o
          516           0           0         516         204    __fmt_x.o                                    libc-musl.a
@@ -379,20 +379,20 @@ Discarded input sections
  .MIPS.abiflags
                 0x00000000       0x18 ../objs/startup.o
  .pdr           0x00000000       0xe0 ../objs/startup.o
- .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
+ .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
  .MIPS.abiflags
-                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
- .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
- .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
- .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+ .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+ .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+ .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
  .MIPS.abiflags
-                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
- .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+ .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
  .text          0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .data          0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .bss           0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
@@ -1223,8 +1223,8 @@ LOAD ../objs/peripheral/pins.o
 LOAD ../objs/peripheral/plib_coretimer.o
 LOAD ../objs/peripheral/uart4.o
 LOAD ../objs/startup.o
-LOAD C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
-LOAD C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+LOAD C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+LOAD C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 LOAD C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a
 START GROUP
 LOAD C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a
@@ -3341,9 +3341,9 @@ END GROUP
  .gnu.attributes
                 0x00000060       0x10 ../objs/startup.o
  .gnu.attributes
-                0x00000070       0x10 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
+                0x00000070       0x10 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
  .gnu.attributes
-                0x00000080       0x10 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0x00000080       0x10 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
  .gnu.attributes
                 0x00000090       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .gnu.attributes
@@ -3537,8 +3537,8 @@ LOAD data_init
  .note          0x00000150       0x18 ../objs/peripheral/plib_coretimer.o
  .note          0x00000168       0x18 ../objs/peripheral/uart4.o
  .note          0x00000180       0x18 ../objs/startup.o
- .note          0x00000198       0x18 C:\Users\davec\AppData\Local\Temp\ccCx2t88.o
- .note          0x000001b0      0x234 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+ .note          0x00000198       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .note          0x000001b0      0x234 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
  .note          0x000003e4       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .note          0x000003fc       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
  .note          0x00000414       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
@@ -3612,47 +3612,47 @@ LOAD data_init
 .__vector_offset_BF810540_data
                 0xbf810540      0x178
  .__vector_offset_BF810540_data
-                0xbf810540      0x178 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810540      0x178 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810740_data
                 0xbf810740       0xfc
  .__vector_offset_BF810740_data
-                0xbf810740       0xfc C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810740       0xfc C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF8106F4_data
                 0xbf8106f4       0x40
  .__vector_offset_BF8106F4_data
-                0xbf8106f4       0x40 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf8106f4       0x40 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810874_data
                 0xbf810874       0x18
  .__vector_offset_BF810874_data
-                0xbf810874       0x18 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810874       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF8106D8_data
                 0xbf8106d8       0x14
  .__vector_offset_BF8106D8_data
-                0xbf8106d8       0x14 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf8106d8       0x14 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810858_data
                 0xbf810858       0x14
  .__vector_offset_BF810858_data
-                0xbf810858       0x14 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810858       0x14 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810840_data
                 0xbf810840        0xc
  .__vector_offset_BF810840_data
-                0xbf810840        0xc C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810840        0xc C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810850_data
                 0xbf810850        0x4
  .__vector_offset_BF810850_data
-                0xbf810850        0x4 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810850        0x4 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .__vector_offset_BF810894_data
                 0xbf810894        0x4
  .__vector_offset_BF810894_data
-                0xbf810894        0x4 C:\Users\davec\AppData\Local\Temp\cc58dpfP.o
+                0xbf810894        0x4 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
 
 .data.uart4_tx_s
                 0x80000030        0xc
