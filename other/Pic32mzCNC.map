@@ -130,74 +130,74 @@ section                    address  length [bytes]      (dec)  Description
 .text                   0x9d001f6c          0x780        1920  App's exec code 
 .text.__fmt_x           0x9d0026ec          0x204         516   
 .text.CORE_TIMER_Handle 0x9d0028f0          0x1b8         440   
-.text._sbrk_init.part.0 0x9d002aa8          0x194         404   
-.text.__pop_int         0x9d002c3c          0x188         392   
-.text.configure_periphe 0x9d002dc4          0x160         352   
-.text.__fmt_d           0x9d002f24          0x158         344   
-.text.__cvt_u           0x9d00307c          0x138         312   
-.text.__pop_ptr         0x9d0031b4          0x12c         300   
-.text.UART4_TX_Handler  0x9d0032e0          0x124         292   
-.text.__pad             0x9d003404           0xfc         252   
-.text.__fmt_o           0x9d003500           0xf4         244   
-.text.UART4_RX_Handler  0x9d0035f4           0xe4         228   
-.text.general_exception 0x9d0036d8           0xdc         220   
-.text._cache_err_except 0x9d0037b4           0xd8         216   
-.text.simple_tlb_refill 0x9d00388c           0xd8         216   
-.text.__simple_search_f 0x9d003964           0xc8         200   
-.text.vsnprintf         0x9d003a2c           0xc0         192   
-.tlb.__pic32_tlb_init_e 0x9d003aec           0xbc         188   
-.text.__fmt_u           0x9d003ba8           0xbc         188   
-.text.floor             0x9d003c64           0xb0         176   
-.text.PINS_Initialize   0x9d003d14           0xa8         168   
-.text._sbrk             0x9d003dbc           0xa8         168   
-.text.__fmt_s           0x9d003e64           0xa4         164   
-.text.UART4_Initialize  0x9d003f08           0xa0         160   
-.text.__simple_malloc   0x9d003fa8           0xa0         160   
-.text.scalbn            0x9d004048           0x8c         140   
-.text.normalize         0x9d0040d4           0x88         136   
-.text                   0x9d00415c           0x7c         124  App's exec code 
-.text.atoi              0x9d0041d8           0x7c         124   
-.rodata.cst8            0x9d004258           0x78         120   
-.text.UART4_Write       0x9d0042d0           0x68         104   
-.text.CORETIMER_Start   0x9d004338           0x64         100   
-.text.__simple_free     0x9d00439c           0x60          96   
-.text.__string_out      0x9d0043fc           0x60          96   
-.text.CORE_TIMER_Interr 0x9d00445c           0x5c          92   
-.text._get_heap_left_sp 0x9d0044b8           0x5c          92   
-.text.__fmt_state       0x9d004514           0x58          88   
-.text.main_entry        0x9d00456c           0x54          84   
-.text.__pop_float       0x9d0045c0           0x50          80   
-.text._bootstrap_except 0x9d004610           0x48          72   
-.text._general_exceptio 0x9d004658           0x48          72   
-.text._cache_err_except 0x9d0046a0           0x48          72   
-.text._simple_tlb_refil 0x9d0046e8           0x48          72   
-.text.Config            0x9d004730           0x40          64   
-.text.UART4_ReadAvailab 0x9d004770           0x40          64   
-.text.__expand_heap     0x9d0047b0           0x3c          60   
-.text.vfprintf          0x9d0047ec           0x3c          60   
-.text                   0x9d004828           0x78         120  App's exec code 
-.text.CORETIMER_DelayMs 0x9d0048a0           0x34          52   
-.rodata.msg             0x9d0048d4           0x32          50   
-.rodata.main.str1.4     0x9d004908           0x2c          44   
-.text.CORETIMER_Initial 0x9d004934           0x2c          44   
-.text._stub_sbd_memlayo 0x9d004960           0x2c          44   
-.text.memcpy            0x9d00498c           0x2c          44   
-.text.strlen            0x9d0049b8           0x2c          44   
-.text.__init_search_fl  0x9d0049e4           0x28          40   
-.text.sprintf           0x9d004a0c           0x28          40   
-.text.memset            0x9d004a34           0x28          40   
-.text.strcpy            0x9d004a5c           0x28          40   
-.text.stpcpy            0x9d004a84           0x20          32   
-.text                   0x9d004aa4           0x20          32  App's exec code 
-.text.tolower           0x9d004ac4           0x1c          28   
-.text.toupper           0x9d004ae0           0x1c          28   
-.MIPS.abiflags          0x9d004b00           0x18          24   
-.text                   0x9d004b18           0x30          48  App's exec code 
-.rodata                 0x9d004b48           0x16          22  Read-only const 
-.rodata                 0x9d004b60           0x14          20  Read-only const 
-.text.vsprintf          0x9d004b74           0x14          20   
-.text._on_bootstrap     0x9d004b88            0x8           8   
-      Total kseg0_program_mem used  :      0x4b7c       19324  0.9% of 0x200000
+.text.configure_periphe 0x9d002aa8          0x19c         412   
+.text._sbrk_init.part.0 0x9d002c44          0x194         404   
+.text.__pop_int         0x9d002dd8          0x188         392   
+.text.__fmt_d           0x9d002f60          0x158         344   
+.text.__cvt_u           0x9d0030b8          0x138         312   
+.text.__pop_ptr         0x9d0031f0          0x12c         300   
+.text.UART4_TX_Handler  0x9d00331c          0x124         292   
+.text.__pad             0x9d003440           0xfc         252   
+.text.__fmt_o           0x9d00353c           0xf4         244   
+.text.UART4_RX_Handler  0x9d003630           0xe4         228   
+.text.general_exception 0x9d003714           0xdc         220   
+.text._cache_err_except 0x9d0037f0           0xd8         216   
+.text.simple_tlb_refill 0x9d0038c8           0xd8         216   
+.text.__simple_search_f 0x9d0039a0           0xc8         200   
+.text.vsnprintf         0x9d003a68           0xc0         192   
+.tlb.__pic32_tlb_init_e 0x9d003b28           0xbc         188   
+.text.__fmt_u           0x9d003be4           0xbc         188   
+.text.floor             0x9d003ca0           0xb0         176   
+.text.PINS_Initialize   0x9d003d50           0xa8         168   
+.text._sbrk             0x9d003df8           0xa8         168   
+.text.__fmt_s           0x9d003ea0           0xa4         164   
+.text.UART4_Initialize  0x9d003f44           0xa0         160   
+.text.__simple_malloc   0x9d003fe4           0xa0         160   
+.text.scalbn            0x9d004084           0x8c         140   
+.text.normalize         0x9d004110           0x88         136   
+.text                   0x9d004198           0x7c         124  App's exec code 
+.text.atoi              0x9d004214           0x7c         124   
+.rodata.cst8            0x9d004290           0x78         120   
+.text.UART4_Write       0x9d004308           0x68         104   
+.text.CORETIMER_Start   0x9d004370           0x64         100   
+.text.__simple_free     0x9d0043d4           0x60          96   
+.text.__string_out      0x9d004434           0x60          96   
+.text.CORE_TIMER_Interr 0x9d004494           0x5c          92   
+.text._get_heap_left_sp 0x9d0044f0           0x5c          92   
+.text.__fmt_state       0x9d00454c           0x58          88   
+.text.main_entry        0x9d0045a4           0x54          84   
+.text.__pop_float       0x9d0045f8           0x50          80   
+.text._bootstrap_except 0x9d004648           0x48          72   
+.text._general_exceptio 0x9d004690           0x48          72   
+.text._cache_err_except 0x9d0046d8           0x48          72   
+.text._simple_tlb_refil 0x9d004720           0x48          72   
+.text.Config            0x9d004768           0x40          64   
+.text.UART4_ReadAvailab 0x9d0047a8           0x40          64   
+.text.__expand_heap     0x9d0047e8           0x3c          60   
+.text.vfprintf          0x9d004824           0x3c          60   
+.text                   0x9d004860           0x78         120  App's exec code 
+.text.CORETIMER_DelayMs 0x9d0048d8           0x34          52   
+.rodata.msg             0x9d00490c           0x32          50   
+.rodata.main.str1.4     0x9d004940           0x2c          44   
+.text.CORETIMER_Initial 0x9d00496c           0x2c          44   
+.text._stub_sbd_memlayo 0x9d004998           0x2c          44   
+.text.memcpy            0x9d0049c4           0x2c          44   
+.text.strlen            0x9d0049f0           0x2c          44   
+.text.__init_search_fl  0x9d004a1c           0x28          40   
+.text.sprintf           0x9d004a44           0x28          40   
+.text.memset            0x9d004a6c           0x28          40   
+.text.strcpy            0x9d004a94           0x28          40   
+.text.stpcpy            0x9d004abc           0x20          32   
+.text                   0x9d004adc           0x20          32  App's exec code 
+.text.tolower           0x9d004afc           0x1c          28   
+.text.toupper           0x9d004b18           0x1c          28   
+.MIPS.abiflags          0x9d004b38           0x18          24   
+.text                   0x9d004b50           0x30          48  App's exec code 
+.rodata                 0x9d004b80           0x16          22  Read-only const 
+.rodata                 0x9d004b98           0x14          20  Read-only const 
+.text.vsprintf          0x9d004bac           0x14          20   
+.text._on_bootstrap     0x9d004bc0            0x8           8   
+      Total kseg0_program_mem used  :      0x4bb8       19384  0.9% of 0x200000
 
 kseg1 Boot-Memory Usage
 section                    address  length [bytes]      (dec)  Description
@@ -206,7 +206,7 @@ section                    address  length [bytes]      (dec)  Description
 .bev_excpt              0xbfc00380           0x10          16  BEV-Exception 
          Total kseg1_boot_mem used  :       0x1c8         456  39.6% of 0x480
         --------------------------------------------------------------------------
-         Total Program Memory used  :      0x4d44       19780  0.9% of 0x200480
+         Total Program Memory used  :      0x4d80       19840  0.9% of 0x200480
         --------------------------------------------------------------------------
 
 
@@ -248,12 +248,12 @@ Microchip PIC32 Memory-Usage Report By Module
         1072           0           0        1072         430    data_init                                    data_init
          988           0           0         988         3dc    _umoddi3.o                                   libgcc.a
          932           0           0         932         3a4    _udivdi3.o                                   libgcc.a
-           0         776           0         776         308    ccYQyfE1.o                                   C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+           0         776           0         776         308    ccDOcHAO.o                                   C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
          708           0          36         744         2e8    sbrk.o                                       libpic32.a
          588           0           0         588         24c    startup.o                                    ../objs/startup.o
+         520           0           0         520         208    initialize.o                                 ../objs/initialize.o
          516           0           0         516         204    __fmt_x.o                                    libc-musl.a
          456          36           0         492         1ec    pic32_init_cache.o                           libpic32.a
-         460           0           0         460         1cc    initialize.o                                 ../objs/initialize.o
          448           0           0         448         1c0    interrupts.o                                 ../objs/interrupts.o
          392           0           0         392         188    __pop_int.o                                  libc-musl.a
          344           0           0         344         158    __fmt_d.o                                    libc-musl.a
@@ -302,7 +302,7 @@ Microchip PIC32 Memory-Usage Report By Module
            0           0           4           4           4    errno.o                                      libpic32.a
           96           0           0          96          60    misc                                         misc
 --------------------------------------------------------------------------------
-       20352         840         312       21504        5400    ../bins/Pic32mzCNC.elf
+       20412         840         312       21564        543c    ../bins/Pic32mzCNC.elf
 
 
 Discarded input sections
@@ -331,9 +331,25 @@ Discarded input sections
  .reginfo       0x00000000       0x18 ../objs/peripheral/pins.o
  .MIPS.abiflags
                 0x00000000       0x18 ../objs/peripheral/pins.o
- .pdr           0x00000000       0x40 ../objs/peripheral/pins.o
+ .pdr           0x00000000      0x140 ../objs/peripheral/pins.o
  .text.PPS_Setup
                 0x00000000       0x44 ../objs/peripheral/pins.o
+ .text.GPIO_PortRead
+                0x00000000       0x18 ../objs/peripheral/pins.o
+ .text.GPIO_PortWrite
+                0x00000000       0x2c ../objs/peripheral/pins.o
+ .text.GPIO_PortLatchRead
+                0x00000000       0x18 ../objs/peripheral/pins.o
+ .text.GPIO_PortSet
+                0x00000000       0x1c ../objs/peripheral/pins.o
+ .text.GPIO_PortClear
+                0x00000000       0x1c ../objs/peripheral/pins.o
+ .text.GPIO_PortToggle
+                0x00000000       0x1c ../objs/peripheral/pins.o
+ .text.GPIO_PortInputEnable
+                0x00000000       0x1c ../objs/peripheral/pins.o
+ .text.GPIO_PortOutputEnable
+                0x00000000       0x1c ../objs/peripheral/pins.o
  .text          0x00000000        0x0 ../objs/peripheral/plib_coretimer.o
  .data          0x00000000        0x0 ../objs/peripheral/plib_coretimer.o
  .bss           0x00000000        0x0 ../objs/peripheral/plib_coretimer.o
@@ -379,20 +395,20 @@ Discarded input sections
  .MIPS.abiflags
                 0x00000000       0x18 ../objs/startup.o
  .pdr           0x00000000       0xe0 ../objs/startup.o
- .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+ .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
  .MIPS.abiflags
-                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
- .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
- .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
- .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .text          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
+ .data          0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
+ .bss           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
+ .reginfo       0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
  .MIPS.abiflags
-                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
- .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0x00000000       0x18 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
+ .pdr           0x00000000        0x0 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
  .text          0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .data          0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .bss           0x00000000        0x0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
@@ -1223,8 +1239,8 @@ LOAD ../objs/peripheral/pins.o
 LOAD ../objs/peripheral/plib_coretimer.o
 LOAD ../objs/peripheral/uart4.o
 LOAD ../objs/startup.o
-LOAD C:\Users\davec\AppData\Local\Temp\ccITT34D.o
-LOAD C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+LOAD C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+LOAD C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 LOAD C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a
 START GROUP
 LOAD C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a
@@ -2830,7 +2846,7 @@ END GROUP
  *.elf(.debug_sfnames)
  *(.debug_sfnames)
 
-.debug_aranges  0x00000000      0x7a0
+.debug_aranges  0x00000000      0x7e0
  *.elf(.debug_aranges)
  *(.debug_aranges)
  .debug_aranges
@@ -2840,411 +2856,412 @@ END GROUP
  .debug_aranges
                 0x00000050       0x20 ../objs/main.o
  .debug_aranges
-                0x00000070       0x28 ../objs/peripheral/pins.o
+                0x00000070       0x68 ../objs/peripheral/pins.o
  .debug_aranges
-                0x00000098       0x68 ../objs/peripheral/plib_coretimer.o
+                0x000000d8       0x68 ../objs/peripheral/plib_coretimer.o
  .debug_aranges
-                0x00000100       0x88 ../objs/peripheral/uart4.o
+                0x00000140       0x88 ../objs/peripheral/uart4.o
  .debug_aranges
-                0x00000188       0x50 ../objs/startup.o
+                0x000001c8       0x50 ../objs/startup.o
  .debug_aranges
-                0x000001d8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+                0x00000218       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .debug_aranges
-                0x000001f8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+                0x00000238       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
  .debug_aranges
-                0x00000218       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+                0x00000258       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
  .debug_aranges
-                0x00000238       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+                0x00000278       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
  .debug_aranges
-                0x00000258       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+                0x00000298       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
  .debug_aranges
-                0x00000278       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+                0x000002b8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
  .debug_aranges
-                0x00000298       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+                0x000002d8       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
  .debug_aranges
-                0x000002c8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+                0x00000308       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
  .debug_aranges
-                0x000002e8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+                0x00000328       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
  .debug_aranges
-                0x00000308       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+                0x00000348       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
  .debug_aranges
-                0x00000328       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+                0x00000368       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
  .debug_aranges
-                0x00000348       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+                0x00000388       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
  .debug_aranges
-                0x00000368       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+                0x000003a8       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
  .debug_aranges
-                0x00000390       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+                0x000003d0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
  .debug_aranges
-                0x000003b0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+                0x000003f0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
  .debug_aranges
-                0x000003d0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+                0x00000410       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
  .debug_aranges
-                0x000003f0       0x50 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+                0x00000430       0x50 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
  .debug_aranges
-                0x00000440       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+                0x00000480       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
  .debug_aranges
-                0x00000460       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+                0x000004a0       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
  .debug_aranges
-                0x00000488       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+                0x000004c8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
  .debug_aranges
-                0x000004a8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+                0x000004e8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
  .debug_aranges
-                0x000004c8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+                0x00000508       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
  .debug_aranges
-                0x000004e8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+                0x00000528       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
  .debug_aranges
-                0x00000508       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+                0x00000548       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
  .debug_aranges
-                0x00000528       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+                0x00000568       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
  .debug_aranges
-                0x00000548       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+                0x00000588       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
  .debug_aranges
-                0x00000568       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+                0x000005a8       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
  .debug_aranges
-                0x00000590       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+                0x000005d0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
  .debug_aranges
-                0x000005b0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+                0x000005f0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
  .debug_aranges
-                0x000005d0       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+                0x00000610       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
  .debug_aranges
-                0x00000600       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+                0x00000640       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
  .debug_aranges
-                0x00000620       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+                0x00000660       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
  .debug_aranges
-                0x00000668       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
+                0x000006a8       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
  .debug_aranges
-                0x00000680       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+                0x000006c0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
  .debug_aranges
-                0x000006a0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+                0x000006e0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
  .debug_aranges
-                0x000006c0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+                0x00000700       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
  .debug_aranges
-                0x000006e0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+                0x00000720       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
  .debug_aranges
-                0x00000700       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+                0x00000740       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
  .debug_aranges
-                0x00000720       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+                0x00000760       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
  .debug_aranges
-                0x00000740       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+                0x00000780       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
  .debug_aranges
-                0x00000760       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+                0x000007a0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
  .debug_aranges
-                0x00000780       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+                0x000007c0       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
 .debug_pubnames
  *.elf(.debug_pubnames)
  *(.debug_pubnames)
 
-.debug_info     0x00000000     0x85a0
+.debug_info     0x00000000     0x89c8
  *.elf(.debug_info .gnu.linkonce.wi.*)
  *(.debug_info .gnu.linkonce.wi.*)
- .debug_info    0x00000000      0x3fc ../objs/initialize.o
- .debug_info    0x000003fc       0xa3 ../objs/interrupts.o
- .debug_info    0x0000049f      0x451 ../objs/main.o
- .debug_info    0x000008f0      0x62c ../objs/peripheral/pins.o
- .debug_info    0x00000f1c      0x608 ../objs/peripheral/plib_coretimer.o
- .debug_info    0x00001524      0xb39 ../objs/peripheral/uart4.o
- .debug_info    0x0000205d       0x85 ../objs/startup.o
- .debug_info    0x000020e2       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_info    0x00002154       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_info    0x00002194       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_info    0x000021d4       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_info    0x00002246       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_info    0x000022b8       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_info    0x0000232a      0x25c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_info    0x00002586      0x1d5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_info    0x0000275b      0x10e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_info    0x00002869      0x135 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_info    0x0000299e      0x146 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_info    0x00002ae4      0x43f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_info    0x00002f23      0x411 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_info    0x00003334      0x13b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_info    0x0000346f      0x155 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_info    0x000035c4      0x165 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_info    0x00003729      0xac9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_info    0x000041f2       0xef C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_info    0x000042e1      0x11e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_info    0x000043ff      0x654 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_info    0x00004a53      0x36d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_info    0x00004dc0      0x69c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_info    0x0000545c      0x33e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_info    0x0000579a      0x2dc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_info    0x00005a76      0x33e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_info    0x00005db4      0x34e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_info    0x00006102      0x11e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_info    0x00006220      0x1fa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_info    0x0000641a      0x16f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_info    0x00006589      0x5b6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_info    0x00006b3f      0x10a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_info    0x00006c49      0x3c2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_info    0x0000700b       0x41 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
- .debug_info    0x0000704c       0xff C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_info    0x0000714b       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_info    0x00007213       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_info    0x000072b7       0xdd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_info    0x00007394       0xb3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_info    0x00007447      0x1ab C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_info    0x000075f2      0x1ab C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_info    0x0000779d      0x6c0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_info    0x00007e5d      0x743 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_info    0x00000000      0x5bf ../objs/initialize.o
+ .debug_info    0x000005bf       0xa3 ../objs/interrupts.o
+ .debug_info    0x00000662      0x451 ../objs/main.o
+ .debug_info    0x00000ab3      0x891 ../objs/peripheral/pins.o
+ .debug_info    0x00001344      0x608 ../objs/peripheral/plib_coretimer.o
+ .debug_info    0x0000194c      0xb39 ../objs/peripheral/uart4.o
+ .debug_info    0x00002485       0x85 ../objs/startup.o
+ .debug_info    0x0000250a       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_info    0x0000257c       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_info    0x000025bc       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_info    0x000025fc       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_info    0x0000266e       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_info    0x000026e0       0x72 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_info    0x00002752      0x25c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_info    0x000029ae      0x1d5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_info    0x00002b83      0x10e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_info    0x00002c91      0x135 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_info    0x00002dc6      0x146 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_info    0x00002f0c      0x43f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_info    0x0000334b      0x411 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_info    0x0000375c      0x13b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_info    0x00003897      0x155 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_info    0x000039ec      0x165 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_info    0x00003b51      0xac9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_info    0x0000461a       0xef C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_info    0x00004709      0x11e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_info    0x00004827      0x654 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_info    0x00004e7b      0x36d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_info    0x000051e8      0x69c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_info    0x00005884      0x33e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_info    0x00005bc2      0x2dc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_info    0x00005e9e      0x33e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_info    0x000061dc      0x34e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_info    0x0000652a      0x11e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_info    0x00006648      0x1fa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_info    0x00006842      0x16f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_info    0x000069b1      0x5b6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_info    0x00006f67      0x10a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_info    0x00007071      0x3c2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_info    0x00007433       0x41 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
+ .debug_info    0x00007474       0xff C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_info    0x00007573       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_info    0x0000763b       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_info    0x000076df       0xdd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_info    0x000077bc       0xb3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_info    0x0000786f      0x1ab C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_info    0x00007a1a      0x1ab C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_info    0x00007bc5      0x6c0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_info    0x00008285      0x743 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
-.debug_abbrev   0x00000000     0x3813
+.debug_abbrev   0x00000000     0x38e3
  *.elf(.debug_abbrev)
  *(.debug_abbrev)
- .debug_abbrev  0x00000000      0x117 ../objs/initialize.o
- .debug_abbrev  0x00000117       0x64 ../objs/interrupts.o
- .debug_abbrev  0x0000017b      0x1d4 ../objs/main.o
- .debug_abbrev  0x0000034f      0x12d ../objs/peripheral/pins.o
- .debug_abbrev  0x0000047c      0x22c ../objs/peripheral/plib_coretimer.o
- .debug_abbrev  0x000006a8      0x3ab ../objs/peripheral/uart4.o
- .debug_abbrev  0x00000a53       0x1f ../objs/startup.o
- .debug_abbrev  0x00000a72       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_abbrev  0x00000aef       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_abbrev  0x00000b1f       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_abbrev  0x00000b4f       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_abbrev  0x00000bcc       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_abbrev  0x00000c49       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_abbrev  0x00000cc6      0x19c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_abbrev  0x00000e62      0x13d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_abbrev  0x00000f9f       0xcc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_abbrev  0x0000106b       0xe3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_abbrev  0x0000114e       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_abbrev  0x0000120a      0x185 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_abbrev  0x0000138f      0x191 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_abbrev  0x00001520       0xc6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_abbrev  0x000015e6       0xd7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_abbrev  0x000016bd       0xda C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_abbrev  0x00001797      0x343 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_abbrev  0x00001ada       0xc4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_abbrev  0x00001b9e       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_abbrev  0x00001c92      0x1db C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_abbrev  0x00001e6d      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_abbrev  0x00001fd8      0x1eb C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_abbrev  0x000021c3      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_abbrev  0x0000232e      0x15b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_abbrev  0x00002489      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_abbrev  0x000025f4      0x15a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_abbrev  0x0000274e       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_abbrev  0x00002842       0xfe C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_abbrev  0x00002940      0x101 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_abbrev  0x00002a41      0x25a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_abbrev  0x00002c9b       0xac C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_abbrev  0x00002d47      0x22c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_abbrev  0x00002f73       0x3d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
- .debug_abbrev  0x00002fb0       0xaa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_abbrev  0x0000305a       0x91 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_abbrev  0x000030eb       0x91 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_abbrev  0x0000317c       0xb5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_abbrev  0x00003231       0x6e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_abbrev  0x0000329f      0x121 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_abbrev  0x000033c0      0x121 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_abbrev  0x000034e1      0x198 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_abbrev  0x00003679      0x19a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_abbrev  0x00000000      0x1a4 ../objs/initialize.o
+ .debug_abbrev  0x000001a4       0x64 ../objs/interrupts.o
+ .debug_abbrev  0x00000208      0x1d4 ../objs/main.o
+ .debug_abbrev  0x000003dc      0x170 ../objs/peripheral/pins.o
+ .debug_abbrev  0x0000054c      0x22c ../objs/peripheral/plib_coretimer.o
+ .debug_abbrev  0x00000778      0x3ab ../objs/peripheral/uart4.o
+ .debug_abbrev  0x00000b23       0x1f ../objs/startup.o
+ .debug_abbrev  0x00000b42       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_abbrev  0x00000bbf       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_abbrev  0x00000bef       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_abbrev  0x00000c1f       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_abbrev  0x00000c9c       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_abbrev  0x00000d19       0x7d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_abbrev  0x00000d96      0x19c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_abbrev  0x00000f32      0x13d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_abbrev  0x0000106f       0xcc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_abbrev  0x0000113b       0xe3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_abbrev  0x0000121e       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_abbrev  0x000012da      0x185 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_abbrev  0x0000145f      0x191 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_abbrev  0x000015f0       0xc6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_abbrev  0x000016b6       0xd7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_abbrev  0x0000178d       0xda C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_abbrev  0x00001867      0x343 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_abbrev  0x00001baa       0xc4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_abbrev  0x00001c6e       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_abbrev  0x00001d62      0x1db C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_abbrev  0x00001f3d      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_abbrev  0x000020a8      0x1eb C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_abbrev  0x00002293      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_abbrev  0x000023fe      0x15b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_abbrev  0x00002559      0x16b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_abbrev  0x000026c4      0x15a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_abbrev  0x0000281e       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_abbrev  0x00002912       0xfe C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_abbrev  0x00002a10      0x101 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_abbrev  0x00002b11      0x25a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_abbrev  0x00002d6b       0xac C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_abbrev  0x00002e17      0x22c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_abbrev  0x00003043       0x3d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
+ .debug_abbrev  0x00003080       0xaa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_abbrev  0x0000312a       0x91 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_abbrev  0x000031bb       0x91 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_abbrev  0x0000324c       0xb5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_abbrev  0x00003301       0x6e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_abbrev  0x0000336f      0x121 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_abbrev  0x00003490      0x121 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_abbrev  0x000035b1      0x198 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_abbrev  0x00003749      0x19a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
-.debug_line     0x00000000     0x65ab
+.debug_line     0x00000000     0x671e
  *.elf(.debug_line)
  *(.debug_line)
- .debug_line    0x00000000      0x2a6 ../objs/initialize.o
- .debug_line    0x000002a6       0x81 ../objs/interrupts.o
- .debug_line    0x00000327      0x202 ../objs/main.o
- .debug_line    0x00000529      0x1ed ../objs/peripheral/pins.o
- .debug_line    0x00000716      0x341 ../objs/peripheral/plib_coretimer.o
- .debug_line    0x00000a57      0x70e ../objs/peripheral/uart4.o
- .debug_line    0x00001165      0x122 ../objs/startup.o
- .debug_line    0x00001287       0xe2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_line    0x00001369       0xa5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_line    0x0000140e       0xa9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_line    0x000014b7       0xe0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_line    0x00001597       0xe2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_line    0x00001679       0xea C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_line    0x00001763      0x23d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_line    0x000019a0      0x1ce C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_line    0x00001b6e       0xee C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_line    0x00001c5c      0x14a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_line    0x00001da6      0x132 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_line    0x00001ed8      0x227 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_line    0x000020ff      0x1ce C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_line    0x000022cd      0x155 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_line    0x00002422      0x1d3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_line    0x000025f5      0x1a0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_line    0x00002795      0x6cd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_line    0x00002e62      0x164 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_line    0x00002fc6      0x156 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_line    0x0000311c      0x61d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_line    0x00003739      0x20d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_line    0x00003946      0x638 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_line    0x00003f7e      0x1af C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_line    0x0000412d      0x1a3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_line    0x000042d0      0x188 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_line    0x00004458      0x2d7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_line    0x0000472f      0x156 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_line    0x00004885      0x1e5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_line    0x00004a6a      0x139 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_line    0x00004ba3      0x642 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_line    0x000051e5      0x136 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_line    0x0000531b      0x410 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_line    0x0000572b       0xf8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
- .debug_line    0x00005823      0x16d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_line    0x00005990      0x164 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_line    0x00005af4      0x15f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_line    0x00005c53       0xac C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_line    0x00005cff      0x13c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_line    0x00005e3b       0xcc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_line    0x00005f07       0xcf C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_line    0x00005fd6      0x2c6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_line    0x0000629c      0x30f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_line    0x00000000      0x2d0 ../objs/initialize.o
+ .debug_line    0x000002d0       0x81 ../objs/interrupts.o
+ .debug_line    0x00000351      0x202 ../objs/main.o
+ .debug_line    0x00000553      0x336 ../objs/peripheral/pins.o
+ .debug_line    0x00000889      0x341 ../objs/peripheral/plib_coretimer.o
+ .debug_line    0x00000bca      0x70e ../objs/peripheral/uart4.o
+ .debug_line    0x000012d8      0x122 ../objs/startup.o
+ .debug_line    0x000013fa       0xe2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_line    0x000014dc       0xa5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_line    0x00001581       0xa9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_line    0x0000162a       0xe0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_line    0x0000170a       0xe2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_line    0x000017ec       0xea C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_line    0x000018d6      0x23d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_line    0x00001b13      0x1ce C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_line    0x00001ce1       0xee C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_line    0x00001dcf      0x14a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_line    0x00001f19      0x132 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_line    0x0000204b      0x227 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_line    0x00002272      0x1ce C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_line    0x00002440      0x155 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_line    0x00002595      0x1d3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_line    0x00002768      0x1a0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_line    0x00002908      0x6cd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_line    0x00002fd5      0x164 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_line    0x00003139      0x156 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_line    0x0000328f      0x61d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_line    0x000038ac      0x20d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_line    0x00003ab9      0x638 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_line    0x000040f1      0x1af C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_line    0x000042a0      0x1a3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_line    0x00004443      0x188 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_line    0x000045cb      0x2d7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_line    0x000048a2      0x156 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_line    0x000049f8      0x1e5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_line    0x00004bdd      0x139 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_line    0x00004d16      0x642 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_line    0x00005358      0x136 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_line    0x0000548e      0x410 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_line    0x0000589e       0xf8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
+ .debug_line    0x00005996      0x16d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_line    0x00005b03      0x164 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_line    0x00005c67      0x15f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_line    0x00005dc6       0xac C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_line    0x00005e72      0x13c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_line    0x00005fae       0xcc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_line    0x0000607a       0xcf C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_line    0x00006149      0x2c6 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_line    0x0000640f      0x30f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
-.debug_frame    0x00000000      0xc18
+.debug_frame    0x00000000      0xc98
  *.elf(.debug_frame)
  *(.debug_frame)
  .debug_frame   0x00000000       0x3c ../objs/initialize.o
  .debug_frame   0x0000003c       0xa4 ../objs/interrupts.o
  .debug_frame   0x000000e0       0x30 ../objs/main.o
- .debug_frame   0x00000110       0x30 ../objs/peripheral/pins.o
- .debug_frame   0x00000140      0x114 ../objs/peripheral/plib_coretimer.o
- .debug_frame   0x00000254      0x128 ../objs/peripheral/uart4.o
- .debug_frame   0x0000037c       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_frame   0x000003a8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_frame   0x000003c8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_frame   0x000003e8       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_frame   0x00000414       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_frame   0x00000440       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_frame   0x0000046c       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_frame   0x000004ac       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_frame   0x000004e0       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_frame   0x0000050c       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_frame   0x00000538       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_frame   0x00000558       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_frame   0x00000590       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_frame   0x000005cc       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_frame   0x000005ec       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_frame   0x0000060c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_frame   0x0000062c       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_frame   0x000006f4       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_frame   0x00000714       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_frame   0x00000744       0x54 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_frame   0x00000798       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_frame   0x000007d0       0x4c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_frame   0x0000081c       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_frame   0x00000850       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_frame   0x00000888       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_frame   0x000008bc       0x44 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_frame   0x00000900       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_frame   0x00000930       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_frame   0x00000970       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_frame   0x0000099c       0x74 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_frame   0x00000a10       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_frame   0x00000a30       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_frame   0x00000aec       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_frame   0x00000b0c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_frame   0x00000b2c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_frame   0x00000b4c       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_frame   0x00000b78       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_frame   0x00000b98       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_frame   0x00000bb8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_frame   0x00000bd8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_frame   0x00000bf8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_frame   0x00000110       0xb0 ../objs/peripheral/pins.o
+ .debug_frame   0x000001c0      0x114 ../objs/peripheral/plib_coretimer.o
+ .debug_frame   0x000002d4      0x128 ../objs/peripheral/uart4.o
+ .debug_frame   0x000003fc       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_frame   0x00000428       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_frame   0x00000448       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_frame   0x00000468       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_frame   0x00000494       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_frame   0x000004c0       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_frame   0x000004ec       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_frame   0x0000052c       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_frame   0x00000560       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_frame   0x0000058c       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_frame   0x000005b8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_frame   0x000005d8       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_frame   0x00000610       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_frame   0x0000064c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_frame   0x0000066c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_frame   0x0000068c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_frame   0x000006ac       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_frame   0x00000774       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_frame   0x00000794       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_frame   0x000007c4       0x54 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_frame   0x00000818       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_frame   0x00000850       0x4c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_frame   0x0000089c       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_frame   0x000008d0       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_frame   0x00000908       0x34 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_frame   0x0000093c       0x44 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_frame   0x00000980       0x30 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_frame   0x000009b0       0x40 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_frame   0x000009f0       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_frame   0x00000a1c       0x74 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_frame   0x00000a90       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_frame   0x00000ab0       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_frame   0x00000b6c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_frame   0x00000b8c       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_frame   0x00000bac       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_frame   0x00000bcc       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_frame   0x00000bf8       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_frame   0x00000c18       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_frame   0x00000c38       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_frame   0x00000c58       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_frame   0x00000c78       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
-.debug_str      0x00000000     0x2d51
+.debug_str      0x00000000     0x2ee5
  *.elf(.debug_str)
  *(.debug_str)
- .debug_str     0x00000000     0x2d51 ../objs/initialize.o
-                                0x4d1 (size before relaxing)
- .debug_str     0x00002d51      0x368 ../objs/interrupts.o
- .debug_str     0x00002d51      0x43a ../objs/main.o
- .debug_str     0x00002d51      0x545 ../objs/peripheral/pins.o
- .debug_str     0x00002d51      0x5ad ../objs/peripheral/plib_coretimer.o
- .debug_str     0x00002d51      0x703 ../objs/peripheral/uart4.o
- .debug_str     0x00002d51       0xad ../objs/startup.o
- .debug_str     0x00002d51      0x325 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_str     0x00002d51      0x2c4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_str     0x00002d51      0x2cc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_str     0x00002d51      0x321 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_str     0x00002d51      0x325 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_str     0x00002d51      0x335 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_str     0x00002d51      0x336 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_str     0x00002d51      0x32e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_str     0x00002d51      0x2da C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_str     0x00002d51      0x299 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_str     0x00002d51      0x2a3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_str     0x00002d51      0x3c2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_str     0x00002d51      0x3b7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_str     0x00002d51      0x2f8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_str     0x00002d51      0x303 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_str     0x00002d51      0x305 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_str     0x00002d51      0x419 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_str     0x00002d51      0x263 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_str     0x00002d51      0x290 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_str     0x00002d51      0x368 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_str     0x00002d51      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_str     0x00002d51      0x389 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_str     0x00002d51      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_str     0x00002d51      0x316 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_str     0x00002d51      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_str     0x00002d51      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_str     0x00002d51      0x290 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_str     0x00002d51      0x2fa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_str     0x00002d51      0x2c3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_str     0x00002d51      0x30f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_str     0x00002d51      0x2b3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_str     0x00002d51      0x3bd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_str     0x00002d51      0x2b5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
- .debug_str     0x00002d51      0x283 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_str     0x00002d51      0x26f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_str     0x00002d51      0x25e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_str     0x00002d51      0x26b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_str     0x00002d51      0x27f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_str     0x00002d51      0x304 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_str     0x00002d51      0x304 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_str     0x00002d51      0x341 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_str     0x00002d51      0x341 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_str     0x00000000     0x2ee5 ../objs/initialize.o
+                                0x594 (size before relaxing)
+ .debug_str     0x00002ee5      0x368 ../objs/interrupts.o
+ .debug_str     0x00002ee5      0x43a ../objs/main.o
+ .debug_str     0x00002ee5      0x616 ../objs/peripheral/pins.o
+ .debug_str     0x00002ee5      0x5ad ../objs/peripheral/plib_coretimer.o
+ .debug_str     0x00002ee5      0x703 ../objs/peripheral/uart4.o
+ .debug_str     0x00002ee5       0xad ../objs/startup.o
+ .debug_str     0x00002ee5      0x325 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_str     0x00002ee5      0x2c4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_str     0x00002ee5      0x2cc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_str     0x00002ee5      0x321 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_str     0x00002ee5      0x325 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_str     0x00002ee5      0x335 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_str     0x00002ee5      0x336 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_str     0x00002ee5      0x32e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_str     0x00002ee5      0x2da C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_str     0x00002ee5      0x299 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_str     0x00002ee5      0x2a3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_str     0x00002ee5      0x3c2 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_str     0x00002ee5      0x3b7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_str     0x00002ee5      0x2f8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_str     0x00002ee5      0x303 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_str     0x00002ee5      0x305 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_str     0x00002ee5      0x419 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_str     0x00002ee5      0x263 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_str     0x00002ee5      0x290 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_str     0x00002ee5      0x368 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_str     0x00002ee5      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_str     0x00002ee5      0x389 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_str     0x00002ee5      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_str     0x00002ee5      0x316 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_str     0x00002ee5      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_str     0x00002ee5      0x32a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_str     0x00002ee5      0x290 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_str     0x00002ee5      0x2fa C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_str     0x00002ee5      0x2c3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_str     0x00002ee5      0x30f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_str     0x00002ee5      0x2b3 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_str     0x00002ee5      0x3bd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_str     0x00002ee5      0x2b5 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(errno.o)
+ .debug_str     0x00002ee5      0x283 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_str     0x00002ee5      0x26f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_str     0x00002ee5      0x25e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_str     0x00002ee5      0x26b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_str     0x00002ee5      0x27f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_str     0x00002ee5      0x304 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_str     0x00002ee5      0x304 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_str     0x00002ee5      0x341 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_str     0x00002ee5      0x341 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
-.debug_loc      0x00000000     0x69c4
+.debug_loc      0x00000000     0x6b47
  *.elf(.debug_loc)
  *(.debug_loc)
  .debug_loc     0x00000000       0x2c ../objs/initialize.o
  .debug_loc     0x0000002c       0x2d ../objs/interrupts.o
  .debug_loc     0x00000059       0x64 ../objs/main.o
- .debug_loc     0x000000bd      0x24f ../objs/peripheral/plib_coretimer.o
- .debug_loc     0x0000030c      0x58f ../objs/peripheral/uart4.o
- .debug_loc     0x0000089b       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_loc     0x000008c7       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_loc     0x000008f3       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_loc     0x0000091f       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_loc     0x0000094b      0x1d8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_loc     0x00000b23       0xf7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_loc     0x00000c1a       0x81 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_loc     0x00000c9b       0x97 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_loc     0x00000d32       0x9b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_loc     0x00000dcd      0x128 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_loc     0x00000ef5       0xdd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_loc     0x00000fd2       0x5b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_loc     0x0000102d       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_loc     0x000010d1       0xb1 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_loc     0x00001182      0x6b9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_loc     0x0000183b       0x9d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_loc     0x000018d8      0xdc1 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_loc     0x00002699      0x224 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_loc     0x000028bd      0xddb C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_loc     0x00003698      0x131 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_loc     0x000037c9      0x170 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_loc     0x00003939      0x131 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_loc     0x00003a6a      0x357 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_loc     0x00003dc1      0x20c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_loc     0x00003fcd       0x90 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_loc     0x0000405d      0xd06 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_loc     0x00004d63      0x16e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_loc     0x00004ed1      0x250 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_loc     0x00005121       0xfe C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_loc     0x0000521f      0x101 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_loc     0x00005320       0x44 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_loc     0x00005364       0x86 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_loc     0x000053ea       0x8a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_loc     0x00005474       0x99 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
- .debug_loc     0x0000550d       0x9e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
- .debug_loc     0x000055ab      0xa0f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_loc     0x00005fba      0xa0a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_loc     0x000000bd      0x183 ../objs/peripheral/pins.o
+ .debug_loc     0x00000240      0x24f ../objs/peripheral/plib_coretimer.o
+ .debug_loc     0x0000048f      0x58f ../objs/peripheral/uart4.o
+ .debug_loc     0x00000a1e       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_loc     0x00000a4a       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_loc     0x00000a76       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_loc     0x00000aa2       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_loc     0x00000ace      0x1d8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_loc     0x00000ca6       0xf7 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_loc     0x00000d9d       0x81 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_loc     0x00000e1e       0x97 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_loc     0x00000eb5       0x9b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_loc     0x00000f50      0x128 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_loc     0x00001078       0xdd C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_loc     0x00001155       0x5b C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_loc     0x000011b0       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_loc     0x00001254       0xb1 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_loc     0x00001305      0x6b9 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_loc     0x000019be       0x9d C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_loc     0x00001a5b      0xdc1 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_loc     0x0000281c      0x224 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_loc     0x00002a40      0xddb C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_loc     0x0000381b      0x131 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_loc     0x0000394c      0x170 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_loc     0x00003abc      0x131 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_loc     0x00003bed      0x357 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_loc     0x00003f44      0x20c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_loc     0x00004150       0x90 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_loc     0x000041e0      0xd06 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_loc     0x00004ee6      0x16e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_loc     0x00005054      0x250 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_loc     0x000052a4       0xfe C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_loc     0x000053a2      0x101 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_loc     0x000054a3       0x44 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_loc     0x000054e7       0x86 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_loc     0x0000556d       0x8a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_loc     0x000055f7       0x99 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+ .debug_loc     0x00005690       0x9e C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+ .debug_loc     0x0000572e      0xa0f C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_loc     0x0000613d      0xa0a C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
 .debug_macinfo
  *.elf(.debug_macinfo)
@@ -3270,55 +3287,55 @@ END GROUP
  *.elf(.debug_pubtypes)
  *(.debug_pubtypes)
 
-.debug_ranges   0x00000000      0x7d8
+.debug_ranges   0x00000000      0x818
  *.elf(.debug_ranges)
  *(.debug_ranges)
  .debug_ranges  0x00000000       0x18 ../objs/initialize.o
  .debug_ranges  0x00000018       0x18 ../objs/interrupts.o
  .debug_ranges  0x00000030       0x10 ../objs/main.o
- .debug_ranges  0x00000040       0x30 ../objs/peripheral/pins.o
- .debug_ranges  0x00000070       0x70 ../objs/peripheral/plib_coretimer.o
- .debug_ranges  0x000000e0      0x148 ../objs/peripheral/uart4.o
- .debug_ranges  0x00000228       0x48 ../objs/startup.o
- .debug_ranges  0x00000270       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
- .debug_ranges  0x00000280       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
- .debug_ranges  0x00000290       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
- .debug_ranges  0x000002a0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
- .debug_ranges  0x000002b0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
- .debug_ranges  0x000002c0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
- .debug_ranges  0x000002d0       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
- .debug_ranges  0x00000308       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
- .debug_ranges  0x00000330       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
- .debug_ranges  0x00000340       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
- .debug_ranges  0x00000350       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
- .debug_ranges  0x00000360       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
- .debug_ranges  0x00000370       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
- .debug_ranges  0x00000388       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
- .debug_ranges  0x00000398       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
- .debug_ranges  0x000003a8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
- .debug_ranges  0x000003b8       0xe0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
- .debug_ranges  0x00000498       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
- .debug_ranges  0x000004c0       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
- .debug_ranges  0x000004d8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
- .debug_ranges  0x000004e8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
- .debug_ranges  0x000004f8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
- .debug_ranges  0x00000508       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
- .debug_ranges  0x00000518       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
- .debug_ranges  0x00000528       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
- .debug_ranges  0x00000538       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
- .debug_ranges  0x00000548       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
- .debug_ranges  0x00000560       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
- .debug_ranges  0x00000570       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
- .debug_ranges  0x00000580       0x88 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
- .debug_ranges  0x00000608       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
- .debug_ranges  0x00000618       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
- .debug_ranges  0x00000650       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
- .debug_ranges  0x00000660       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
- .debug_ranges  0x00000670       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
- .debug_ranges  0x00000680       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
- .debug_ranges  0x00000690       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
- .debug_ranges  0x000006a0       0xa0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
- .debug_ranges  0x00000740       0x98 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
+ .debug_ranges  0x00000040       0x70 ../objs/peripheral/pins.o
+ .debug_ranges  0x000000b0       0x70 ../objs/peripheral/plib_coretimer.o
+ .debug_ranges  0x00000120      0x148 ../objs/peripheral/uart4.o
+ .debug_ranges  0x00000268       0x48 ../objs/startup.o
+ .debug_ranges  0x000002b0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+ .debug_ranges  0x000002c0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
+ .debug_ranges  0x000002d0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+ .debug_ranges  0x000002e0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+ .debug_ranges  0x000002f0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+ .debug_ranges  0x00000300       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+ .debug_ranges  0x00000310       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+ .debug_ranges  0x00000348       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+ .debug_ranges  0x00000370       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+ .debug_ranges  0x00000380       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+ .debug_ranges  0x00000390       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+ .debug_ranges  0x000003a0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+ .debug_ranges  0x000003b0       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+ .debug_ranges  0x000003c8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+ .debug_ranges  0x000003d8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+ .debug_ranges  0x000003e8       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+ .debug_ranges  0x000003f8       0xe0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+ .debug_ranges  0x000004d8       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+ .debug_ranges  0x00000500       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+ .debug_ranges  0x00000518       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+ .debug_ranges  0x00000528       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+ .debug_ranges  0x00000538       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_fp.o)
+ .debug_ranges  0x00000548       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+ .debug_ranges  0x00000558       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+ .debug_ranges  0x00000568       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+ .debug_ranges  0x00000578       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_x.o)
+ .debug_ranges  0x00000588       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+ .debug_ranges  0x000005a0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+ .debug_ranges  0x000005b0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+ .debug_ranges  0x000005c0       0x88 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+ .debug_ranges  0x00000648       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+ .debug_ranges  0x00000658       0x38 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+ .debug_ranges  0x00000690       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+ .debug_ranges  0x000006a0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+ .debug_ranges  0x000006b0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+ .debug_ranges  0x000006c0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+ .debug_ranges  0x000006d0       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+ .debug_ranges  0x000006e0       0xa0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_udivdi3.o)
+ .debug_ranges  0x00000780       0x98 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_umoddi3.o)
 
 /DISCARD/
  *(.rel.dyn)
@@ -3341,9 +3358,9 @@ END GROUP
  .gnu.attributes
                 0x00000060       0x10 ../objs/startup.o
  .gnu.attributes
-                0x00000070       0x10 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
+                0x00000070       0x10 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
  .gnu.attributes
-                0x00000080       0x10 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0x00000080       0x10 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
  .gnu.attributes
                 0x00000090       0x10 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .gnu.attributes
@@ -3537,8 +3554,8 @@ LOAD data_init
  .note          0x00000150       0x18 ../objs/peripheral/plib_coretimer.o
  .note          0x00000168       0x18 ../objs/peripheral/uart4.o
  .note          0x00000180       0x18 ../objs/startup.o
- .note          0x00000198       0x18 C:\Users\davec\AppData\Local\Temp\ccITT34D.o
- .note          0x000001b0      0x234 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+ .note          0x00000198       0x18 C:\Users\davec\AppData\Local\Temp\ccAAc0PO.o
+ .note          0x000001b0      0x234 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
  .note          0x000003e4       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
  .note          0x000003fc       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-reset.o)
  .note          0x00000414       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
@@ -3612,47 +3629,47 @@ LOAD data_init
 .__vector_offset_BF810540_data
                 0xbf810540      0x178
  .__vector_offset_BF810540_data
-                0xbf810540      0x178 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810540      0x178 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810740_data
                 0xbf810740       0xfc
  .__vector_offset_BF810740_data
-                0xbf810740       0xfc C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810740       0xfc C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF8106F4_data
                 0xbf8106f4       0x40
  .__vector_offset_BF8106F4_data
-                0xbf8106f4       0x40 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf8106f4       0x40 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810874_data
                 0xbf810874       0x18
  .__vector_offset_BF810874_data
-                0xbf810874       0x18 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810874       0x18 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF8106D8_data
                 0xbf8106d8       0x14
  .__vector_offset_BF8106D8_data
-                0xbf8106d8       0x14 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf8106d8       0x14 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810858_data
                 0xbf810858       0x14
  .__vector_offset_BF810858_data
-                0xbf810858       0x14 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810858       0x14 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810840_data
                 0xbf810840        0xc
  .__vector_offset_BF810840_data
-                0xbf810840        0xc C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810840        0xc C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810850_data
                 0xbf810850        0x4
  .__vector_offset_BF810850_data
-                0xbf810850        0x4 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810850        0x4 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .__vector_offset_BF810894_data
                 0xbf810894        0x4
  .__vector_offset_BF810894_data
-                0xbf810894        0x4 C:\Users\davec\AppData\Local\Temp\ccYQyfE1.o
+                0xbf810894        0x4 C:\Users\davec\AppData\Local\Temp\ccDOcHAO.o
 
 .data.uart4_tx_s
                 0x80000030        0xc
@@ -3731,162 +3748,162 @@ LOAD data_init
                 0x9d0028f0      0x1b8 ../objs/interrupts.o
                 0x9d0028f0                CORE_TIMER_Handler
 
+.text.configure_peripheral_clocks
+                0x9d002aa8      0x19c
+ .text.configure_peripheral_clocks
+                0x9d002aa8      0x19c ../objs/initialize.o
+                0x9d002aa8                configure_peripheral_clocks
+
 .text._sbrk_init.part.0
-                0x9d002aa8      0x194
+                0x9d002c44      0x194
  .text._sbrk_init.part.0
-                0x9d002aa8      0x194 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+                0x9d002c44      0x194 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
 
 .text.__pop_int
-                0x9d002c3c      0x188
+                0x9d002dd8      0x188
  .text.__pop_int
-                0x9d002c3c      0x188 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
-                0x9d002c3c                __pop_int_needed
-                0x9d002c3c                __pop_int
+                0x9d002dd8      0x188 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_int.o)
+                0x9d002dd8                __pop_int_needed
+                0x9d002dd8                __pop_int
 
-.text.configure_peripheral_clocks
-                0x9d002dc4      0x160
- .text.configure_peripheral_clocks
-                0x9d002dc4      0x160 ../objs/initialize.o
-                0x9d002dc4                configure_peripheral_clocks
+.text.__fmt_d   0x9d002f60      0x158
+ .text.__fmt_d  0x9d002f60      0x158 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
+                0x9d002f60                __fmt_d_needed
+                0x9d002f60                __fmt_d
 
-.text.__fmt_d   0x9d002f24      0x158
- .text.__fmt_d  0x9d002f24      0x158 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_d.o)
-                0x9d002f24                __fmt_d_needed
-                0x9d002f24                __fmt_d
-
-.text.__cvt_u   0x9d00307c      0x138
- .text.__cvt_u  0x9d00307c      0x138 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
-                0x9d00307c                __cvt_u
+.text.__cvt_u   0x9d0030b8      0x138
+ .text.__cvt_u  0x9d0030b8      0x138 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__cvt_u.o)
+                0x9d0030b8                __cvt_u
 
 .text.__pop_ptr
-                0x9d0031b4      0x12c
+                0x9d0031f0      0x12c
  .text.__pop_ptr
-                0x9d0031b4      0x12c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
-                0x9d0031b4                __pop_ptr_needed
-                0x9d0031b4                __pop_ptr
+                0x9d0031f0      0x12c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_ptr.o)
+                0x9d0031f0                __pop_ptr_needed
+                0x9d0031f0                __pop_ptr
 
 .text.UART4_TX_Handler
-                0x9d0032e0      0x124
+                0x9d00331c      0x124
  .text.UART4_TX_Handler
-                0x9d0032e0      0x124 ../objs/peripheral/uart4.o
-                0x9d0032e0                UART4_TX_Handler
+                0x9d00331c      0x124 ../objs/peripheral/uart4.o
+                0x9d00331c                UART4_TX_Handler
 
-.text.__pad     0x9d003404       0xfc
- .text.__pad    0x9d003404       0xfc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
-                0x9d003404                __pad
+.text.__pad     0x9d003440       0xfc
+ .text.__pad    0x9d003440       0xfc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+                0x9d003440                __pad
 
-.text.__fmt_o   0x9d003500       0xf4
- .text.__fmt_o  0x9d003500       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
-                0x9d003500                __fmt_o_needed
-                0x9d003500                __fmt_o
+.text.__fmt_o   0x9d00353c       0xf4
+ .text.__fmt_o  0x9d00353c       0xf4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_o.o)
+                0x9d00353c                __fmt_o_needed
+                0x9d00353c                __fmt_o
 
 .text.main      0x9d000010       0xe4
  .text.main     0x9d000010       0xe4 ../objs/main.o
                 0x9d000010                main
 
 .text.UART4_RX_Handler
-                0x9d0035f4       0xe4
+                0x9d003630       0xe4
  .text.UART4_RX_Handler
-                0x9d0035f4       0xe4 ../objs/peripheral/uart4.o
-                0x9d0035f4                UART4_RX_Handler
+                0x9d003630       0xe4 ../objs/peripheral/uart4.o
+                0x9d003630                UART4_RX_Handler
 
 .text.general_exception
-                0x9d0036d8       0xdc
+                0x9d003714       0xdc
  .text.general_exception
-                0x9d0036d8       0xdc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(general-exception.o)
-                0x9d0036d8                _general_exception_context
+                0x9d003714       0xdc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(general-exception.o)
+                0x9d003714                _general_exception_context
 
 .text._cache_err_exception_context
-                0x9d0037b4       0xd8
+                0x9d0037f0       0xd8
  .text._cache_err_exception_context
-                0x9d0037b4       0xd8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(cache-err-exception.o)
-                0x9d0037b4                _cache_err_exception_context
+                0x9d0037f0       0xd8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(cache-err-exception.o)
+                0x9d0037f0                _cache_err_exception_context
 
 .text.simple_tlb_refill_context
-                0x9d00388c       0xd8
+                0x9d0038c8       0xd8
  .text.simple_tlb_refill_context
-                0x9d00388c       0xd8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(simple-tlb-refill-exception.o)
-                0x9d00388c                _simple_tlb_refill_exception_context
+                0x9d0038c8       0xd8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(simple-tlb-refill-exception.o)
+                0x9d0038c8                _simple_tlb_refill_exception_context
 
 .text.__simple_search_fl
-                0x9d003964       0xc8
+                0x9d0039a0       0xc8
  .text.__simple_search_fl
-                0x9d003964       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
-                0x9d003964                __simple_search_fl
+                0x9d0039a0       0xc8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+                0x9d0039a0                __simple_search_fl
 
 .text.vsnprintf
-                0x9d003a2c       0xc0
+                0x9d003a68       0xc0
  .text.vsnprintf
-                0x9d003a2c       0xc0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
-                0x9d003a2c                vsnprintf
+                0x9d003a68       0xc0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsnprintf.o)
+                0x9d003a68                vsnprintf
 
 .tlb.__pic32_tlb_init_ebi_sqi
-                0x9d003aec       0xbc
+                0x9d003b28       0xbc
  .tlb.__pic32_tlb_init_ebi_sqi
-                0x9d003aec       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_init_tlb_ebi_sqi.o)
-                0x9d003aec                __pic32_tlb_init_ebi_sqi
+                0x9d003b28       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_init_tlb_ebi_sqi.o)
+                0x9d003b28                __pic32_tlb_init_ebi_sqi
 
-.text.__fmt_u   0x9d003ba8       0xbc
- .text.__fmt_u  0x9d003ba8       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
-                0x9d003ba8                __fmt_u_needed
-                0x9d003ba8                __fmt_u
+.text.__fmt_u   0x9d003be4       0xbc
+ .text.__fmt_u  0x9d003be4       0xbc C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_u.o)
+                0x9d003be4                __fmt_u_needed
+                0x9d003be4                __fmt_u
 
-.text.floor     0x9d003c64       0xb0
- .text.floor    0x9d003c64       0xb0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
-                0x9d003c64                floor
+.text.floor     0x9d003ca0       0xb0
+ .text.floor    0x9d003ca0       0xb0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(floor.o)
+                0x9d003ca0                floor
 
 .text.PINS_Initialize
-                0x9d003d14       0xa8
+                0x9d003d50       0xa8
  .text.PINS_Initialize
-                0x9d003d14       0xa8 ../objs/peripheral/pins.o
-                0x9d003d14                PINS_Initialize
+                0x9d003d50       0xa8 ../objs/peripheral/pins.o
+                0x9d003d50                PINS_Initialize
 
-.text._sbrk     0x9d003dbc       0xa8
- .text._sbrk    0x9d003dbc       0xa8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
-                0x9d003dbc                _sbrk
+.text._sbrk     0x9d003df8       0xa8
+ .text._sbrk    0x9d003df8       0xa8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+                0x9d003df8                _sbrk
 
-.text.__fmt_s   0x9d003e64       0xa4
- .text.__fmt_s  0x9d003e64       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
-                0x9d003e64                __fmt_0_needed
-                0x9d003e64                __fmt_s_needed
-                0x9d003e64                __fmt_s
+.text.__fmt_s   0x9d003ea0       0xa4
+ .text.__fmt_s  0x9d003ea0       0xa4 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_s.o)
+                0x9d003ea0                __fmt_0_needed
+                0x9d003ea0                __fmt_s_needed
+                0x9d003ea0                __fmt_s
 
 .text.UART4_Initialize
-                0x9d003f08       0xa0
+                0x9d003f44       0xa0
  .text.UART4_Initialize
-                0x9d003f08       0xa0 ../objs/peripheral/uart4.o
-                0x9d003f08                UART4_Initialize
+                0x9d003f44       0xa0 ../objs/peripheral/uart4.o
+                0x9d003f44                UART4_Initialize
 
 .text.__simple_malloc
-                0x9d003fa8       0xa0
+                0x9d003fe4       0xa0
  .text.__simple_malloc
-                0x9d003fa8       0xa0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
-                0x9d003fa8                __simple_malloc
-                0x9d003fa8                __malloc0
-                0x9d003fa8                malloc
+                0x9d003fe4       0xa0 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_malloc.o)
+                0x9d003fe4                __simple_malloc
+                0x9d003fe4                __malloc0
+                0x9d003fe4                malloc
 
-.text.scalbn    0x9d004048       0x8c
- .text.scalbn   0x9d004048       0x8c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
-                0x9d004048                scalbn
+.text.scalbn    0x9d004084       0x8c
+ .text.scalbn   0x9d004084       0x8c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(scalbn.o)
+                0x9d004084                scalbn
 
 .text.normalize
-                0x9d0040d4       0x88
+                0x9d004110       0x88
  .text.normalize
-                0x9d0040d4       0x88 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
+                0x9d004110       0x88 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
 
-.text           0x9d00415c       0x7c
- .text          0x9d00415c       0x7c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_core.o)
-                0x9d00415c                __dinit_copy_val_data
-                0x9d00415c                __dinit_decompress
-                0x9d00415c                __dinit_copy_emb
-                0x9d004164                __pic32_data_init
+.text           0x9d004198       0x7c
+ .text          0x9d004198       0x7c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_core.o)
+                0x9d004198                __dinit_copy_val_data
+                0x9d004198                __dinit_decompress
+                0x9d004198                __dinit_copy_emb
+                0x9d0041a0                __pic32_data_init
 
-.text.atoi      0x9d0041d8       0x7c
- .text.atoi     0x9d0041d8       0x7c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
-                0x9d0041d8                atoi
+.text.atoi      0x9d004214       0x7c
+ .text.atoi     0x9d004214       0x7c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(atoi.o)
+                0x9d004214                atoi
 
-.rodata.cst8    0x9d004258       0x78
- .rodata.cst8   0x9d004258       0x78 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
+.rodata.cst8    0x9d004290       0x78
+ .rodata.cst8   0x9d004290       0x78 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__fmt_a.o)
                                  0x28 (size before relaxing)
 
 .text.UART4_ReadBuffer
@@ -3900,207 +3917,207 @@ LOAD data_init
                 0x9d000190       0x6c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libm-musl.a(fma.o)
 
 .text.UART4_Write
-                0x9d0042d0       0x68
+                0x9d004308       0x68
  .text.UART4_Write
-                0x9d0042d0       0x68 ../objs/peripheral/uart4.o
-                0x9d0042d0                UART4_Write
+                0x9d004308       0x68 ../objs/peripheral/uart4.o
+                0x9d004308                UART4_Write
 
 .text.CORETIMER_Start
-                0x9d004338       0x64
+                0x9d004370       0x64
  .text.CORETIMER_Start
-                0x9d004338       0x64 ../objs/peripheral/plib_coretimer.o
-                0x9d004338                CORETIMER_Start
+                0x9d004370       0x64 ../objs/peripheral/plib_coretimer.o
+                0x9d004370                CORETIMER_Start
 
 .text.__simple_free
-                0x9d00439c       0x60
+                0x9d0043d4       0x60
  .text.__simple_free
-                0x9d00439c       0x60 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
-                0x9d00439c                __simple_free
-                0x9d00439c                free
-                0x9d00439c                __free0
+                0x9d0043d4       0x60 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+                0x9d0043d4                __simple_free
+                0x9d0043d4                free
+                0x9d0043d4                __free0
 
 .text.__string_out
-                0x9d0043fc       0x60
+                0x9d004434       0x60
  .text.__string_out
-                0x9d0043fc       0x60 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
-                0x9d0043fc                __out
+                0x9d004434       0x60 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+                0x9d004434                __out
 
 .text.CORE_TIMER_InterruptHandler
-                0x9d00445c       0x5c
+                0x9d004494       0x5c
  .text.CORE_TIMER_InterruptHandler
-                0x9d00445c       0x5c ../objs/peripheral/plib_coretimer.o
-                0x9d00445c                CORE_TIMER_InterruptHandler
+                0x9d004494       0x5c ../objs/peripheral/plib_coretimer.o
+                0x9d004494                CORE_TIMER_InterruptHandler
 
 .text._get_heap_left_space
-                0x9d0044b8       0x5c
+                0x9d0044f0       0x5c
  .text._get_heap_left_space
-                0x9d0044b8       0x5c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
-                0x9d0044b8                _get_heap_left_space
+                0x9d0044f0       0x5c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+                0x9d0044f0                _get_heap_left_space
 
 .text.__fmt_state
-                0x9d004514       0x58
+                0x9d00454c       0x58
  .text.__fmt_state
-                0x9d004514       0x58 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
-                0x9d004514                __fmt_state
+                0x9d00454c       0x58 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+                0x9d00454c                __fmt_state
 
 .text.main_entry
-                0x9d00456c       0x54
+                0x9d0045a4       0x54
  .text.main_entry
-                0x9d00456c       0x54 ../objs/startup.o
-                0x9d0045a0                __crt0_exit
+                0x9d0045a4       0x54 ../objs/startup.o
+                0x9d0045d8                __crt0_exit
 
 .text.__pop_float
-                0x9d0045c0       0x50
+                0x9d0045f8       0x50
  .text.__pop_float
-                0x9d0045c0       0x50 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
-                0x9d0045c0                __pop_float_needed
-                0x9d0045c0                __pop_float
+                0x9d0045f8       0x50 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__pop_float.o)
+                0x9d0045f8                __pop_float_needed
+                0x9d0045f8                __pop_float
 
 .text._bootstrap_exception_handler
-                0x9d004610       0x48
+                0x9d004648       0x48
  .text._bootstrap_exception_handler
-                0x9d004610       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
-                0x9d004610                _bootstrap_exception_handler
+                0x9d004648       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-bootstrap-exception-handler.o)
+                0x9d004648                _bootstrap_exception_handler
 
 .text._general_exception_handler
-                0x9d004658       0x48
+                0x9d004690       0x48
  .text._general_exception_handler
-                0x9d004658       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
-                0x9d004658                _general_exception_handler
+                0x9d004690       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-general-exception-handler.o)
+                0x9d004690                _general_exception_handler
 
 .text._cache_err_exception_handler
-                0x9d0046a0       0x48
+                0x9d0046d8       0x48
  .text._cache_err_exception_handler
-                0x9d0046a0       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
-                0x9d0046a0                _cache_err_exception_handler
+                0x9d0046d8       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-cache-err-exception-handler.o)
+                0x9d0046d8                _cache_err_exception_handler
 
 .text._simple_tlb_refill_exception_handler
-                0x9d0046e8       0x48
+                0x9d004720       0x48
  .text._simple_tlb_refill_exception_handler
-                0x9d0046e8       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
-                0x9d0046e8                _simple_tlb_refill_exception_handler
+                0x9d004720       0x48 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-simple-tlb-refill-exception-handler.o)
+                0x9d004720                _simple_tlb_refill_exception_handler
 
-.text.Config    0x9d004730       0x40
- .text.Config   0x9d004730       0x40 ../objs/initialize.o
-                0x9d004730                Config
+.text.Config    0x9d004768       0x40
+ .text.Config   0x9d004768       0x40 ../objs/initialize.o
+                0x9d004768                Config
 
 .text.UART4_ReadAvailable
-                0x9d004770       0x40
+                0x9d0047a8       0x40
  .text.UART4_ReadAvailable
-                0x9d004770       0x40 ../objs/peripheral/uart4.o
-                0x9d004770                UART4_ReadAvailable
+                0x9d0047a8       0x40 ../objs/peripheral/uart4.o
+                0x9d0047a8                UART4_ReadAvailable
 
 .text.__expand_heap
-                0x9d0047b0       0x3c
+                0x9d0047e8       0x3c
  .text.__expand_heap
-                0x9d0047b0       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
-                0x9d0047b0                __expand_heap
+                0x9d0047e8       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(expand_heap.o)
+                0x9d0047e8                __expand_heap
 
-.text.vfprintf  0x9d0047ec       0x3c
+.text.vfprintf  0x9d004824       0x3c
  .text.vfprintf
-                0x9d0047ec       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
-                0x9d0047ec                vfprintf
+                0x9d004824       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vfprintf.o)
+                0x9d004824                vfprintf
 
-.text           0x9d004828       0x78
- .text          0x9d004828       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
-                0x9d004828                __lshrdi3
- .text          0x9d004864       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
-                0x9d004864                __ashldi3
+.text           0x9d004860       0x78
+ .text          0x9d004860       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_lshrdi3.o)
+                0x9d004860                __lshrdi3
+ .text          0x9d00489c       0x3c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/fpu64\libgcc.a(_ashldi3.o)
+                0x9d00489c                __ashldi3
 
 .text.CORETIMER_DelayMs
-                0x9d0048a0       0x34
+                0x9d0048d8       0x34
  .text.CORETIMER_DelayMs
-                0x9d0048a0       0x34 ../objs/peripheral/plib_coretimer.o
-                0x9d0048a0                CORETIMER_DelayMs
+                0x9d0048d8       0x34 ../objs/peripheral/plib_coretimer.o
+                0x9d0048d8                CORETIMER_DelayMs
 
-.rodata.msg     0x9d0048d4       0x32
- .rodata.msg    0x9d0048d4       0x32 ../objs/main.o
-                0x9d0048d4                msg
+.rodata.msg     0x9d00490c       0x32
+ .rodata.msg    0x9d00490c       0x32 ../objs/main.o
+                0x9d00490c                msg
 
 .rodata.main.str1.4
-                0x9d004908       0x2c
+                0x9d004940       0x2c
  .rodata.main.str1.4
-                0x9d004908       0x2c ../objs/main.o
+                0x9d004940       0x2c ../objs/main.o
                                  0x10 (size before relaxing)
 
 .text.CORETIMER_Initialize
-                0x9d004934       0x2c
+                0x9d00496c       0x2c
  .text.CORETIMER_Initialize
-                0x9d004934       0x2c ../objs/peripheral/plib_coretimer.o
-                0x9d004934                CORETIMER_Initialize
+                0x9d00496c       0x2c ../objs/peripheral/plib_coretimer.o
+                0x9d00496c                CORETIMER_Initialize
 
 .text._stub_sbd_memlayout
-                0x9d004960       0x2c
+                0x9d004998       0x2c
  .text._stub_sbd_memlayout
-                0x9d004960       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
-                0x9d004960                _sbd_memlayout
-                0x9d004960                _stub_sbd_memlayout
+                0x9d004998       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(sbrk.o)
+                0x9d004998                _sbd_memlayout
+                0x9d004998                _stub_sbd_memlayout
 
-.text.memcpy    0x9d00498c       0x2c
- .text.memcpy   0x9d00498c       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
-                0x9d00498c                memcpy
+.text.memcpy    0x9d0049c4       0x2c
+ .text.memcpy   0x9d0049c4       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memcpy.o)
+                0x9d0049c4                memcpy
 
-.text.strlen    0x9d0049b8       0x2c
- .text.strlen   0x9d0049b8       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
-                0x9d0049b8                strlen
+.text.strlen    0x9d0049f0       0x2c
+ .text.strlen   0x9d0049f0       0x2c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strlen.o)
+                0x9d0049f0                strlen
 
 .text.__init_search_fl
-                0x9d0049e4       0x28
+                0x9d004a1c       0x28
  .text.__init_search_fl
-                0x9d0049e4       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
-                0x9d0049e4                __init_search_fl
+                0x9d004a1c       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\liblmalloc-musl.a(lite_free.o)
+                0x9d004a1c                __init_search_fl
 
-.text.sprintf   0x9d004a0c       0x28
- .text.sprintf  0x9d004a0c       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
-                0x9d004a0c                sprintf
+.text.sprintf   0x9d004a44       0x28
+ .text.sprintf  0x9d004a44       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(sprintf.o)
+                0x9d004a44                sprintf
 
-.text.memset    0x9d004a34       0x28
- .text.memset   0x9d004a34       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
-                0x9d004a34                memset
+.text.memset    0x9d004a6c       0x28
+ .text.memset   0x9d004a6c       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(memset.o)
+                0x9d004a6c                memset
 
-.text.strcpy    0x9d004a5c       0x28
- .text.strcpy   0x9d004a5c       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
-                0x9d004a5c                strcpy
+.text.strcpy    0x9d004a94       0x28
+ .text.strcpy   0x9d004a94       0x28 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(strcpy.o)
+                0x9d004a94                strcpy
 
-.text.stpcpy    0x9d004a84       0x20
- .text.stpcpy   0x9d004a84       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
-                0x9d004a84                __stpcpy
-                0x9d004a84                stpcpy
+.text.stpcpy    0x9d004abc       0x20
+ .text.stpcpy   0x9d004abc       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-size-musl.a(stpcpy.o)
+                0x9d004abc                __stpcpy
+                0x9d004abc                stpcpy
 
-.text           0x9d004aa4       0x20
- .text          0x9d004aa4       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_copy.o)
-                0x9d004aa4                __dinit_copy
-                0x9d004aa4                __dinit_copy_needed
+.text           0x9d004adc       0x20
+ .text          0x9d004adc       0x20 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_copy.o)
+                0x9d004adc                __dinit_copy
+                0x9d004adc                __dinit_copy_needed
 
-.text.tolower   0x9d004ac4       0x1c
- .text.tolower  0x9d004ac4       0x1c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
-                0x9d004ac4                tolower
+.text.tolower   0x9d004afc       0x1c
+ .text.tolower  0x9d004afc       0x1c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(tolower.o)
+                0x9d004afc                tolower
 
-.text.toupper   0x9d004ae0       0x1c
- .text.toupper  0x9d004ae0       0x1c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
-                0x9d004ae0                toupper
+.text.toupper   0x9d004b18       0x1c
+ .text.toupper  0x9d004b18       0x1c C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(toupper.o)
+                0x9d004b18                toupper
 
-.MIPS.abiflags  0x9d004b00       0x18
+.MIPS.abiflags  0x9d004b38       0x18
  .MIPS.abiflags
-                0x9d004b00       0x18 ../objs/initialize.o
+                0x9d004b38       0x18 ../objs/initialize.o
 
-.text           0x9d004b18       0x30
- .text          0x9d004b18       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-nmi-handler.o)
-                0x9d004b18                _nmi_handler
- .text          0x9d004b30       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_clear.o)
-                0x9d004b30                __dinit_clear_needed
-                0x9d004b30                __dinit_clear
+.text           0x9d004b50       0x30
+ .text          0x9d004b50       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-nmi-handler.o)
+                0x9d004b50                _nmi_handler
+ .text          0x9d004b68       0x18 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_clear.o)
+                0x9d004b68                __dinit_clear_needed
+                0x9d004b68                __dinit_clear
 
-.rodata         0x9d004b48       0x16
- .rodata        0x9d004b48       0x16 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
+.rodata         0x9d004b80       0x16
+ .rodata        0x9d004b80       0x16 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(__printf_core.o)
 
-.rodata         0x9d004b60       0x14
- .rodata        0x9d004b60       0x14 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_core.o)
+.rodata         0x9d004b98       0x14
+ .rodata        0x9d004b98       0x14 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(pic32_data_init_core.o)
 
-.text.vsprintf  0x9d004b74       0x14
+.text.vsprintf  0x9d004bac       0x14
  .text.vsprintf
-                0x9d004b74       0x14 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
-                0x9d004b74                vsprintf
+                0x9d004bac       0x14 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libc-musl.a(vsprintf.o)
+                0x9d004bac                vsprintf
 
 .text._on_reset
                 0x9d0000f4        0x8
@@ -4109,7 +4126,7 @@ LOAD data_init
                 0x9d0000f4                _on_reset
 
 .text._on_bootstrap
-                0x9d004b88        0x8
+                0x9d004bc0        0x8
  .text._on_bootstrap
-                0x9d004b88        0x8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
-                0x9d004b88                _on_bootstrap
+                0x9d004bc0        0x8 C:/Program Files/Microchip/xc32/v5.10/bin/bin/../../lib/gcc/pic32m/13.2.1/../../../../pic32m/lib/fpu64\libpic32.a(default-on-bootstrap.o)
+                0x9d004bc0                _on_bootstrap

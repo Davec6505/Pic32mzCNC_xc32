@@ -98,6 +98,15 @@ void configure_peripheral_clocks(void) {
     
     // Lock system
     SYSKEY = 0x33333333;
+
+    // Set Priority Shadow Set Selection FOR ISR HANDLING
+    PRISS = 0x76543210;  // Priority Shadow Set Selection
+
+    /* Configure Prefetch, Wait States and ECC */
+    PRECONbits.PREFEN = 3;
+    PRECONbits.PFMWS = 3;
+    CFGCONbits.ECCCON = 3;
+
 }
 
 
