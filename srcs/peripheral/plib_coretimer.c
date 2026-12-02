@@ -18,6 +18,11 @@ void CORETIMER_Initialize(void)
     // Disable Timer by setting Disable Count (DC) bit
     _CP0_SET_CAUSE(_CP0_GET_CAUSE() | _CP0_CAUSE_DC_MASK);
     coreTmr.callback = NULL;
+
+    IPC0bits.CTIP = 1; // Set Core Timer interrupt priority to 1
+    IPC0bits.CTIS = 0; // Set Core Timer interrupt subpriority to 0
+    IEC0CLR = 0x1; // Disable Core Timer interrupt initially
+    IFS0CLR = 0x1; // Clear Core Timer interrupt flag
 }
 
 void CORETIMER_CallbackSet(CORETIMER_CALLBACK callback, uintptr_t context)

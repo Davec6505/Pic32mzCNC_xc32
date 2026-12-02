@@ -11,42 +11,49 @@
 #include "initialize.h"
 #include <sys/attribs.h>
 
-#include "peripheral/plib_coretimer.h"
+#include "plib_coretimer.h"
 #include <string.h>
 #include <stdio.h>
+#include "pins.h"
+#include "globals.h"
 
+clk global_clk;
+void coretimer_clk(uint32_t status, uintptr_t context)
+{
+    static uint32_t m10_count[8] = {0};
+    global_clk.millis++;
 
-#define delay_ms(ms)  CORETIMER_DelayMs(ms)
+    UPDATE_CLOCK(m10_count[0], 10, global_clk.m10);
+    UPDATE_CLOCK(m10_count[1], 100, global_clk.m100);
+    UPDATE_CLOCK(m10_count[2], 250, global_clk.m250);
+    UPDATE_CLOCK(m10_count[3], 500, global_clk.m500);
+    UPDATE_CLOCK(m10_count[4], 1000, global_clk.m1000);
+    UPDATE_CLOCK(m10_count[5], 2000, global_clk.m2000);
+    UPDATE_CLOCK(m10_count[6], 2500, global_clk.m2500);
+
+}
+
 
 
 const char msg[50] = "GRBL Ready\r\n";
 
 int main(void) {
-    uint32_t counter = 0;
+static bool led_state = false;
     
     Config();  // Initialize system and peripheral clocks
     
-    
+    CORETIMER_CallbackSet(coretimer_clk, 0);
     CORETIMER_Start();
     
     
     UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
 
     while (1) {
-        LATAbits.LATA6 = !LATAbits.LATA6;  // Toggle RA6
-        LATAbits.LATA7 = !LATAbits.LATA7;  // Toggle RA7
-        CORETIMER_DelayMs(500);  // Delay 500 ms between toggles
-        int len = UART4_ReadAvailable();
-        if(len > 0) {
-            sprintf((char*)msg, "Available: %d\r\n", len);
-            UART4_Write((const uint8_t*)msg, strlen(msg));
-           uint8_t* buf = (uint8_t*)malloc(len);
-           if(buf != NULL) {
-               UART4_ReadBuffer(buf, len);
-               UART4_Write(buf, len);
-               free(buf);
-           }
-        }
+
+       TOGGLE(LATAbits.LATA6, led_state, global_clk.m500);
+
+
+
 
     }
 

@@ -31,10 +31,58 @@ void PINS_Initialize(void)
     TRISGbits.TRISG9 = 1;  // Set RG9 as input (U4RX)
     TRISEbits.TRISE3 = 0;  // Set RE3 as output (U4TX)
 
+    //LED1
     TRISAbits.TRISA6 = 0;  // Set RA6 as output (example)
     LATAbits.LATA6 = 0;  // Initial state for RA6
+    //LED2
     TRISAbits.TRISA7 = 0;  // Set RA7 as output (example)
     LATAbits.LATA7 = 0;  // Initial state for RA7
+    //LED3
+    TRISEbits.TRISE0 = 0;  // Set RE0 as output (example)
+    LATEbits.LATE0 = 0;  // Initial state for RE0
+    //LED4
+    TRISEbits.TRISE1 = 0;  // Set RE1 as output (example)
+    LATEbits.LATE1 = 0;  // Initial state for RE1
+
+    //SW1
+    TRISDbits.TRISD10 = 1;  // Set RD10 as input (SW1)
+    //SW2
+    TRISDbits.TRISD11 = 1;  // Set RD11 as input (SW2)
+
+    //X,Y,Z ENABLE
+    TRISFbits.TRISF3 = 0;  // Set RF3 as output (X ENABLE)
+    LATFbits.LATF3 = 0;  // Initial state for RF3
+
+    //X STEP
+    TRISDbits.TRISD0 = 0;  // Set RF12 as output (X STEP)
+    LATDbits.LATD0 = 0;  // Initial state for RF12
+    //Y STEP
+    TRISFbits.TRISF13 = 0;  // Set RF13 as output (Y STEP)
+    LATFbits.LATF13 = 0;  // Initial state for RF13
+    //Z STEP
+    TRISFbits.TRISF8 = 0;  // Set RF8 as output (Z STEP)
+    LATFbits.LATF8 = 0;  // Initial state for RF8
+    //A STEP
+
+    //X DIR
+    TRISFbits.TRISF12 = 0;  // Set RF12 as output (X DIR)
+    LATFbits.LATF12 = 0;  // Initial state for RF12
+    //Y DIR
+    TRISBbits.TRISB15 = 0;  // Set RF13 as output (Y DIR)
+    LATBbits.LATB15 = 0;  // Initial state for RF13
+    //Z DIR
+    TRISCbits.TRISC13 = 0;  // Set RF8 as output (Z DIR)
+    LATCbits.LATC13 = 0;  // Initial state for RF8
+
+    //X LIM
+    TRISFbits.TRISF2 = 1;  // Set RD3 as input (X LIM)
+    //Y LIM
+    TRISBbits.TRISB8 = 1;  // Set RD4 as input (Y LIM)
+    //Z LIM
+    TRISBbits.TRISB10 = 1;  // Set RD5 as input (Z LIM)
+
+
+
 
     PPS_Setup();  // Configure Peripheral Pin Select for UART4
 }
