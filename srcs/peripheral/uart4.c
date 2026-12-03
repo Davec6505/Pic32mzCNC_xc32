@@ -22,10 +22,17 @@
 static volatile uint8_t uart4_tx_buffer[UART4_TX_BUFFER_SIZE];
 static volatile uint8_t uart4_rx_buffer[UART4_RX_BUFFER_SIZE];
 
-static volatile enum UART_X_Error uart4_rx_error = UART_X_ERROR_NONE;
+static volatile uint8_t uart4_rx_errors = 0;
 
 
-void UART4_WriteByte(uint8_t byte);
+static void UART4_WriteByte(uint8_t byte);
+
+
+// Standard output uses the blocking UART write path.
+void _mon_putc(char c) {
+    UART4_WriteByte((uint8_t)c);
+}
+
 
 struct UART_X_Buffer uart4_rx_s = {
     .buffer = uart4_rx_buffer,
@@ -81,6 +88,8 @@ void UART4_Initialize(void)
     IEC5CLR = _IEC5_U4EIE_MASK;
     IEC5CLR = _IEC5_U4RXIE_MASK;
     IEC5CLR = _IEC5_U4TXIE_MASK;
+    U4STACLR = _U4STA_URXISEL_MASK;
+    IFS5CLR = _IFS5_U4RXIF_MASK;
 
 
     /* Set data width 8 bits, parity NONE, and stop bits */
@@ -117,10 +126,8 @@ int UART4_ReadAvailable(void) {
     uint16_t head = uart4_rx_s.head;
     uint16_t tail = uart4_rx_s.tail;
 
-    if (head == tail)
-        return 0;
 
-    if (head > tail)
+    if (head >= tail)
         return head - tail;
     else
         return UART4_RX_BUFFER_SIZE - (tail - head);
@@ -130,7 +137,7 @@ int UART4_ReadAvailable(void) {
  * @brief Reads a byte from the UART4 RX buffer
  * @return The byte read from the UART4 RX buffer, or -1 if buffer is empty
  */
-int8_t UART4_ReadByte(void) {
+int16_t UART4_ReadByte(void) {
     if (uart4_rx_s.head == uart4_rx_s.tail) {
         return -1; // Buffer empty
     }
@@ -145,44 +152,45 @@ int8_t UART4_ReadByte(void) {
  * @param ch Pointer to the delimiter character
  * @return Number of bytes available up to the delimiter in the UART4 RX buffer
  */
-int16_t UART4_ReadAvailableUntil(uint8_t *ch){
-     uint16_t head = uart4_rx_s.head;
+int16_t UART4_ReadAvailableUntil(const uint8_t *ch){
+    uint16_t head = uart4_rx_s.head;
     uint16_t tail = uart4_rx_s.tail;
     int count = 0;
  
     if(ch == NULL){
-        //this should return the number of bytes available in the buffer when no delimiter is specified
-        return head - tail -1;
+        return UART4_ReadAvailable();
     }
         
     //find the delimiter in the buffer
     while (tail != head) {
         if (uart4_rx_s.buffer[tail] == *ch)
-            break;
+            return count;
         tail = (tail + 1) % UART4_RX_BUFFER_SIZE;
         count++;
     }
-    return count;
+    return -1;
 } 
 
 
 
 /**
- * @brief Reads the UART4 RX buffer, read pointer and length of available data before calling this function
- * @param len Pointer to an integer to store the number of bytes available
- * @return Pointer to the start of the available data in the RX buffer, or NULL if buffer is empty
+ * @brief Copies up to len available bytes without waiting.
+ * @param data Destination buffer, with room for len bytes.
+ * @param len Maximum number of bytes to copy.
+ * @return Number of bytes copied.
  */
  uint8_t UART4_ReadBuffer(uint8_t *data,uint16_t len) {
-    int i = 0;
-    if (len == 0) {
-        return 0; // Buffer empty
+    uint16_t available = (uint16_t)UART4_ReadAvailable();
+    uint16_t i = 0;
+    if (len > available) {
+        len = available;
     }
-    while (i < len && uart4_rx_s.tail != uart4_rx_s.head){
+    while (i < len) {
         data[i++] = uart4_rx_s.buffer[uart4_rx_s.tail];
         uart4_rx_s.tail = (uart4_rx_s.tail + 1) % UART4_RX_BUFFER_SIZE;
     }
  
-    return i;
+    return (uint8_t)i;
 }
 
 /**
@@ -190,18 +198,40 @@ int16_t UART4_ReadAvailableUntil(uint8_t *ch){
  * @return true if the RX buffer has overflowed, false otherwise
  */
 bool UART4_RX_Overflowed(void) {
-    return uart4_rx_error == UART_X_ERROR_OVERFLOW;
+    return (uart4_rx_errors & (UART4_RX_ERROR_SOFTWARE_OVERFLOW |
+                               UART4_RX_ERROR_HARDWARE_OVERRUN)) != 0;
+}
+
+uint8_t UART4_RX_ErrorsGet(void) {
+    return uart4_rx_errors;
+}
+
+uint8_t UART4_RX_ErrorsGetAndClear(void) {
+    uint32_t rx_enabled = IEC5 & _IEC5_U4RXIE_MASK;
+    IEC5CLR = _IEC5_U4RXIE_MASK;
+    uint8_t errors = uart4_rx_errors;
+    uart4_rx_errors = 0;
+    if (rx_enabled != 0) {
+        IEC5SET = _IEC5_U4RXIE_MASK;
+    }
+    return errors;
 }
 
 /**
  * @brief UART4 RX interrupt handler
  * This function handles the UART4 RX interrupt, reads incoming data from the UART4 RX register,
- * and stores it in the RX buffer. If the buffer is full, it retransmits an error message.
+ * and stores it in the RX buffer. Error flags remain set until acknowledged.
  */
 void __attribute__((used))UART4_RX_InterruptHandler(void)
 {
-    uart4_rx_error = UART_X_ERROR_NONE; // Clear RX error at the start of the interrupt
-    while (U4STAbits.URXDA) {
+    IFS5CLR = _IFS5_U4RXIF_MASK;
+    for (uint8_t count = 0; count < UART_RXFIFO_DEPTH && U4STAbits.URXDA; count++) {
+        if (U4STAbits.FERR) {
+            uart4_rx_errors |= UART4_RX_ERROR_FRAMING;
+        }
+        if (U4STAbits.PERR) {
+            uart4_rx_errors |= UART4_RX_ERROR_PARITY;
+        }
         uint8_t ch = U4RXREG;
         uint16_t next_head = (uart4_rx_s.head + 1) % UART4_RX_BUFFER_SIZE;
         if (next_head != uart4_rx_s.tail) { // Check if buffer is not full
@@ -209,11 +239,16 @@ void __attribute__((used))UART4_RX_InterruptHandler(void)
             uart4_rx_s.head = next_head;
         }
         else {
-            uart4_rx_error = UART_X_ERROR_OVERFLOW;
+            uart4_rx_errors |= UART4_RX_ERROR_SOFTWARE_OVERFLOW;
         }
 
     }
-    IFS5CLR = _IFS5_U4RXIF_MASK;
+    if (U4STAbits.OERR) {
+        uart4_rx_errors |= UART4_RX_ERROR_HARDWARE_OVERRUN;
+        if (!U4STAbits.URXDA) {
+            U4STACLR = _U4STA_OERR_MASK;
+        }
+    }
 }
 
 /* ********** UART4 Transmit Section ********** */
@@ -272,11 +307,21 @@ int UART4_WriteAvailable(void) {
  * @brief Write a byte to UART4 TX buffer and enable TX interrupt
  * @param byte The byte to write to the UART4 TX buffer
  */
-void UART4_WriteByte(uint8_t byte) {
+bool UART4_TryWriteByte(uint8_t byte) {
     uint16_t next_head = (uart4_tx_s.head + 1) % UART4_TX_BUFFER_SIZE;
-    while (next_head == uart4_tx_s.tail); // Wait if buffer is full (can replace with timeout)
+    if (next_head == uart4_tx_s.tail) {
+        return false;
+    }
     uart4_tx_s.buffer[uart4_tx_s.head] = byte;
     uart4_tx_s.head = next_head;
+    IEC5SET = _IEC5_U4TXIE_MASK; // Enable TX interrupt after writing a byte
+    IFS5SET = _IFS5_U4TXIF_MASK; // Set the TX interrupt flag to trigger the interrupt immediately
+    return true;
+}
+
+static void UART4_WriteByte(uint8_t byte) {
+    while (!UART4_TryWriteByte(byte)) {
+    }
 }
 
 /**
@@ -294,7 +339,10 @@ void UART4_Write(const uint8_t *data, uint16_t len) {
 
 
 
-
+/**
+ * @brief UART4 TX interrupt handler
+ * @details Handles UART4 TX interrupts by sending data from the TX buffer and disabling the TX interrupt when all data is sent.
+ */
 void __attribute__((used))  UART4_TX_InterruptHandler (void)
 {
     // While TX buffer not full and data to send
@@ -309,6 +357,11 @@ void __attribute__((used))  UART4_TX_InterruptHandler (void)
     IFS5CLR = _IFS5_U4TXIF_MASK;
 }
 
+
+/**
+ * @brief UART4 fault interrupt handler
+ * @details Handles UART4 fault interrupts by clearing the fault interrupt flag.
+ */
 void __attribute__((used))  UART4_FAULT_InterruptHandler (void)
 {
     // Handle UART4 fault interrupt

@@ -27,7 +27,7 @@ void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (vo
     UART4_TX_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, ipl1SRS) UART4_FAULT_Handler (void)
+void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, ipl2SRS) UART4_FAULT_Handler (void)
 {
     UART4_FAULT_InterruptHandler();
 }

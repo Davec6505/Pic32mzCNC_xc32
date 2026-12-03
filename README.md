@@ -34,3 +34,35 @@ Pic32mzCNC/
 - Configure bootloader or programmer for flashing
 
 Generated: 11/24/2026, 6:59:57 AM
+
+## UART4 receive
+
+The RX interrupt drains completed characters from the hardware FIFO whenever
+`URXDA` is set. `RIDLE` only indicates that a character is not currently being
+received; it is not a message-end signal. The interrupt stores bytes in a
+128-byte ring with a usable capacity of 127 bytes.
+
+One foreground consumer can call `UART4_ReadByte()` for a byte from 0 to 255
+(or -1 when empty), or `UART4_ReadBuffer()` for a bounded, immediate read.
+`UART4_ReadAvailable()` is a snapshot, not a message length. The receiver
+preserves raw bytes including NUL, newline, and real-time command characters;
+application code must interpret them.
+
+`UART4_RX_ErrorsGet()` reports sticky software overflow, hardware overrun,
+framing, and parity flags. `UART4_RX_ErrorsGetAndClear()` acknowledges the
+reported flags. Errors are not associated with individual bytes, and the
+application must decide how to recover from lost or corrupted data. The example
+main loop lights LED2 on any receive error and echoes bytes using the
+non-blocking `UART4_TryWriteByte()`. This echo is a transport demonstration, not
+a GRBL parser. `UART4_Write()` and `printf()` can still block if the TX ring
+fills.
+
+For host-side receive tests, with GCC installed, run:
+
+```
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart4_receive_test.c -o uart4_receive_test.exe
+.\uart4_receive_test.exe
+```
+
+These mock-register tests do not replace testing back-to-back input, receiver
+errors, and overrun recovery on the target.

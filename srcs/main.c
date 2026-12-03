@@ -17,7 +17,7 @@
 #include "pins.h"
 #include "globals.h"
 
-clk global_clk;
+volatile clk global_clk;
 void coretimer_clk(uint32_t status, uintptr_t context)
 {
     static uint32_t m10_count[8] = {0};
@@ -38,21 +38,35 @@ void coretimer_clk(uint32_t status, uintptr_t context)
 const char msg[50] = "GRBL Ready\r\n";
 
 int main(void) {
-static bool led_state = false;
+//static bool led_state = false;
+    bool echo_pending = false;
+    uint8_t echo_byte = 0;
     
     Config();  // Initialize system and peripheral clocks
     
     CORETIMER_CallbackSet(coretimer_clk, 0);
     CORETIMER_Start();
+    CORETIMER_DelayMs(100); // Initial delay to start the core timer clock
     
+   // UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
+   printf("%s", msg);
     
-    UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
-
     while (1) {
+      LED1 = global_clk.m500;
+      // TOGGLE(LED1, led_state, global_clk.m500);
 
-       TOGGLE(LATAbits.LATA6, led_state, global_clk.m500);
+      LED2 = UART4_RX_ErrorsGet() != 0;
 
-
+      if (!echo_pending) {
+        int16_t byte = UART4_ReadByte();
+        if (byte >= 0) {
+          echo_byte = (uint8_t)byte;
+          echo_pending = true;
+        }
+      }
+      if (echo_pending && UART4_TryWriteByte(echo_byte)) {
+        echo_pending = false;
+      }
 
 
     }

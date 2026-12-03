@@ -16,8 +16,9 @@
  #include "pins.h"
  #include <xc.h>
  #include <stdbool.h>
+ #include "globals.h"
 
-#define UART_RXFIFO_DEPTH       (9U)
+#define UART_RXFIFO_DEPTH       (8U)
 
 
 #define    UART_PARITY_NONE   (0x00U)
@@ -62,19 +63,42 @@ enum UART_X_Error {
 };
 
 
+
+
 void UART4_Initialize(void);
 
 void UART4_Write(const uint8_t *data, uint16_t len);
+/* Immediate enqueue; false means the TX ring is full. Foreground only. */
+bool UART4_TryWriteByte(uint8_t byte);
 int UART4_WriteAvailable(void);
+/* This helper uses UART4_Write and may block when the TX ring is full. */
 void UART4_TransmitReadBuffer(void);
 void UART4_TX_InterruptHandler(void);
 void UART4_RX_InterruptHandler(void);
 
-// UART4 RX functions
+
+
+/* The RX ISR is the sole producer; one foreground consumer owns the reads.
+ * Availability is a snapshot; the 128-byte ring holds up to 127 bytes.
+ * Reads return immediately and do not depend on receiver idle state. */
 int UART4_ReadAvailable(void);
-int16_t UART4_ReadAvailableUntil(uint8_t *ch);
-int8_t UART4_ReadByte(void);
+/* Bytes before delimiter, or -1 if absent. NULL returns total available.
+ * The delimiter is not consumed or included in the count. */
+int16_t UART4_ReadAvailableUntil(const uint8_t *ch);
+/* Returns 0..255, or -1 when empty. */
+int16_t UART4_ReadByte(void);
+/* Copies at most len bytes from the initial availability snapshot. */
 uint8_t UART4_ReadBuffer(uint8_t *data,uint16_t len);
+
+/* Sticky status: bytes may have been lost or corrupted; flags are not
+ * associated with individual bytes. The foreground decides how to recover.
+ * Only the foreground consumer may acknowledge these flags. */
+#define UART4_RX_ERROR_SOFTWARE_OVERFLOW (1U << 0)
+#define UART4_RX_ERROR_HARDWARE_OVERRUN  (1U << 1)
+#define UART4_RX_ERROR_FRAMING          (1U << 2)
+#define UART4_RX_ERROR_PARITY           (1U << 3)
+uint8_t UART4_RX_ErrorsGet(void);
+uint8_t UART4_RX_ErrorsGetAndClear(void);
 bool UART4_RX_Overflowed(void);
 void UART4_RX_InterruptHandler(void);
 
