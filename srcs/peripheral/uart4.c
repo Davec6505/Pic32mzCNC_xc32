@@ -97,10 +97,12 @@ void UART4_Initialize(void)
     U4MODE = (U4MODE & (~_U4MODE_STSEL_MASK)) | UART_STOP_1_BIT;
 
     /*set priority 2 */
+   // IPC42bits.U4FIP = 2; // Set UART4 FAULT interrupt priority to 2
+   // IPC42bits.U4FIS = 0; // Set UART4 FAULT interrupt subpriority to 0
     IPC42bits.U4RXIP = 2; // Set UART4 interrupt priority to 2
-    IPC42bits.U4RXIS = 0; // Set UART4 interrupt subpriority to 0
+    IPC42bits.U4RXIS = 1; // Set UART4 interrupt subpriority to 1
     IPC43bits.U4TXIP = 2; // Set UART4 TX interrupt priority to 2
-    IPC43bits.U4TXIS = 1; // Set UART4 TX interrupt subpriority to 1
+    IPC43bits.U4TXIS = 2; // Set UART4 TX interrupt subpriority to 1
 
        /* Turn ON UART4 */
     #ifdef UART4_LOOPBACK_MODE
@@ -134,7 +136,7 @@ int UART4_ReadAvailable(void) {
 }
 
 /**
- * @brief Reads a byte from the UART4 RX buffer
+ * @brief Reads a byte from the UART4 RX buffer, keep return 16-bit value for uint8_t range (0..255) or -1 when empty
  * @return The byte read from the UART4 RX buffer, or -1 if buffer is empty
  */
 int16_t UART4_ReadByte(void) {

@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include "pins.h"
 #include "globals.h"
+#include "peripheral/tmr1.h"
 
 volatile clk global_clk;
 void coretimer_clk(uint32_t status, uintptr_t context)
@@ -47,6 +48,7 @@ int main(void) {
     CORETIMER_CallbackSet(coretimer_clk, 0);
     CORETIMER_Start();
     CORETIMER_DelayMs(100); // Initial delay to start the core timer clock
+    TMR1_Start();
     
    // UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
    printf("%s", msg);

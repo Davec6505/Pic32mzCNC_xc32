@@ -11,6 +11,9 @@
 #include <sys/attribs.h>
 #include "peripheral/plib_coretimer.h"
 #include "peripheral/uart4.h"
+#include "peripheral/tmr1.h"
+
+void TIMER1_InterruptHandler (void);
 
 void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl1SRS) CORE_TIMER_Handler(void)
 {
@@ -27,7 +30,12 @@ void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (vo
     UART4_TX_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, ipl2SRS) UART4_FAULT_Handler (void)
+void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, IPL2SRS) UART4_FAULT_Handler (void)
 {
     UART4_FAULT_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_TIMER_1_VECTOR, IPL5SRS) TMR1_Handler(void)
+{
+    TIMER1_InterruptHandler();
 }

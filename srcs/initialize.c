@@ -3,7 +3,7 @@
 #include "pins.h"
 #include "uart4.h"
 #include "peripheral/plib_coretimer.h"
-
+#include "peripheral/tmr1.h"
 
 
 // DEVCFG3 - Device Configuration Register 3
@@ -118,7 +118,7 @@ void Config(void) {
     CORETIMER_Initialize();
     PINS_Initialize();
     UART4_Initialize();
-
+    TMR1_Initialize();
 
 
     __builtin_enable_interrupts();
