@@ -10,8 +10,24 @@
 #include <xc.h>
 #include <sys/attribs.h>
 #include "peripheral/plib_coretimer.h"
+#include "peripheral/uart4.h"
 
 void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl1SRS) CORE_TIMER_Handler(void)
 {
     CORE_TIMER_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_UART4_RX_VECTOR, IPL2SRS) UART4_RX_Handler(void)
+{
+    UART4_RX_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (void)
+{
+    UART4_TX_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, ipl1SRS) UART4_FAULT_Handler (void)
+{
+    UART4_FAULT_InterruptHandler();
 }

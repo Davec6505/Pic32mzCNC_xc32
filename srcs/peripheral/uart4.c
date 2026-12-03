@@ -198,7 +198,7 @@ bool UART4_RX_Overflowed(void) {
  * This function handles the UART4 RX interrupt, reads incoming data from the UART4 RX register,
  * and stores it in the RX buffer. If the buffer is full, it retransmits an error message.
  */
-void __attribute__((used)) __ISR(_UART4_RX_VECTOR, IPL2SRS) UART4_RX_Handler(void)
+void __attribute__((used))UART4_RX_InterruptHandler(void)
 {
     uart4_rx_error = UART_X_ERROR_NONE; // Clear RX error at the start of the interrupt
     while (U4STAbits.URXDA) {
@@ -295,7 +295,7 @@ void UART4_Write(const uint8_t *data, uint16_t len) {
 
 
 
-void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (void)
+void __attribute__((used))  UART4_TX_InterruptHandler (void)
 {
     // While TX buffer not full and data to send
     while ((U4STAbits.UTXBF == 0) && (uart4_tx_s.head != uart4_tx_s.tail)) {
@@ -309,9 +309,10 @@ void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (vo
     IFS5CLR = _IFS5_U4TXIF_MASK;
 }
 
-//void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, ipl1SRS) UART4_FAULT_   Handler (void)
-//{
-//    UART4_FAULT_InterruptHandler();
-//}
+void __attribute__((used))  UART4_FAULT_InterruptHandler (void)
+{
+    // Handle UART4 fault interrupt
+    IFS5CLR = _IFS5_U4EIF_MASK; // Clear the fault interrupt flag
+}
 
 

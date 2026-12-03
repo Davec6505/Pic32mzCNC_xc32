@@ -66,7 +66,9 @@ void UART4_Initialize(void);
 
 void UART4_Write(const uint8_t *data, uint16_t len);
 int UART4_WriteAvailable(void);
-void UART4_TransmitBufferSafely(volatile uint8_t *rxBuffer, uint16_t len);
+void UART4_TransmitReadBuffer(void);
+void UART4_TX_InterruptHandler(void);
+void UART4_RX_InterruptHandler(void);
 
 // UART4 RX functions
 int UART4_ReadAvailable(void);
@@ -74,5 +76,9 @@ int16_t UART4_ReadAvailableUntil(uint8_t *ch);
 int8_t UART4_ReadByte(void);
 uint8_t UART4_ReadBuffer(uint8_t *data,uint16_t len);
 bool UART4_RX_Overflowed(void);
+void UART4_RX_InterruptHandler(void);
+
+// UART4 FAULT functions
+void UART4_FAULT_InterruptHandler(void);
 
 #endif // UART4_H
