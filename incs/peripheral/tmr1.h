@@ -37,6 +37,8 @@ void TMR1_InterruptEnable(void);
 
 void TMR1_InterruptDisable(void);
 
+void TMR1_InterruptHandler(void);
+
 void TMR1_CallbackRegister( TMR1_CALLBACK callback_fn, uintptr_t context );
 
 #endif // TMR1_H

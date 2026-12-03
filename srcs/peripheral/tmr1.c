@@ -63,7 +63,7 @@ uint32_t TMR1_FrequencyGet(void)
     return (781250);
 }
 
-void __attribute__((used)) TIMER1_InterruptHandler (void)
+void __attribute__((used)) TMR1_InterruptHandler (void)
 {
     uint32_t status = IFS0bits.T1IF;
     IFS0CLR = _IFS0_T1IF_MASK;
