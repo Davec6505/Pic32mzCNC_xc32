@@ -107,11 +107,12 @@ void configure_peripheral_clocks(void) {
     while (PB8DIVbits.PBDIVRDY == 0);
     
 // Configure Peripheral Module Disable (PMD) registers to enable/disable specific peripherals
+// Peripheral Module Enable (0 = enabled, 1 = disabled)
     CFGCONbits.PMDLOCK = 0;
     PMD1 = 0x1001U;
     PMD2 = 0x3U;
     PMD3 = 0x1e201ffU;
-    PMD4 = 0x1U;             //T1 = 1 ;T2=2 ; T3 =4; T4 = 8; etc.
+    PMD4 = 0x0U;             //T1 = 1 ;T2=2 ; T3 =4; T4 = 8; etc.
     PMD5 = 0x301f3f3dU;
     PMD6 = 0x10830001U;
     PMD7 = 0x500000U;

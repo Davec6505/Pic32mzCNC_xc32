@@ -1,14 +1,18 @@
 #include "tmr1.h"
 #include "pins.h"
 
-volatile static TMR1_TIMER_OBJECT tmr1Obj;
+static volatile TMR1_TIMER_OBJECT tmr1Obj;
 
 void TMR1_Initialize(void)
 {
-    LED4=1;
+    LED3=1;
     /* Disable Timer */
     //T1CONCLR = _T1CON_ON_MASK;
     T1CON = 0;
+
+        /* Clear counter */
+    TMR1 = 0;
+
     /*
     SIDL = 0
     TWDIS = 0
@@ -19,11 +23,9 @@ void TMR1_Initialize(void)
     */
     T1CONSET = PRE_SCALER_64;
 
-    /* Clear counter */
-    TMR1 = 0;
-
     /*Set period */
-    PR1 = TMR1_PR1;
+
+    PR1 = 781;//TMR1_PR1;
 
     /* Setup TMR1 priority 5 sub-priority 0 Interrupt */
     IPC1bits.T1IP = 5;  /* Set Timer1 interrupt priority 5 */
