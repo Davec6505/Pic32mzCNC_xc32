@@ -20,12 +20,17 @@
     extern "C" {
 #endif
 
+/**
+ * Core Timer frequency and period definitions
+ * @brief Calculation of Core Timer frequency and compare increment based on system clock and desired period in milliseconds.
+ *        CORE_TIMER_COMPARE_INC = (CORE_TIMER_FREQUENCY / 1000) * CORE_TIMER_PERIOD_MS
+ */
 /* Core Timer runs at half the system clock on all PIC32 variants */
 #define CORE_TIMER_FREQUENCY    (200000000UL / 2UL)
 
 /* Periodic interrupt compare increment (period in ms, set by project config) */
-#define CORE_TIMER_PERIOD_MS    1UL
-#define CORE_TIMER_COMPARE_INC  (CORE_TIMER_FREQUENCY / 1000UL * CORE_TIMER_PERIOD_MS)
+#define CORE_TIMER_PERIOD_MS    10UL
+#define CORE_TIMER_COMPARE_INC  ((CORE_TIMER_FREQUENCY / 1000UL) * CORE_TIMER_PERIOD_MS)
 
 typedef void (*CORETIMER_CALLBACK)(uint32_t status, uintptr_t context);
 

@@ -30,7 +30,7 @@
 #define LED2_PIN                  GPIO_PIN_RA7
 
 /*** Macros for LED3 pin ***/
-#define LED3                  LATAbits.LATA0
+#define LED3                  LATEbits.LATE0
 #define LED3_Set()               (LATESET = (1U<<0))
 #define LED3_Clear()             (LATECLR = (1U<<0))
 #define LED3_Toggle()            (LATEINV= (1U<<0))
@@ -41,7 +41,7 @@
 #define LED3_PIN                  GPIO_PIN_RE0
 
 /*** Macros for LED4 pin ***/
-#define LED4                  LATAbits.LATA1
+#define LED4                  LATEbits.LATE1
 #define LED4_Set()               (LATESET = (1U<<1))
 #define LED4_Clear()             (LATECLR = (1U<<1))
 #define LED4_Toggle()            (LATEINV= (1U<<1))

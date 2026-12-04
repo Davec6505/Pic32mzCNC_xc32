@@ -18,19 +18,21 @@
 #include "globals.h"
 #include "peripheral/tmr1.h"
 
+
+// CORETIMER ISR @ 10ms intervals
 volatile clk global_clk;
 void coretimer_clk(uint32_t status, uintptr_t context)
 {
     static uint32_t m10_count[8] = {0};
     global_clk.millis++;
 
-    UPDATE_CLOCK(m10_count[0], 10, global_clk.m10);
-    UPDATE_CLOCK(m10_count[1], 100, global_clk.m100);
-    UPDATE_CLOCK(m10_count[2], 250, global_clk.m250);
-    UPDATE_CLOCK(m10_count[3], 500, global_clk.m500);
-    UPDATE_CLOCK(m10_count[4], 1000, global_clk.m1000);
-    UPDATE_CLOCK(m10_count[5], 2000, global_clk.m2000);
-    UPDATE_CLOCK(m10_count[6], 2500, global_clk.m2500);
+    UPDATE_CLOCK(m10_count[0], 1, global_clk.m10);
+    UPDATE_CLOCK(m10_count[1], 10, global_clk.m100);
+    UPDATE_CLOCK(m10_count[2], 25, global_clk.m250);
+    UPDATE_CLOCK(m10_count[3], 50, global_clk.m500);
+    UPDATE_CLOCK(m10_count[4], 100, global_clk.m1000);
+    UPDATE_CLOCK(m10_count[5], 200, global_clk.m2000);
+    UPDATE_CLOCK(m10_count[6], 250, global_clk.m2500);
 
 }
 
@@ -55,6 +57,8 @@ int main(void) {
     
     while (1) {
       LED1 = global_clk.m500;
+      LED2 = global_clk.m250;
+
       // TOGGLE(LED1, led_state, global_clk.m500);
 
       LED2 = UART4_RX_ErrorsGet() != 0;
