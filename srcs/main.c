@@ -13,32 +13,37 @@
 
 #include "plib_coretimer.h"
 #include <string.h>
-#include <stdio.h>
 #include "pins.h"
 #include "globals.h"
 #include "peripheral/tmr1.h"
 
 
 // CORETIMER ISR @ 10ms intervals
-volatile clk global_clk;
+#define PERIOD 10
+#define ONTIME 5
+
+ clk global_clk;
 void coretimer_clk(uint32_t status, uintptr_t context)
 {
-    static uint32_t m10_count[8] = {0};
+    static const uint32_t m10_count[8] = {1,10,25,50,100,200,250,500};
+    static uint32_t count[8] = {0};
     global_clk.millis++;
 
-    UPDATE_CLOCK(m10_count[0], 1, global_clk.m10);
-    UPDATE_CLOCK(m10_count[1], 10, global_clk.m100);
-    UPDATE_CLOCK(m10_count[2], 25, global_clk.m250);
-    UPDATE_CLOCK(m10_count[3], 50, global_clk.m500);
-    UPDATE_CLOCK(m10_count[4], 100, global_clk.m1000);
-    UPDATE_CLOCK(m10_count[5], 200, global_clk.m2000);
-    UPDATE_CLOCK(m10_count[6], 250, global_clk.m2500);
+    //10ms isr so millis is every 10ms increment
+    for (int i = 0; i < 8; i++) {
+      count[i]++;
 
+        if((count[i] >= m10_count[i]))  {
+             count[i] = 0;
+            global_clk.m_flags ^= (1<<i);
+           // bit_toggle(global_clk.m_flags, (1<<i));
+        }
+    }
 }
 
 
 
-const char msg[50] = "GRBL Ready\r\n";
+ char msg[100] = "GRBL Ready\r\n";
 
 int main(void) {
 //static bool led_state = false;
@@ -47,21 +52,41 @@ int main(void) {
     
     Config();  // Initialize system and peripheral clocks
     
-    CORETIMER_CallbackSet(coretimer_clk, 0);
+   CORETIMER_CallbackSet(coretimer_clk, 0);
     CORETIMER_Start();
+
+
     CORETIMER_DelayMs(100); // Initial delay to start the core timer clock
     TMR1_Start();
     
+    CORETIMER_DelayMs(1000); // Small delay to ensure UART is ready
    // UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
-   printf("%s", msg);
+   UART4_Write((const uint8_t*)msg, strlen(msg));
+
+   CORETIMER_DelayMs(1000); // Additional delay to stabilize the core timer before measuring ticks
+
+   uint32_t start = _CP0_GET_COUNT();
+delay_ms(1000);   // Use your software or hardware 1-second delay
+uint32_t end = _CP0_GET_COUNT();
+sprintf(msg, "CoreTimer ticks counted in 1s: %uL\r\n", (uint32_t)(end - start));
+UART4_Write((const uint8_t*)msg, strlen(msg));
     
     while (1) {
-      LED1 = global_clk.m500;
-      LED2 = global_clk.m250;
 
-      // TOGGLE(LED1, led_state, global_clk.m500);
+        if(global_clk.m_flags & (1<<2) && !LED2_Get()) {
+            LED2_Set();
+        }
+        else if(!(global_clk.m_flags & (1<<2)) && LED2_Get()) {
+            LED2_Clear();
+        }
 
-      LED2 = UART4_RX_ErrorsGet() != 0;
+ 
+
+      if (UART4_RX_ErrorsGet() != 0) {
+        LED1_Set();
+      } else {
+        LED1_Clear();
+      }
 
       if (!echo_pending) {
         int16_t byte = UART4_ReadByte();

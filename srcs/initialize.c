@@ -1,5 +1,6 @@
 #include <xc.h>
 #include <sys/attribs.h>
+#include "globals.h"
 #include "pins.h"
 #include "uart4.h"
 #include "peripheral/plib_coretimer.h"
@@ -73,37 +74,37 @@ void configure_peripheral_clocks(void) {
     SYSKEY = 0x556699AA;
     
     // PBCLK1 (System Bus - CPU, Flash, Interrupts, DMA) - Always ON, no ON bit
-    PB1DIVbits.PBDIV = 1;  // 100 MHz
+    PB1DIVbits.PBDIV = PBCLK_2DIV;  // 100 MHz
     while (PB1DIVbits.PBDIVRDY == 0);
     
     // PBCLK2 (Communication Peripherals - UART, SPI, I2C)
     PB2DIVbits.ON = 1;
-    PB2DIVbits.PBDIV = 3;  // 50 MHz
+    PB2DIVbits.PBDIV = PBCLK_4DIV;  // 50 MHz
     while (PB2DIVbits.PBDIVRDY == 0);
     
     // PBCLK3 (Timers/PWM - Timer2-9, Input Capture, Output Compare)
     PB3DIVbits.ON = 1;
-    PB3DIVbits.PBDIV = 3;  // 50 MHz
+    PB3DIVbits.PBDIV = PBCLK_4DIV;  // 50 MHz
     while (PB3DIVbits.PBDIVRDY == 0);
     
     // PBCLK4 (Ports - GPIO operations)
     PB4DIVbits.ON = 1;
-    PB4DIVbits.PBDIV = 1;  // 100 MHz
+    PB4DIVbits.PBDIV = PBCLK_2DIV;  // 100 MHz
     while (PB4DIVbits.PBDIVRDY == 0);
     
     // PBCLK5 (Flash Controller, EBI, SQI)
     PB5DIVbits.ON = 1;
-    PB5DIVbits.PBDIV = 1;  // 100 MHz
+    PB5DIVbits.PBDIV = PBCLK_2DIV;  // 100 MHz
     while (PB5DIVbits.PBDIVRDY == 0);
     
     // PBCLK7 (ADC / Reference Clock)
     PB7DIVbits.ON = 1;
-    PB7DIVbits.PBDIV = 1;  // 100 MHz
+    PB7DIVbits.PBDIV = PBCLK_2DIV;  // 100 MHz
     while (PB7DIVbits.PBDIVRDY == 0);
     
     // PBCLK8 (USB, CAN, Ethernet)
     PB8DIVbits.ON = 1;
-    PB8DIVbits.PBDIV = 0;  // 200 MHz
+    PB8DIVbits.PBDIV = PBCLK_1DIV;  // 200 MHz
     while (PB8DIVbits.PBDIVRDY == 0);
     
 // Configure Peripheral Module Disable (PMD) registers to enable/disable specific peripherals
@@ -113,7 +114,7 @@ void configure_peripheral_clocks(void) {
     PMD2 = 0x3U;
     PMD3 = 0x1e201ffU;
     PMD4 = 0x0U;             //T1 = 1 ;T2=2 ; T3 =4; T4 = 8; etc.
-    PMD5 = 0x301f3f3dU;
+    PMD5 = 0x301f3f35U;
     PMD6 = 0x10830001U;
     PMD7 = 0x500000U;
     CFGCONbits.PMDLOCK = 1;

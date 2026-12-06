@@ -29,10 +29,16 @@ static void UART4_WriteByte(uint8_t byte);
 
 
 // Standard output uses the blocking UART write path.
+/**
+ * @brief Standard output character output function
+ * @param c Character to output
+ * @details This function is used by the standard library to output characters.
+ */
+/*
 void _mon_putc(char c) {
     UART4_WriteByte((uint8_t)c);
 }
-
+*/
 
 struct UART_X_Buffer uart4_rx_s = {
     .buffer = uart4_rx_buffer,

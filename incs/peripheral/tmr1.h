@@ -5,21 +5,31 @@
 #include <stddef.h>
 #include "globals.h"
 
- /*
-  * calculation for PR1 based on desired period and prescaler
+ /**
+  * @brief Calculation for PR1 based on desired period and prescaler
   * PR1 = (DesiredPeriod * Fcy) / Prescaler - 1
   * For example, for a 1ms period with Fcy = 50MHz and Prescaler = 64:
   * PR1 = ((0.01 * 50000000) / 64) - 1 = 7937- 1 ≈ 7936
   *
 */
 
+/**
+ * @brief Timer1 Pre-scaler values
+ */
+#define T1_USE_PRE_SCALER_1 0
+#define T1_USE_PRE_SCALER_8 8
+#define T1_USE_PRE_SCALER_64 64
+#define T1_USE_PRE_SCALER_256 256
+
 
 #define MS_DIV 1000UL
 #define US_DIV 1000000UL
-#define TMR1_PERIOD 10UL
+#define TMR1_PERIOD 5UL
+#define TMR1MS (MS_DIV/TMR1_PERIOD)
+#define TMR1US (US_DIV/TMR1_PERIOD)
 
 
-#define TMR1_PR1 (((PBCLK3_FREQ/(TMR1_PERIOD*MS_DIV)) / PRE_SCALER_64) - 1)
+#define TMR1_PR1 ((PBCLK3_FREQ / (TMR1US * T1_USE_PRE_SCALER_64))-1)
 
 
 

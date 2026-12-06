@@ -30,7 +30,7 @@
 
 /* Periodic interrupt compare increment (period in ms, set by project config) */
 #define CORE_TIMER_PERIOD_MS    10UL
-#define CORE_TIMER_COMPARE_INC  ((CORE_TIMER_FREQUENCY / 1000UL) * CORE_TIMER_PERIOD_MS)
+#define CORE_TIMER_COMPARE_INC  1000000UL // ((CORE_TIMER_FREQUENCY / 1000UL) * CORE_TIMER_PERIOD_MS)
 
 typedef void (*CORETIMER_CALLBACK)(uint32_t status, uintptr_t context);
 

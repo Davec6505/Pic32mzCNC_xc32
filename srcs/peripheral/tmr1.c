@@ -5,7 +5,6 @@ static volatile TMR1_TIMER_OBJECT tmr1Obj;
 
 void TMR1_Initialize(void)
 {
-    LED3=1;
     /* Disable Timer */
     //T1CONCLR = _T1CON_ON_MASK;
     T1CON = 0;
@@ -21,11 +20,11 @@ void TMR1_Initialize(void)
     TSYNC = 0
     TCS = 0
     */
-    T1CONSET = PRE_SCALER_64;
+    T1CONSET =  _T1CON_TCKPS0_MASK; // 1/64 prescaler
 
     /*Set period */
 
-    PR1 = 781;//TMR1_PR1;
+    PR1 = 62;//TMR1_PR1;
 
     /* Setup TMR1 priority 5 sub-priority 0 Interrupt */
     IPC1bits.T1IP = 5;  /* Set Timer1 interrupt priority 5 */
@@ -76,7 +75,7 @@ void __attribute__((used)) TMR1_InterruptHandler (void)
     uint32_t status = IFS0bits.T1IF;
     IFS0CLR = _IFS0_T1IF_MASK;
 
-    LED4 = !LED4;
+    LED4_Toggle();
 
     if((tmr1Obj.callback_fn != NULL))
     {

@@ -14,7 +14,7 @@
 #include "peripheral/tmr1.h"
 
 
-void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl1SRS) CORE_TIMER_Handler(void)
+void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl7SRS) CORE_TIMER_Handler(void)
 {
     CORE_TIMER_InterruptHandler();
 }

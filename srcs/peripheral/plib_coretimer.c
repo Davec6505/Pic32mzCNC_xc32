@@ -19,10 +19,10 @@ void CORETIMER_Initialize(void)
     _CP0_SET_CAUSE(_CP0_GET_CAUSE() | _CP0_CAUSE_DC_MASK);
     coreTmr.callback = NULL;
 
-    IPC0bits.CTIP = 1; // Set Core Timer interrupt priority to 1
+    IPC0bits.CTIP = 7; // Set Core Timer interrupt priority to 1
     IPC0bits.CTIS = 0; // Set Core Timer interrupt subpriority to 0
-    IEC0CLR = 0x1; // Disable Core Timer interrupt initially
-    IFS0CLR = 0x1; // Clear Core Timer interrupt flag
+    IEC0CLR = _IEC0_CTIE_MASK; // Disable Core Timer interrupt initially
+    IFS0CLR = _IFS0_CTIF_MASK; // Clear Core Timer interrupt flag
 }
 
 void CORETIMER_CallbackSet(CORETIMER_CALLBACK callback, uintptr_t context)
@@ -36,14 +36,14 @@ void CORETIMER_Start(void)
     // Disable Timer by setting Disable Count (DC) bit
     _CP0_SET_CAUSE(_CP0_GET_CAUSE() | _CP0_CAUSE_DC_MASK);
     // Disable Interrupt
-    IEC0CLR = 0x1;
+    IEC0CLR = _IEC0_CTIE_MASK;
     // Clear Core Timer
     _CP0_SET_COUNT(0);
     _CP0_SET_COMPARE(CORE_TIMER_COMPARE_INC);
     // Enable Timer by clearing Disable Count (DC) bit
     _CP0_SET_CAUSE(_CP0_GET_CAUSE() & (~_CP0_CAUSE_DC_MASK));
     // Enable Interrupt
-    IEC0SET = 0x1;
+    IEC0SET = _IEC0_CTIE_MASK;
 }
 
 void CORETIMER_Stop(void)
@@ -69,12 +69,17 @@ uint32_t CORETIMER_CounterGet(void)
     return _CP0_GET_COUNT();
 }
 
+#include "pins.h"
 void __attribute__((used)) CORE_TIMER_InterruptHandler(void)
 {
     /* Advance compare register for next periodic interrupt */
+
     _CP0_SET_COMPARE(_CP0_GET_COMPARE() + CORE_TIMER_COMPARE_INC);
+
     uint32_t status = IFS0bits.CTIF;
-    IFS0CLR = 0x1;
+    IFS0CLR = _IFS0_CTIF_MASK;
+    
+
     if (coreTmr.callback != NULL)
     {
         uintptr_t context = coreTmr.context;
