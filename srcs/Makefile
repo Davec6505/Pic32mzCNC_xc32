@@ -15,6 +15,9 @@ STACK_SIZE ?= 0x1000
 # DRY_RUN: Set to 1 to simulate directory operations without executing
 DRY_RUN ?= 0
 
+# Save temps to other directory
+TEMP_FLAG ?= 0
+
 # Platform detection
 ifeq ($(OS),Windows_NT)
 	detected_OS := Windows_NT
@@ -112,6 +115,21 @@ ifeq ($(DFP),)
 		endif
 	endif
 	DFP := $(DFP_BASE)/$(DFP_VERSION)
+endif
+
+#Similar to -save-temps=cwd, but if the -o option is specified, the temporary files are based 
+#on the object file. If the -o option is not specified, the -save-temps=obj switch behaves like 
+#–save-temps.
+#For example:
+# xc32-gcc -save-temps=obj -c foo.c
+# xc32-gcc -save-temps=obj -c bar.c -o dir/xbar.o
+# xc32-gcc -save-temps=obj foobar.c -o dir2/yfoobar
+#would create foo.i, foo.s, dir/xbar.i, dir/xbar.s, dir2/yfoobar.i, 
+#dir2/yfoobar.s, and dir2/yfoobar.o.
+ifeq ($(TEMP_FLAG),1)
+SAVE_TEMPS_FLAG := -save-temps=obj
+else
+SAVE_TEMPS_FLAG :=
 endif
 
 DFP_PATH := $(DFP)
@@ -250,10 +268,15 @@ all: $(HEX)
 	@echo "=========================================="
 	$(SIZE) $(ELF)
 
+
 # Generate HEX from ELF
 $(HEX): $(ELF) | $(OUT_DIR)
 	@echo "Creating HEX file: $@"
 	$(OBJCOPY) $(ELF)
+ifeq ($(TEMP_FLAGS),1)
+	@mkdir -p "$(OTHER_DIR)/$(dir $*)"
+	@mv "$(OBJ_DIR)/$*.i" "$(OBJ_DIR)/$*.s" "$(OTHER_DIR)/$(dir $*)"
+endif
 
 # Link ELF
 $(ELF): $(ALL_OBJS) | $(OUT_DIR) $(OTHER_DIR)
@@ -264,7 +287,7 @@ $(ELF): $(ALL_OBJS) | $(OUT_DIR) $(OTHER_DIR)
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	@powershell -Command "if (!(Test-Path '$(dir $@)')) { New-Item -ItemType Directory -Path '$(dir $@)' -Force | Out-Null }"
 	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC) $(SAVE_TEMPS_FLAG) $(CFLAGS) -c -o $@ $<
 
 # Pattern rule for assembling .S files (preserves structure)
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.S

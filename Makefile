@@ -35,13 +35,21 @@ DFP := C:/Program Files/Microchip/MPLABX/v6.20/packs/Microchip/PIC32MZ-EF_DFP/1.
 # Set to 'yes' if project uses custom startup (detected from MPLABX -nostartfiles flag)
 USE_MIKROE_BOOTLOADER := yes
 
+# Temporary files flag for compiler
+TEMP_FLAG ?= 0
+ifeq ($(TEMP_FLAG),1)
+	TEMP_FLAG := -save-temps=obj
+else
+	TEMP_FLAG :=
+endif
+
 # Use bundled make.exe for recursive calls (no dependency on system PATH)
 #MAKE_EXE := c:/msys64/usr/bin/make.exe
 BUILD=$(MAKE)
 BUILD_DIR=$(MAKE) build_dir
 
 # Build the make command with optional path overrides
-MAKE_ARGS := DEVICE=$(DEVICE) MODULE=$(MODULE) HEAP_SIZE=$(HEAP_SIZE) STACK_SIZE=$(STACK_SIZE) OPT_LEVEL=$(OPT_LEVEL) USE_MIKROE_BOOTLOADER=$(USE_MIKROE_BOOTLOADER)
+MAKE_ARGS := DEVICE=$(DEVICE) MODULE=$(MODULE) HEAP_SIZE=$(HEAP_SIZE) STACK_SIZE=$(STACK_SIZE) OPT_LEVEL=$(OPT_LEVEL) USE_MIKROE_BOOTLOADER=$(USE_MIKROE_BOOTLOADER) TEMP_FLAG=$(TEMP_FLAG)
 ifneq ($(COMPILER_LOCATION),)
 	MAKE_ARGS += COMPILER_LOCATION="$(COMPILER_LOCATION)"
 endif
@@ -69,7 +77,7 @@ build_dir:
 
 debug:
 	@echo "####### DEBUGGING OUTPUTS #######"
-	$(BUILD) -C srcs debug COMPILER_LOCATION="$(COMPILER_LOCATION)" DFP_LOCATION="$(DFP_LOCATION)" DFP="$(DFP)" DEVICE=$(DEVICE) MODULE=$(MODULE) HEAP_SIZE=$(HEAP_SIZE) STACK_SIZE=$(STACK_SIZE)
+	$(BUILD) -C srcs debug COMPILER_LOCATION="$(COMPILER_LOCATION)" DFP_LOCATION="$(DFP_LOCATION)" DFP="$(DFP)" DEVICE=$(DEVICE) MODULE=$(MODULE) HEAP_SIZE=$(HEAP_SIZE) STACK_SIZE=$(STACK_SIZE) TEMP_FLAG=$(TEMP_FLAG)
 
 platform:
 	@echo "####### PLATFORM INFO #######"

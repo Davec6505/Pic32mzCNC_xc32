@@ -9,6 +9,12 @@
 
 
 /**
+ * @file globals.h
+ * @brief Global definitions and macros for the system.
+ */
+#define AXIS_COUNT 3
+
+/**
  * @brief Core frequency of the system
  */
 #define CORE_FREQ 200000000UL

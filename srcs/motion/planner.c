@@ -1,0 +1,88 @@
+#include "planner.h"
+
+#define DDS_SMOOTHSTEP_LUT_SIZE 256U
+
+static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
+    0, 3, 12, 27, 48, 75, 107, 145, 189, 239, 294, 355, 422, 494, 571, 654,
+    742, 835, 934, 1037, 1146, 1260, 1379, 1503, 1632, 1766, 1905, 2049, 2197, 2350, 2508, 2670,
+    2837, 3009, 3185, 3365, 3550, 3739, 3932, 4130, 4332, 4538, 4748, 4962, 5180, 5402, 5628, 5858,
+    6092, 6330, 6571, 6816, 7064, 7316, 7572, 7831, 8094, 8360, 8629, 8901, 9177, 9456, 9739, 10024,
+    10312, 10604, 10898, 11195, 11495, 11798, 12104, 12412, 12724, 13037, 13354, 13673, 13994, 14318, 14644, 14973,
+    15303, 15637, 15972, 16309, 16649, 16991, 17334, 17680, 18027, 18377, 18728, 19081, 19436, 19792, 20150, 20510,
+    20871, 21234, 21598, 21964, 22331, 22699, 23068, 23439, 23811, 24184, 24558, 24933, 25309, 25686, 26064, 26442,
+    26822, 27202, 27583, 27964, 28346, 28729, 29112, 29496, 29880, 30264, 30649, 31033, 31419, 31804, 32189, 32575,
+    32960, 33346, 33731, 34116, 34502, 34886, 35271, 35655, 36039, 36423, 36806, 37189, 37571, 37952, 38333, 38713,
+    39093, 39471, 39849, 40226, 40602, 40977, 41351, 41724, 42096, 42467, 42836, 43204, 43571, 43937, 44301, 44664,
+    45025, 45385, 45743, 46099, 46454, 46807, 47158, 47508, 47855, 48201, 48544, 48886, 49226, 49563, 49898, 50232,
+    50562, 50891, 51217, 51541, 51862, 52181, 52498, 52811, 53123, 53431, 53737, 54040, 54340, 54637, 54931, 55223,
+    55511, 55796, 56079, 56358, 56634, 56906, 57175, 57441, 57704, 57963, 58219, 58471, 58719, 58964, 59205, 59443,
+    59677, 59907, 60133, 60355, 60573, 60787, 60997, 61203, 61405, 61603, 61796, 61985, 62170, 62350, 62526, 62698,
+    62865, 63027, 63185, 63338, 63486, 63630, 63769, 63903, 64032, 64156, 64275, 64389, 64498, 64601, 64700, 64793,
+    64881, 64964, 65041, 65113, 65180, 65241, 65296, 65346, 65390, 65428, 65460, 65487, 65508, 65523, 65532, 65535
+};
+
+
+/**
+ * @brief Initialize the motion planner.
+ */
+void planner_init(void)
+{
+
+}
+
+
+/**
+ * @brief Get the LUT index for the given ramp tick.
+ * @param ramp_tick Current tick within the ramp.
+ * @param ramp_ticks Total number of ticks in the ramp.
+ * @return LUT index corresponding to the ramp tick.
+ */
+static uint8_t planner_lut_index(uint32_t completed_steps,uint32_t ramp_steps){
+    if (ramp_steps == 0) {
+        return 0;
+    }
+    uint32_t index = (completed_steps * DDS_SMOOTHSTEP_LUT_SIZE-1) / ramp_steps;
+    if (index >= DDS_SMOOTHSTEP_LUT_SIZE) {
+        index = DDS_SMOOTHSTEP_LUT_SIZE - 1;
+    }
+    return (uint8_t)index;
+}
+
+/**  DDSInc = StartDDS + curve * (MaxDDS - StartDDS)
+ * @brief Calculate the DDS value at a specific ramp tick.
+ * @param start_dds Starting DDS value.
+ * @param end_dds Ending DDS value.
+ * @param completed_steps Number of completed steps within the ramp.
+ * @param ramp_steps Total number of steps in the ramp.
+ * @return DDS value corresponding to the ramp tick.
+ */
+int32_t planner_dds_at_tick(int32_t start_dds,int32_t end_dds,uint32_t completed_steps,uint32_t ramp_steps){
+    uint8_t index = planner_lut_index(completed_steps, ramp_steps);
+
+    //Handle completion before lookup in the LUT.
+    if(ramp_steps == 0U || completed_steps >= ramp_steps) {
+        return end_dds;
+    }   
+    
+    uint32_t curve = dds_smoothstep_lut[index];
+
+    uint32_t delta = end_dds - start_dds;
+
+    uint32_t adjustment =
+        (uint32_t)(((uint64_t)curve * delta) >> 16);
+
+    return start_dds + adjustment;
+}
+
+
+/**
+ * @brief Create a motion plan based on the given request.
+ * @param request Pointer to the planner request.
+ * @param plan Pointer to the motion plan to be filled.
+ * @return true if the plan was successfully created, false otherwise.
+ */
+bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan){
+    // Implementation of motion plan creation goes here.
+    // This is a placeholder and should be replaced with actual planning logic.
+    return false;
+}
