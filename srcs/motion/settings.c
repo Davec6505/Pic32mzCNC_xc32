@@ -2,10 +2,7 @@
 #include "peripheral/uart_utils.h"
 #include "peripheral/plib_nvm.h"
 #include "peripheral/plib_coretimer.h"
-#include <stddef.h>
-#include <stdarg.h>
-#include <string.h>
-#include <stdio.h>
+
 
 #define SETTINGS_FLASH_ADDRESS 0x9d1e8000U
 #define SETTINGS_NVM_TIMEOUT_TICKS (CORE_TIMER_FREQUENCY * 2U)
@@ -19,8 +16,10 @@
 static uint32_t write_data[NVM_FLASH_ROWSIZE / sizeof(uint32_t)] SETTINGS_COHERENT;
 static volatile bool nvm_done;
 static bool nvm_ready;
-typedef char settings_must_fit_in_one_row[
-    sizeof(CNC_Settings) <= NVM_FLASH_ROWSIZE ? 1 : -1];
+typedef char settings_must_fit_in_one_row[sizeof(CNC_Settings) <= NVM_FLASH_ROWSIZE ? 1 : -1];
+
+// G92 coordinate offset (temporary, not persisted to flash)
+static float g92_offset[AXIS_COUNT];
 
 static void settings_nvm_callback(uintptr_t context)
 {
@@ -112,16 +111,16 @@ static const CNC_Settings default_settings = {
     .junction_deviation = 0.01f,   // GRBL default: 0.01mm
     
     // Work coordinate systems (G54-G59) - Array-based, all initialized to zero
-    .wcs_g54 = {0.0f, 0.0f, 0.0f},  // [X, Y, Z]
-    .wcs_g55 = {0.0f, 0.0f, 0.0f},
-    .wcs_g56 = {0.0f, 0.0f, 0.0f},
-    .wcs_g57 = {0.0f, 0.0f, 0.0f},
-    .wcs_g58 = {0.0f, 0.0f, 0.0f},
-    .wcs_g59 = {0.0f, 0.0f, 0.0f},
+    .wcs = {
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f}
+    },
     
-    // G92 coordinate offset - Array-based, initialized to zero
-    .g92_offset = {0.0f, 0.0f, 0.0f},  // [X, Y, Z]
-    
+ 
     // Tool length offset - initialized to zero
     .tool_length_offset = 0.0f,
 
@@ -129,9 +128,9 @@ static const CNC_Settings default_settings = {
     .g28_position = {0.0f, 0.0f, 0.0f, 0.0f},  // [X, Y, Z, A]
     .g30_position = {0.0f, 0.0f, 0.0f, 0.0f},  // [X, Y, Z, A]
     
-    // Arc configuration ($12-$13)
-    .mm_per_arc_segment = 0.5f,    // $12 - Increased from 0.1mm - creates larger segments with reliable step counts
-    .arc_tolerance = 0.002f,       // $13 - GRBL v1.1 default: 0.002mm (2 microns) for radius error compensation
+    // Arc configuration
+    .mm_per_arc_segment = 0.5f,    // Legacy segment length (currently unused)
+    .arc_tolerance = 0.002f,       // $12 - GRBL default arc tolerance in mm
     
     // TMC5160 runtime defaults ($200-$253)
     // irun=20 (~63% of Vref), ihold=10, mres=4 (16 microsteps), mode=StealthChop
@@ -284,7 +283,7 @@ bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value)
         // Reporting / arc
         case 10: settings->status_report_mask    = (uint8_t)value; break;
         case 11: settings->junction_deviation    = value;          break;
-        case 12: settings->mm_per_arc_segment    = value;          break;
+        case 12: settings->arc_tolerance        = value;          break;
         case 13: settings->report_inches         = (uint8_t)(value != 0.0f); break;
         
         // Steps per mm ($100-$103) - Array-based
@@ -418,7 +417,7 @@ float SETTINGS_GetValue(const CNC_Settings* settings, uint32_t parameter)
         case 6:  return (float)settings->probe_invert;
         case 10: return (float)settings->status_report_mask;
         case 11: return settings->junction_deviation;
-        case 12: return settings->mm_per_arc_segment;
+        case 12: return settings->arc_tolerance;
         case 13: return (float)settings->report_inches;
         // Steps per mm ($100-$103) - Array-based
         case 100: return settings->steps_per_mm[AXIS_X];
@@ -530,7 +529,7 @@ bool SETTINGS_PrintAll(const CNC_Settings* settings)
     APPEND("$6=%u\r\n", (unsigned int)settings->probe_invert);
     APPEND("$10=%u\r\n", (unsigned int)settings->status_report_mask);
     APPEND("$11=%.3f\r\n", (double)settings->junction_deviation);
-    APPEND("$12=%.3f\r\n", (double)settings->mm_per_arc_segment);
+    APPEND("$12=%.3f\r\n", (double)settings->arc_tolerance);
     APPEND("$13=%u\r\n", (unsigned int)settings->report_inches);
     APPEND("$20=%u\r\n", (unsigned int)settings->soft_limits_enable);
     APPEND("$21=%u\r\n", (unsigned int)settings->hard_limits_enable);
@@ -588,66 +587,72 @@ CNC_Settings* SETTINGS_GetCurrent(void)
 }
 
 /* Get work coordinate system offset (G54=0, G55=1, ..., G59=5) */
-bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z) {
-    if (wcs_number > 5 || !x || !y || !z) return false;  // G54-G59 only
+bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z, float* a) {
+    if (wcs_number > WCS_COUNT - 1 || !x || !y || !z || !a) return false;  // G54-G59 only
     
     // Array-based access - cleaner and scalable
-    const float* wcs = NULL;
+    const float (*wcs)[AXIS_COUNT] = NULL;
     switch (wcs_number) {
-        case 0: wcs = current_settings.wcs_g54; break;  // G54
-        case 1: wcs = current_settings.wcs_g55; break;  // G55
-        case 2: wcs = current_settings.wcs_g56; break;  // G56
-        case 3: wcs = current_settings.wcs_g57; break;  // G57
-        case 4: wcs = current_settings.wcs_g58; break;  // G58
-        case 5: wcs = current_settings.wcs_g59; break;  // G59
+        case 0: wcs = &current_settings.wcs[0]; break;  // G54
+        case 1: wcs = &current_settings.wcs[1]; break;  // G55
+        case 2: wcs = &current_settings.wcs[2]; break;  // G56
+        case 3: wcs = &current_settings.wcs[3]; break;  // G57
+        case 4: wcs = &current_settings.wcs[4]; break;  // G58
+        case 5: wcs = &current_settings.wcs[5]; break;  // G59
     }
     
     if (wcs) {
-        *x = wcs[0];  // X
-        *y = wcs[1];  // Y
-        *z = wcs[2];  // Z
+        *x = (*wcs)[0];  // X
+        *y = (*wcs)[1];  // Y
+        *z = (*wcs)[2];  // Z
+        *a = (*wcs)[3];  // A
         return true;
     }
     return false;
 }
 
 /* Set work coordinate system offset in RAM only. */
-bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z) {
-    if (wcs_number > 5) return false;  // G54-G59 only
+bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z, float a) {
+    if (wcs_number > WCS_COUNT - 1) return false;  // G54-G59 only
     
     // Array-based access - cleaner and scalable
-    float* wcs = NULL;
+    float (*wcs)[AXIS_COUNT] = NULL;
     switch (wcs_number) {
-        case 0: wcs = current_settings.wcs_g54; break;  // G54
-        case 1: wcs = current_settings.wcs_g55; break;  // G55
-        case 2: wcs = current_settings.wcs_g56; break;  // G56
-        case 3: wcs = current_settings.wcs_g57; break;  // G57
-        case 4: wcs = current_settings.wcs_g58; break;  // G58
-        case 5: wcs = current_settings.wcs_g59; break;  // G59
+        case 0: wcs = &current_settings.wcs[0]; break;  // G54
+        case 1: wcs = &current_settings.wcs[1]; break;  // G55
+        case 2: wcs = &current_settings.wcs[2]; break;  // G56
+        case 3: wcs = &current_settings.wcs[3]; break;  // G57
+        case 4: wcs = &current_settings.wcs[4]; break;  // G58
+        case 5: wcs = &current_settings.wcs[5]; break;  // G59
     }
     
     if (wcs) {
-        wcs[0] = x;  // X
-        wcs[1] = y;  // Y
-        wcs[2] = z;  // Z
+        (*wcs)[0] = x;  // X
+        (*wcs)[1] = y;  // Y
+        (*wcs)[2] = z;  // Z
+        (*wcs)[3] = a;  // A
         return true;
     }
     return false;
 }
 
 /* Get G92 coordinate offset */
-void SETTINGS_GetG92Offset(float* x, float* y, float* z) {
-    if (x) *x = current_settings.g92_offset[0];  // X
-    if (y) *y = current_settings.g92_offset[1];  // Y
-    if (z) *z = current_settings.g92_offset[2];  // Z
+void SETTINGS_GetG92Offset( float* x, float* y, float* z, float* a) {
+  if (x) *x = g92_offset[0];  // X
+  if (y) *y = g92_offset[1];  // Y
+  if (z) *z = g92_offset[2];  // Z
+  if (a) *a = g92_offset[3];  // A
 }
 
 /* Set G92 coordinate offset */
-void SETTINGS_SetG92Offset(float x, float y, float z) {
-    current_settings.g92_offset[0] = x;  // X
-    current_settings.g92_offset[1] = y;  // Y
-    current_settings.g92_offset[2] = z;  // Z
+void SETTINGS_SetG92Offset( float x, float y, float z, float a) {
+
     // Note: G92 is typically not saved to flash (temporary offset)
+    // Update G92 offset in RAM only (temporary) not declared in CNC_Settings structure
+    g92_offset[0] = x;  // X
+    g92_offset[1] = y;  // Y
+    g92_offset[2] = z;  // Z
+    g92_offset[3] = a;  // A
 }
 
 /* Get tool length offset */

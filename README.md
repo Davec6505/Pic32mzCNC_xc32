@@ -89,9 +89,15 @@ gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\
 ## Protocol and settings status
 
 The UART4 protocol is an early GRBL-style interface, not a complete GRBL or
-UGS implementation. It handles status (`?`), reset (Ctrl-X), `$I`, `$`, `$$`,
-`$n=value`, blank lines and comments. Motion, homing, spindle and other G-code
-commands are rejected; there is no motion executor connected.
+UGS implementation. It handles status (`?`), reset (Ctrl-X), `$I`, `$G`, `$`,
+`$$`, `$n=value`, blank lines and comments. `$G` reports the initial parser
+state; motion, homing, spindle and other G-code commands are rejected, and
+there is no motion executor connected.
+Status reports include position and work offsets, with `$10` selecting machine
+or work coordinates and `$13` selecting reporting units. The machine position
+starts at a software zero; it is not homed or tracking physical movement yet.
+`$12` sets arc tolerance in millimeters, as in GRBL; arc motion is not yet
+implemented.
 
 The project linker script limits application program flash to
 `0x9D000000–0x9D1E7FFF`. The following two 16 KB pages are reserved as

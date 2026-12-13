@@ -2,17 +2,39 @@
 #define GLOBALS_H
 
 #include <xc.h>
+
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include "axis.h"
+#include <stddef.h>
+#include <stdarg.h>
+#include <string.h>
+
+#include <errno.h>
+
+
 
 
 /**
  * @file globals.h
  * @brief Global definitions and macros for the system.
  */
+#define WCS_COUNT 6
+#define AXIS_COUNT 4
+
+/** 
+ * @brief Define whether the A axis is rotary or linear
+ */
+#define A_AXIS_ROTARY  0  // 0 = linear, 1 = rotary
+
+typedef enum {
+    AXIS_X = 0,
+    AXIS_Y,
+    AXIS_Z,
+    AXIS_A,
+    NUM_AXIS = AXIS_COUNT
+} E_AXIS;
 
 /**
  * @brief Core frequency of the system
@@ -69,22 +91,37 @@ typedef struct{
 } clk;
 extern clk global_clk;
 
+/**
+ * @brief $G for ugs reporting
+ */
+typedef struct {
+    uint16_t motion;          // G-code × 10: G0=0, G1=10, G38.2=382
+    uint8_t wcs;              // 0=G54 through 5=G59
+    uint8_t plane;            // 17, 18 or 19
+    uint8_t units;            // 20=inches, 21=mm
+    uint8_t distance;         // 90=absolute, 91=incremental
+    uint8_t feed_mode;        // 93=inverse time, 94=units/min
+    uint8_t spindle;          // 3=CW, 4=CCW, 5=off
+    bool coolant_mist;
+    bool coolant_flood;
+    uint8_t tool;
+    float feed_rate;
+    float spindle_speed;
+} GCODE_ParserState;
 
+/**
+ * @brief Runtime state of the CNC machine
+ */
+typedef struct {
+    int32_t position_steps[AXIS_COUNT];
+    bool position_referenced;
+} CNC_RuntimeState;
+extern CNC_RuntimeState cnc_runtime;
 
 /** 
  * Macro to update a clock counter and toggle a flag when a certain number of ticks is reached
  */
-#define UPDATE_CLOCK(counter, ticks, flag) \
-    ((counter)++,                          \
-     ((counter) >= (ticks))                \
-         ? ((counter) = 0, (flag) = !(flag)) \
-         : (void)0)
-
-#define TOGGLE(pin, flag, clk) \
-    ((clk)                         \
-        ? ((flag) ? (void)0 : ((pin) = 1, (flag) = 1)) \
-        : ((flag) ? ((pin) = 0, (flag) = 0) : (void)0))
-    
+   
 
 #if !defined(CORE_FREQ)
 #error "CORE_FREQ must be defined"

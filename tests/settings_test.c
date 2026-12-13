@@ -40,9 +40,16 @@ int main(void)
     assert(!SETTINGS_SetValue(settings, 100, NAN));
     assert(!SETTINGS_SetValue(settings, 1, INFINITY));
     assert(!SETTINGS_SetValue(settings, 1, 1.5f));
+    assert(SETTINGS_SetValue(settings, 12, 0.015f));
+    assert(!SETTINGS_SetValue(settings, 12, 0.0f));
+    assert(SETTINGS_GetValue(settings, 12) == 0.015f);
+    assert(settings->mm_per_arc_segment == original.mm_per_arc_segment);
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, "$12=0.015\r\n") != NULL);
     assert(SETTINGS_SaveToFlash(settings));
     assert(SETTINGS_Initialize() == SETTINGS_LOADED);
     assert(SETTINGS_GetCurrent()->steps_per_mm[0] == 123.0f);
+    assert(SETTINGS_GetValue(SETTINGS_GetCurrent(), 12) == 0.015f);
     assert(SETTINGS_SetG28Position(position));
     assert(SETTINGS_Initialize() == SETTINGS_LOADED);
     assert(SETTINGS_GetCurrent()->g28_position[3] == 4.0f);

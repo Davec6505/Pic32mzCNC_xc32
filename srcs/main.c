@@ -14,13 +14,16 @@
 #include "plib_coretimer.h"
 #include "pins.h"
 #include "globals.h"
-#include "motion/gcode_parser.h"
+#include "gcode/gcode_parser.h"
 #include "peripheral/tmr1.h"
 
 
 // CORETIMER ISR @ 10ms intervals
 #define PERIOD 10
 #define ONTIME 5
+
+// Global runtime state of the CNC machine
+CNC_RuntimeState cnc_runtime = {0};
 
  clk global_clk;
 void coretimer_clk(uint32_t status, uintptr_t context)

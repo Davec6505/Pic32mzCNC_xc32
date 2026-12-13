@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "axis.h"
+#include "globals.h"
 
 // CNC Controller Settings Structure
 typedef struct {
@@ -20,15 +20,19 @@ typedef struct {
     uint8_t step_enable_invert;    // $4 - invert step enable pin (bool as uint8)
     uint8_t limit_pins_invert;     // $5 - invert limit pins (bool as uint8)
     uint8_t probe_invert;          // $6  - probe pin invert (0=active low, 1=active high)
+
+    // Status report and soft limits configuration
     uint8_t status_report_mask;    // $10 - status report mask (default 3: MPos + buf state)
     uint8_t report_inches;         // $13 - 0=mm output, 1=inches output (GRBL v1.1)
+
+    // Soft limits enable flag (0=disabled, 1=enabled)
     uint8_t soft_limits_enable;    // $20 - soft limit enable
     // NOTE: the 3 bytes above fill what was implicit compiler padding after probe_invert,
     // so no existing field offsets are shifted.
 
-    // Arc configuration ($12)
-    float mm_per_arc_segment;      // $12 - Arc segment chord length in mm (default 0.5mm)
-    float arc_tolerance;           // internal - radius mismatch guard (not user-settable, not printed)
+    // Arc configuration
+    float mm_per_arc_segment;      // Legacy segment length in mm (currently unused)
+    float arc_tolerance;           // $12 - Maximum arc chord deviation in mm
     
     // Motion configuration ($100-$132) - Array-based for scalability
     float steps_per_mm[4];         // $100-$103 - Steps per mm [X, Y, Z, A]
@@ -66,13 +70,7 @@ typedef struct {
     // Work coordinate systems (G54-G59, G92 offset, Tool length offset)
     // GRBL v1.1 standard: 6 work coordinate systems + G92 offset + TLO
     // Array-based for scalability: [WCS_INDEX][AXIS]
-    float wcs_g54[3];              // G54 work coordinate system [X, Y, Z]
-    float wcs_g55[3];              // G55 work coordinate system [X, Y, Z]
-    float wcs_g56[3];              // G56 work coordinate system [X, Y, Z]
-    float wcs_g57[3];              // G57 work coordinate system [X, Y, Z]
-    float wcs_g58[3];              // G58 work coordinate system [X, Y, Z]
-    float wcs_g59[3];              // G59 work coordinate system [X, Y, Z]
-    float g92_offset[3];           // G92 coordinate offset [X, Y, Z]
+    float wcs[WCS_COUNT][AXIS_COUNT];              // G54-G59 work coordinate systems [X, Y, Z, A]
     float tool_length_offset;      // Tool length offset (TLO)
 
     // G28 / G30 stored machine positions (GRBL v1.1 — persist to NVM)
@@ -103,6 +101,8 @@ typedef struct {
     uint32_t checksum;
 } CNC_Settings;
 
+
+
 // Default settings
 #define SETTINGS_SIGNATURE 0x47524231  // "GRB1"
 // Version tracks the BINARY layout of CNC_Settings.
@@ -129,10 +129,10 @@ uint32_t SETTINGS_CalculateCRC32(const CNC_Settings* settings);
 CNC_Settings* SETTINGS_GetCurrent(void);
 
 // Work coordinate system functions; values are in RAM only.
-bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z);  // Get WCS (0=G54, 1=G55, etc.)
-bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z);     // Set WCS in RAM
-void SETTINGS_GetG92Offset(float* x, float* y, float* z);                                // Get G92 offset
-void SETTINGS_SetG92Offset(float x, float y, float z);                                   // Set G92 offset
+bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z, float* a);  // Get WCS (0=G54, 1=G55, etc.)
+bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z, float a);     // Set WCS in RAM
+void SETTINGS_GetG92Offset(float* x, float* y, float* z, float* a);                                // Get G92 offset
+void SETTINGS_SetG92Offset(float x, float y, float z, float a);                                   // Set G92 offset
 float SETTINGS_GetToolLengthOffset(void);                                                // Get TLO
 bool SETTINGS_SetToolLengthOffset(float offset);                                         // Set TLO
 
