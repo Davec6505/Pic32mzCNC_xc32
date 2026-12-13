@@ -6,13 +6,13 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include "axis.h"
 
 
 /**
  * @file globals.h
  * @brief Global definitions and macros for the system.
  */
-#define AXIS_COUNT 3
 
 /**
  * @brief Core frequency of the system

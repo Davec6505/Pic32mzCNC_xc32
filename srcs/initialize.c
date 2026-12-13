@@ -143,6 +143,10 @@ void Config(void) {
     TMR1_Initialize();
     UART4_Initialize();
 
+    IEC5CLR = _IEC5_FCEIE_MASK;
+    IFS5CLR = _IFS5_FCEIF_MASK;
+    IPC41bits.FCEIP = 1;
+    IPC41bits.FCEIS = 3;
 
     __builtin_enable_interrupts();
 }

@@ -22,12 +22,16 @@ static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
 };
 
 
+static planner_buffer_t planner_buffer;
 /**
  * @brief Initialize the motion planner.
  */
-void planner_init(void)
+bool planner_buffer_init(void)
 {
+    planner_buffer.read_index = 0U;
+    planner_buffer.write_index = 0U;
 
+    return true;
 }
 
 
@@ -86,3 +90,71 @@ bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan){
     // This is a placeholder and should be replaced with actual planning logic.
     return false;
 }
+
+/**
+ * @brief Enqueue a motion plan into the planner buffer.
+ * @param plan Pointer to the motion plan to enqueue.
+ * @return true if the plan was successfully enqueued, false otherwise.
+ */
+bool planner_buffer_enqueue(const motion_plan_t *plan){
+    if (plan == NULL) {
+        return false;
+    }
+
+    uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
+    if (used >= PLANNER_BUFFER_SIZE) {
+        return false; // Buffer is full
+    }
+
+    uint32_t slot = planner_buffer.write_index & (PLANNER_BUFFER_SIZE - 1U);
+    planner_buffer.blocks[slot] = *plan;
+    planner_buffer.write_index++;
+
+    return true;
+}
+
+/**
+ * @brief Peek at a motion plan in the planner buffer without dequeuing it.
+ * @param offset Offset from the current read index.
+ * @param plan Pointer to the motion plan pointer to be filled.
+ * @return true if the plan was successfully peeked, false otherwise.
+ */
+bool planner_buffer_peek(uint32_t offset, motion_plan_t **plan){
+    if (plan == NULL || offset >= planner_buffer_count()) {
+        return false; // Offset out of range
+    }
+
+    uint32_t slot =
+        (planner_buffer.read_index + offset) & (PLANNER_BUFFER_SIZE - 1U);
+    *plan = &planner_buffer.blocks[slot];
+
+    return true;
+}
+
+/**
+ * @brief Dequeue a motion plan from the planner buffer.
+ * @param destination Pointer to the motion plan to be filled with the dequeued plan.
+ * @return true if the plan was successfully dequeued, false otherwise.
+ */
+bool planner_buffer_dequeue(motion_plan_t *destination){
+    if (destination == NULL ||
+        planner_buffer.read_index == planner_buffer.write_index) {
+        return false; // Buffer is empty
+    }
+
+    uint32_t slot = planner_buffer.read_index & (PLANNER_BUFFER_SIZE - 1U);
+    *destination = planner_buffer.blocks[slot];
+    planner_buffer.read_index++;
+
+    return true;
+}
+
+/**
+ * @brief Get the number of motion plans currently in the planner buffer.
+ * @return Number of motion plans in the buffer.
+ */
+uint8_t planner_buffer_count(void){
+    uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
+    return (uint8_t)used;
+}
+    

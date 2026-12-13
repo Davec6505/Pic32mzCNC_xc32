@@ -17,7 +17,7 @@
 // UART4 TX buffer size and management
 #define UART4_TX_BUFFER_SIZE 128
 // UART4 RX buffer size and management
-#define UART4_RX_BUFFER_SIZE 128
+#define UART4_RX_BUFFER_SIZE 1024
 
 static volatile uint8_t uart4_tx_buffer[UART4_TX_BUFFER_SIZE];
 static volatile uint8_t uart4_rx_buffer[UART4_RX_BUFFER_SIZE];
@@ -141,6 +141,10 @@ int UART4_ReadAvailable(void) {
         return UART4_RX_BUFFER_SIZE - (tail - head);
 }
 
+uint16_t UART4_ReadFree(void) {
+    return (uint16_t)((UART4_RX_BUFFER_SIZE - 1) - UART4_ReadAvailable());
+}
+
 /**
  * @brief Reads a byte from the UART4 RX buffer, keep return 16-bit value for uint8_t range (0..255) or -1 when empty
  * @return The byte read from the UART4 RX buffer, or -1 if buffer is empty
@@ -187,7 +191,7 @@ int16_t UART4_ReadAvailableUntil(const uint8_t *ch){
  * @param len Maximum number of bytes to copy.
  * @return Number of bytes copied.
  */
- uint8_t UART4_ReadBuffer(uint8_t *data,uint16_t len) {
+ uint16_t UART4_ReadBuffer(uint8_t *data,uint16_t len) {
     uint16_t available = (uint16_t)UART4_ReadAvailable();
     uint16_t i = 0;
     if (len > available) {
@@ -198,7 +202,7 @@ int16_t UART4_ReadAvailableUntil(const uint8_t *ch){
         uart4_rx_s.tail = (uart4_rx_s.tail + 1) % UART4_RX_BUFFER_SIZE;
     }
  
-    return (uint8_t)i;
+    return i;
 }
 
 /**

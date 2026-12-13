@@ -40,6 +40,7 @@ static void test_raw_reads_and_wrap(void) {
     uint8_t chunk[8], out[8];
     reset_test();
     assert(UART4_ReadAvailable() == 0);
+    assert(UART4_ReadFree() == UART4_RX_BUFFER_SIZE - 1);
     assert(UART4_ReadByte() == -1);
     for (unsigned start = 0; start < 256; start += 8) {
         for (unsigned i = 0; i < 8; i++) chunk[i] = (uint8_t)(start + i);
@@ -73,7 +74,7 @@ static void test_snapshot_and_wrapped_delimiter(void) {
     const uint8_t newline = '\n';
     uint8_t out[2];
     reset_test();
-    uart4_rx_s.head = uart4_rx_s.tail = 127;
+    uart4_rx_s.head = uart4_rx_s.tail = UART4_RX_BUFFER_SIZE - 1U;
     receive(bytes, sizeof bytes);
     int available = UART4_ReadAvailable();
     receive(&newline, 1);
@@ -86,11 +87,12 @@ static void test_snapshot_and_wrapped_delimiter(void) {
 static void test_overflow_and_errors(void) {
     uint8_t bytes[8] = {0};
     reset_test();
-    for (unsigned i = 0; i < 15; i++) receive(bytes, 8);
+    for (unsigned i = 0; i < (UART4_RX_BUFFER_SIZE - 1U) / 8U; i++) receive(bytes, 8);
     receive(bytes, 7);
-    assert(UART4_ReadAvailable() == 127);
+    assert(UART4_ReadAvailable() == UART4_RX_BUFFER_SIZE - 1);
+    assert(UART4_ReadFree() == 0);
     receive(bytes, 1);
-    assert(UART4_ReadAvailable() == 127);
+    assert(UART4_ReadAvailable() == UART4_RX_BUFFER_SIZE - 1);
     assert(UART4_RX_Overflowed());
     receive(bytes, 1);
     assert(UART4_RX_ErrorsGet() == UART4_RX_ERROR_SOFTWARE_OVERFLOW);
@@ -115,6 +117,16 @@ static void test_overflow_and_errors(void) {
     assert(IEC5SET == 0);
 }
 
+static void test_large_buffer_read(void) {
+    uint8_t bytes[8] = {0};
+    uint8_t out[300];
+    reset_test();
+    for (unsigned i = 0; i < 37; i++) receive(bytes, sizeof bytes);
+    receive(bytes, 4);
+    assert(UART4_ReadBuffer(out, sizeof out) == sizeof out);
+    assert(UART4_ReadAvailable() == 0);
+}
+
 static void test_nonblocking_tx(void) {
     reset_test();
     for (unsigned i = 0; i < 127; i++) assert(UART4_TryWriteByte((uint8_t)i));
@@ -128,6 +140,7 @@ int main(void) {
     test_delimiter();
     test_snapshot_and_wrapped_delimiter();
     test_overflow_and_errors();
+    test_large_buffer_read();
     test_nonblocking_tx();
     puts("UART4 tests passed");
     return 0;

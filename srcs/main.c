@@ -12,9 +12,9 @@
 #include <sys/attribs.h>
 
 #include "plib_coretimer.h"
-#include <string.h>
 #include "pins.h"
 #include "globals.h"
+#include "motion/gcode_parser.h"
 #include "peripheral/tmr1.h"
 
 
@@ -43,13 +43,8 @@ void coretimer_clk(uint32_t status, uintptr_t context)
 
 
 
- char msg[100] = "GRBL Ready\r\n";
-
 int main(void) {
 //static bool led_state = false;
-    bool echo_pending = false;
-    uint8_t echo_byte = 0;
-    
     Config();  // Initialize system and peripheral clocks
     
    CORETIMER_CallbackSet(coretimer_clk, 0);
@@ -60,17 +55,10 @@ int main(void) {
     TMR1_Start();
     
     CORETIMER_DelayMs(1000); // Small delay to ensure UART is ready
-   // UART4_Write((const uint8_t*)msg, sizeof(msg)-1);
-   UART4_Write((const uint8_t*)msg, strlen(msg));
-
    CORETIMER_DelayMs(1000); // Additional delay to stabilize the core timer before measuring ticks
 
-   uint32_t start = _CP0_GET_COUNT();
-delay_ms(1000);   // Use your software or hardware 1-second delay
-uint32_t end = _CP0_GET_COUNT();
-sprintf(msg, "CoreTimer ticks counted in 1s: %uL\r\n", (uint32_t)(end - start));
-UART4_Write((const uint8_t*)msg, strlen(msg));
-    
+    GCODE_Initialize();
+
     while (1) {
 
         if(global_clk.m_flags & (1<<2) && !LED2_Get()) {
@@ -82,21 +70,12 @@ UART4_Write((const uint8_t*)msg, strlen(msg));
 
  
 
-      if (UART4_RX_ErrorsGet() != 0) {
+      GCODE_Tasks();
+
+      if (GCODE_HasAlarm()) {
         LED1_Set();
       } else {
         LED1_Clear();
-      }
-
-      if (!echo_pending) {
-        int16_t byte = UART4_ReadByte();
-        if (byte >= 0) {
-          echo_byte = (uint8_t)byte;
-          echo_pending = true;
-        }
-      }
-      if (echo_pending && UART4_TryWriteByte(echo_byte)) {
-        echo_pending = false;
       }
 
 

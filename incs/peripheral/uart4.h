@@ -79,16 +79,18 @@ void UART4_RX_InterruptHandler(void);
 
 
 /* The RX ISR is the sole producer; one foreground consumer owns the reads.
- * Availability is a snapshot; the 128-byte ring holds up to 127 bytes.
+ * Availability is a snapshot; the 1024-byte ring holds up to 1023 bytes.
  * Reads return immediately and do not depend on receiver idle state. */
 int UART4_ReadAvailable(void);
+/* Usable free RX slots at the time of the snapshot. */
+uint16_t UART4_ReadFree(void);
 /* Bytes before delimiter, or -1 if absent. NULL returns total available.
  * The delimiter is not consumed or included in the count. */
 int16_t UART4_ReadAvailableUntil(const uint8_t *ch);
 /* Returns 0..255, or -1 when empty. */
 int16_t UART4_ReadByte(void);
 /* Copies at most len bytes from the initial availability snapshot. */
-uint8_t UART4_ReadBuffer(uint8_t *data,uint16_t len);
+uint16_t UART4_ReadBuffer(uint8_t *data,uint16_t len);
 
 /* Sticky status: bytes may have been lost or corrupted; flags are not
  * associated with individual bytes. The foreground decides how to recover.

@@ -18,7 +18,7 @@ Pic32mzCNC/
 
 ## Build Instructions
 
-1. **Configure Device**: Edit `Makefile` and set `DEVICE` to your target PIC32 device
+1. **Device**: The project linker script targets the PIC32MZ2048EFH100
 2. **Configure XC32 Path**: Verify `XC32_PATH` in `Makefile` matches your installation
 3. **Configure DFP Path**: DFP auto-detected and configured
 4. **Build**: Press `Ctrl+Shift+B` or run `make`
@@ -40,7 +40,7 @@ Generated: 11/24/2026, 6:59:57 AM
 The RX interrupt drains completed characters from the hardware FIFO whenever
 `URXDA` is set. `RIDLE` only indicates that a character is not currently being
 received; it is not a message-end signal. The interrupt stores bytes in a
-128-byte ring with a usable capacity of 127 bytes.
+1024-byte ring with a usable capacity of 1023 bytes.
 
 One foreground consumer can call `UART4_ReadByte()` for a byte from 0 to 255
 (or -1 when empty), or `UART4_ReadBuffer()` for a bounded, immediate read.
@@ -51,18 +51,69 @@ application code must interpret them.
 `UART4_RX_ErrorsGet()` reports sticky software overflow, hardware overrun,
 framing, and parity flags. `UART4_RX_ErrorsGetAndClear()` acknowledges the
 reported flags. Errors are not associated with individual bytes, and the
-application must decide how to recover from lost or corrupted data. The example
-main loop lights LED2 on any receive error and echoes bytes using the
-non-blocking `UART4_TryWriteByte()`. This echo is a transport demonstration, not
-a GRBL parser. `UART4_Write()` and `printf()` can still block if the TX ring
-fills.
+application must decide how to recover from lost or corrupted data. The protocol
+latches an alarm on a receive error, discards buffered input and requires Ctrl-X
+to reset. LED1 indicates the alarm. `UART4_Write()` and `printf()` can still block
+if the TX ring fills.
 
 For host-side receive tests, with GCC installed, run:
 
 ```
-gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart4_receive_test.c -o uart4_receive_test.exe
-.\uart4_receive_test.exe
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart4_receive_test.c -o datasheets\.copilot\uart4_receive_test.exe
+.\datasheets\.copilot\uart4_receive_test.exe
 ```
 
 These mock-register tests do not replace testing back-to-back input, receiver
 errors, and overrun recovery on the target.
+
+The G-code string utilities are independent of GPIO and report line, token,
+and token-count overflow rather than silently dropping input. The debounce
+helper takes a caller-owned state and counter samples; it is not connected to
+homing. Run their host tests with:
+
+```
+gcc -std=c99 -Wall -Wextra -Werror -Iincs tests\utils_test.c srcs\utils.c -o datasheets\.copilot\utils_test.exe
+.\datasheets\.copilot\utils_test.exe
+```
+
+The UART utility queues complete messages for foreground delivery through
+`UART_Tasks()`. Its write functions return `false` when a message cannot be
+queued; callers must retain and retry required protocol responses. The utility
+feeds the protocol used by the main loop.
+
+```
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart_utils_test.c srcs\peripheral\uart_utils.c -o datasheets\.copilot\uart_utils_test.exe
+.\datasheets\.copilot\uart_utils_test.exe
+```
+
+## Protocol and settings status
+
+The UART4 protocol is an early GRBL-style interface, not a complete GRBL or
+UGS implementation. It handles status (`?`), reset (Ctrl-X), `$I`, `$`, `$$`,
+`$n=value`, blank lines and comments. Motion, homing, spindle and other G-code
+commands are rejected; there is no motion executor connected.
+
+The project linker script limits application program flash to
+`0x9D000000–0x9D1E7FFF`. The following two 16 KB pages are reserved as
+settings slots: `0x9D1E8000–0x9D1EBFFF` and
+`0x9D1EC000–0x9D1EFFFF`. The next page, `0x9D1F0000–0x9D1F3FFF`, is used by
+the local MikroC uploader for its boot vector; the remaining upper flash is
+reserved for the bootloader. Settings use the first page: each successful
+`$n=value` erases the page, writes one flash row, and verifies its checksum and
+contents. At startup, invalid or erased data results in defaults and a message.
+An interrupted save can lose settings, and firmware uploads may erase them.
+This flash path has not yet been verified on hardware.
+XC32 can also place
+explicitly addressed sections outside the normal program region; check the HEX
+file for overlaps before programming.
+
+The protocol queues complete responses and retains them for retry if the output
+queue is full. A reset leaves already queued output intact so the new banner
+cannot be appended to a truncated response.
+
+```
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Itests -Iincs -Iincs\motion -Iincs\peripheral tests\gcode_protocol_test.c tests\settings_nvm_mock.c srcs\motion\gcode_parser.c srcs\motion\settings.c srcs\peripheral\uart_utils.c -o datasheets\.copilot\gcode_protocol_test.exe
+.\datasheets\.copilot\gcode_protocol_test.exe
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Itests -Iincs -Iincs\motion -Iincs\peripheral tests\settings_test.c tests\settings_nvm_mock.c srcs\motion\settings.c -o datasheets\.copilot\settings_test.exe
+.\datasheets\.copilot\settings_test.exe
+```

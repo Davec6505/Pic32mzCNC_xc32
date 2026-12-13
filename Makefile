@@ -37,11 +37,7 @@ USE_MIKROE_BOOTLOADER := yes
 
 # Temporary files flag for compiler
 TEMP_FLAG ?= 0
-ifeq ($(TEMP_FLAG),1)
-	TEMP_FLAG := -save-temps=obj
-else
-	TEMP_FLAG :=
-endif
+
 
 # Use bundled make.exe for recursive calls (no dependency on system PATH)
 #MAKE_EXE := c:/msys64/usr/bin/make.exe
@@ -130,4 +126,10 @@ help:
 	@echo "      Use MPLABX IDE for MCC peripheral configuration, then re-import"
 	@echo "=========================================="
 
-.PHONY: build all rebuild build_dir clean debug platform help
+test:
+	@which sh
+	@echo /usr/bin/find
+	@/usr/bin/find --version
+	@ls -l /usr/bin/find
+
+.PHONY: build all rebuild build_dir clean debug platform help test

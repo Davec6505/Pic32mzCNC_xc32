@@ -12,6 +12,7 @@
 #include "peripheral/plib_coretimer.h"
 #include "peripheral/uart4.h"
 #include "peripheral/tmr1.h"
+#include "peripheral/plib_nvm.h"
 
 
 void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl7SRS) CORE_TIMER_Handler(void)
@@ -37,4 +38,9 @@ void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, IPL2SRS) UART4_FAULT_Handl
 void __attribute__((used)) __ISR(_TIMER_1_VECTOR, IPL5SRS) TMR1_Handler(void)
 {
     TMR1_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_FLASH_CONTROL_VECTOR, IPL1SRS) FLASH_CONTROL_Handler(void)
+{
+    NVM_InterruptHandler();
 }

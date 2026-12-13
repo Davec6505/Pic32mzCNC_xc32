@@ -16,7 +16,7 @@ STACK_SIZE ?= 0x1000
 DRY_RUN ?= 0
 
 # Save temps to other directory
-TEMP_FLAG ?= 0
+TEMP_FLAG ?= 1
 
 # Platform detection
 ifeq ($(OS),Windows_NT)
@@ -26,6 +26,14 @@ else
 endif
 
 # Color codes for output
+# \033[31m  Red
+# \033[32m  Green
+# \033[33m  Yellow
+# \033[34m  Blue
+# \033[35m  Magenta
+# \033[36m  Cyan
+# \033[37m  White
+# \033[0m   Reset
 RED := \033[0;31m
 GREEN := \033[0;32m
 YELLOW := \033[0;33m
@@ -146,6 +154,11 @@ BASE_LIB_DIR := $(ROOT_DIR)/libs
 BASE_OTHER_DIR := $(ROOT_DIR)/other
 CONFIG_DIR := ./config/default
 LINKER_DIR := $(ROOT_DIR)/linker
+LINKER_SCRIPT := $(LINKER_DIR)/p32MZ2048EFH100.ld
+
+ifneq ($(DEVICE),32MZ2048EFH100)
+$(error The project linker script is only valid for 32MZ2048EFH100)
+endif
 
 # Single output directories (no build config subdirectories)
 OUT_DIR := $(ROOT_DIR)/bins
@@ -240,6 +253,7 @@ LDFLAGS += -Wl,--gc-sections
 LDFLAGS += -Wl,--defsym=_min_heap_size=$(HEAP_SIZE)
 LDFLAGS += -Wl,--defsym=_min_stack_size=$(STACK_SIZE)
 LDFLAGS += -L"$(DFP_LIB)"
+LDFLAGS += -Wl,-T,$(LINKER_SCRIPT)
 
 # Extra LDFLAGS from MPLABX project
 LDFLAGS += -nostartfiles
@@ -267,19 +281,20 @@ all: $(HEX)
 	@echo "  Output:     $(HEX)"
 	@echo "=========================================="
 	$(SIZE) $(ELF)
+ifeq ($(TEMP_FLAG),1)
+	@echo "Temporary files will be kept and moved to $(OTHER_DIR)."
+	$(call move_to_other)
+endif
 
 
 # Generate HEX from ELF
 $(HEX): $(ELF) | $(OUT_DIR)
 	@echo "Creating HEX file: $@"
 	$(OBJCOPY) $(ELF)
-ifeq ($(TEMP_FLAGS),1)
-	@mkdir -p "$(OTHER_DIR)/$(dir $*)"
-	@mv "$(OBJ_DIR)/$*.i" "$(OBJ_DIR)/$*.s" "$(OTHER_DIR)/$(dir $*)"
-endif
+
 
 # Link ELF
-$(ELF): $(ALL_OBJS) | $(OUT_DIR) $(OTHER_DIR)
+$(ELF): $(ALL_OBJS) $(LINKER_SCRIPT) Makefile $(ROOT_DIR)/Makefile | $(OUT_DIR) $(OTHER_DIR)
 	@echo "Linking $(MODULE)..."
 	$(LD) $(LDFLAGS) -Wl,-Map=$(MAP) -o $@ $(ALL_OBJS)
 
@@ -344,6 +359,43 @@ $(LIB_DIR):
 $(OTHER_DIR):
 	@$(call MKDIR,$@)
 
+# Move all generated .i (preprocessor output) and .s (assembly output)
+# files into $(OTHER_DIR) while preserving the directory structure
+# relative to $(OBJ_DIR).
+#
+# find:
+#   -type f              : regular files only
+#   -name '*.i' -o '*.s' : match .i or .s files
+#	-o                   : logical OR for find command, used to combine multiple name patterns
+#
+# while IFS= read -r file:
+#   IFS=                 : preserve leading/trailing whitespace in filenames
+#   read -r              : read filenames literally, do not treat '\' as an escape
+#
+# relative=$${file#$(OBJ_DIR)/}
+#   Remove the $(OBJ_DIR)/ prefix from the full pathname.
+#   Example:
+#       ../objs/motion/planner.i
+#       -> motion/planner.i
+#
+# dirname:
+#   Extract the directory portion of the destination path so that
+#   missing directories can be created before moving the file.
+define move_to_other
+	@echo "Moving .i and .s files to $(OTHER_DIR)"
+	@/usr/bin/find "$(OBJ_DIR)" -type f \( -name '*.i' -o -name '*.s' \) | while IFS= read -r file; do \
+		relative=$${file#$(OBJ_DIR)/}; \
+		destination="$(OTHER_DIR)/$$relative"; \
+		mkdir -p "$$(dirname "$$destination")"; \
+		if [ "$(DRY_RUN)" = "1" ]; then \
+			echo -e "$(RED)Would move:$(NC) $$file -> $$destination"; \
+		else \
+			 mv -f "$$file" "$$destination"; \
+			printf "$(GREEN)Moved:$(NC) $$file -> $$destination\n"; \
+		fi; \
+	done
+endef
+
 # Clean build artifacts
 clean:
 	@echo "Cleaning build artifacts for $(BUILD_CONFIG)..."
@@ -357,6 +409,11 @@ else
 	@$(call RMDIR,$(OTHER_DIR))
 endif
 	@echo "Clean complete"
+
+shell:
+	@echo "Opening shell in project directory"
+	@echo SHELL=$(SHELL)
+
 
 # Show compiler version
 version:
@@ -402,4 +459,43 @@ debug:
 	@$(foreach inc,$(INC_DIRS_INC),echo "  $(inc)";)
 	@echo "=========================================="
 
-.PHONY: all build_dir clean version debug
+.PHONY: all build_dir move_other clean version debug files
+
+
+#functions
+
+# file -- the full path such as ../objs/motion/file.i or ../objs/motion/file.s
+#    # -- remove the shortest prefix matching $(OBJ_DIR)/ from the file path to get the relative path
+# file#$(OBJ_DIR)/ -- removes ../objs/ from the beginning of the file path to get the relative path within the OBJ_DIR
+# [ -f "$file" ]  "is the same as" 
+# test -f "$file"
+
+files:
+	@echo "Discovered files in OBJ_DIR:"
+ifeq ($(DRY_RUN),1)
+	@for file in $(wildcard $(OBJ_DIR)/*.i $(OBJ_DIR)/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*.i $(OBJ_DIR)/*/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*/*.i $(OBJ_DIR)/*/*/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*/*/*.i $(OBJ_DIR)/*/*/*/*.s) \
+	; do \
+		if [ -f "$$file" ]; then \
+			echo "  $$file"; \
+		fi \
+	done
+else
+	@for file in $(wildcard $(OBJ_DIR)/*.i $(OBJ_DIR)/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*.i $(OBJ_DIR)/*/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*/*.i $(OBJ_DIR)/*/*/*.s) \
+		$(wildcard $(OBJ_DIR)/*/*/*/*.i $(OBJ_DIR)/*/*/*/*.s) \
+	; do \
+		if [ -f "$$file" ]; then \
+			relative=$${file#$(OBJ_DIR)/}; \
+			destination="$(OTHER_DIR)/$$relative"; \
+			mkdir -p "$$(dirname "$$destination")"; \
+			mv "$$file" "$$destination"; \
+		fi \
+	done
+endif
+
+
+
