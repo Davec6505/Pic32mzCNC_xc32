@@ -9,13 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char banner[] =
-    "Grbl 1.1h ['$' for help]\r\n[MSG:Motion unavailable]\r\n";
-static const char banner_defaults[] =
-    "Grbl 1.1h ['$' for help]\r\n[MSG:Motion unavailable]\r\n"
-    "[MSG:Settings defaults loaded; flash empty or invalid]\r\n";
-static const char info[] =
-    "[VER:Pic32mzCNC:motion-disabled]\r\n[OPT:,0,1023]\r\nok\r\n";
+static const char banner[] = GRBL_BANNER;
+static const char info[] = GRBL_BUILD_INFO;
 static const char parser_state[] =
     "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0.000 S0.000]\r\nok\r\n";
 static const char idle_status[] =
@@ -29,6 +24,7 @@ static size_t input_head, input_tail;
 static char output[16384];
 static size_t output_length, allowance;
 static uint8_t errors;
+static uint8_t realtime;
 static bool error_during_read;
 
 int UART4_ReadAvailable(void) { return (int)(input_head - input_tail); }
@@ -49,9 +45,13 @@ uint8_t UART4_RX_ErrorsGetAndClear(void)
 {
     uint8_t result = errors;
     errors = 0;
-    memset(&cnc_runtime, 0, sizeof(cnc_runtime));
-    planner_used = 0;
     error_during_read = false;
+    return result;
+}
+uint8_t UART4_TakeRealtime(void)
+{
+    uint8_t result = realtime;
+    realtime = 0;
     return result;
 }
 bool UART4_TryWriteByte(uint8_t byte)
@@ -65,10 +65,19 @@ bool UART4_TryWriteByte(uint8_t byte)
 }
 static void feed(const char* text)
 {
-    size_t length = strlen(text);
-    assert(input_head + length <= sizeof(input));
-    memcpy(input + input_head, text, length);
-    input_head += length;
+    while (*text != '\0') {
+        uint8_t byte = (uint8_t)*text++;
+        switch (byte) {
+            case CMD_STATUS_REPORT: bit_true(realtime, EXEC_STATUS_REPORT); break;
+            case CMD_CYCLE_START: bit_true(realtime, EXEC_CYCLE_START); break;
+            case CMD_FEED_HOLD: bit_true(realtime, EXEC_FEED_HOLD); break;
+            case CMD_RESET: bit_true(realtime, EXEC_RESET); break;
+            default:
+                assert(input_head < sizeof(input));
+                input[input_head++] = byte;
+                break;
+        }
+    }
 }
 static void run(size_t cycles)
 {
@@ -80,10 +89,13 @@ static void start(void)
     output[0] = '\0';
     allowance = sizeof(output) - 1U;
     errors = 0;
+    realtime = 0;
+    planner_used = 0;
+    memset(&cnc_runtime, 0, sizeof(cnc_runtime));
     NVM_MockReset();
     GCODE_Initialize();
     run(10);
-    assert(strcmp(output, banner_defaults) == 0);
+    assert(strcmp(output, banner) == 0);
     output_length = 0;
     output[0] = '\0';
 }
@@ -95,7 +107,31 @@ int main(void)
     run(300);
     char expected[512];
     snprintf(expected, sizeof(expected), "%sok\r\nerror:20\r\n"
-             "[HLP:$$ $n=value $I]\r\nok\r\n", info);
+             "[HLP:$$ $n=value $I $C]\r\nok\r\n", info);
+    assert(strcmp(output, expected) == 0);
+
+    start();
+    feed("$C\n");
+    run(20);
+    feed("?\n");
+    run(50);
+    snprintf(expected, sizeof(expected),
+             "[MSG:Enabled]\r\nok\r\n"
+             "<Check|MPos:0.000,0.000,0.000,0.000|"
+             "WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n"
+             "ok\r\n");
+    assert(strcmp(output, expected) == 0);
+    output_length = 0;
+    output[0] = '\0';
+    feed("$C\n");
+    run(20);
+    feed("?\n");
+    run(50);
+    snprintf(expected, sizeof(expected),
+             "[MSG:Disabled]\r\nok\r\n"
+             "<Idle|MPos:0.000,0.000,0.000,0.000|"
+             "WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n"
+             "ok\r\n");
     assert(strcmp(output, expected) == 0);
 
     start();
@@ -105,13 +141,67 @@ int main(void)
     assert(strcmp(output, expected) == 0);
 
     start();
+    feed("$C\nG1X1\n$G\nG1X1Y2Z.5A3F100\nY4\nG0X-1\n$G\n"
+         "G20G1X5F-1\n$G\nG0G1X1\nX1X2\nG1X.\nG2X1\nG1.00000001X1\n1X1\n");
+    run(1200);
+    feed("?\n$C\n$G\n");
+    run(200);
+    snprintf(expected, sizeof(expected),
+             "[MSG:Enabled]\r\nok\r\nerror:22\r\n%s"
+             "ok\r\nok\r\nok\r\n"
+             "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F100.000 S0.000]\r\nok\r\n"
+             "error:4\r\n"
+             "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F100.000 S0.000]\r\nok\r\n"
+             "error:21\r\nerror:25\r\nerror:2\r\nerror:20\r\nerror:20\r\nerror:1\r\n"
+             "<Check|MPos:0.000,0.000,0.000,0.000|"
+             "WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n"
+             "ok\r\n[MSG:Disabled]\r\nok\r\n%s", parser_state, parser_state);
+    assert(strcmp(output, expected) == 0);
+    assert(planner_used == 0U);
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++)
+        assert(cnc_runtime.position_steps[axis] == 0);
+
+    start();
+    feed("$C\nG91G0X10000000\nX10000000\nX10000000\n"
+         "X-10000000\nX10000000\nG90G20X1100000\nG21X1100000\n$G\n");
+    run(600);
+    assert(strcmp(output,
+        "[MSG:Enabled]\r\nok\r\nok\r\nok\r\nerror:2\r\n"
+        "ok\r\nok\r\nerror:2\r\nok\r\n"
+        "[GC:G0 G54 G17 G21 G91 G94 M5 M9 T0 F0.000 S0.000]\r\nok\r\n") == 0);
+    assert(planner_used == 0U);
+    assert(cnc_runtime.position_steps[AXIS_X] == 0);
+
+    start();
+    cnc_runtime.position_steps[AXIS_X] = 800;
+    assert(SETTINGS_SetWorkCoordinateSystem(0, 10000000.0f, 0, 0, 0));
+    feed("$C\nG0X20000000\nG91X20000000\nG90X-10000000\n"
+         "G91X20000000\nX10000000\nG20G1A1F10\n$G\n");
+    run(600);
+    assert(strcmp(output,
+        "[MSG:Enabled]\r\nok\r\nerror:2\r\nok\r\nok\r\nok\r\n"
+        "error:2\r\nok\r\n"
+        "[GC:G1 G54 G17 G20 G91 G94 M5 M9 T0 F254.000 S0.000]\r\nok\r\n") == 0);
+    assert(planner_used == 0U);
+    assert(cnc_runtime.position_steps[AXIS_X] == 800);
+    assert(cnc_runtime.position_steps[AXIS_A] == 0);
+    output_length = 0;
+    output[0] = '\0';
+    SETTINGS_GetCurrent()->report_inches = 1;
+    feed("$G\nF0\nG90\nX1\nG1\n");
+    run(200);
+    assert(strcmp(output,
+        "[GC:G1 G54 G17 G20 G91 G94 M5 M9 T0 F10.000 S0.000]\r\nok\r\n"
+        "ok\r\nok\r\nerror:22\r\nerror:22\r\n") == 0);
+
+    start();
     allowance = 0;
     uint8_t full_parser_queue[UART_OUTPUT_BUFFER_SIZE];
     memset(full_parser_queue, 'x', sizeof(full_parser_queue));
     assert(UART_Write(full_parser_queue, sizeof(full_parser_queue)));
     feed("$G\nG0X1\n");
     run(50);
-    assert(UART4_ReadAvailable() == 5);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_parser_queue, sizeof(full_parser_queue)) == 0);
@@ -213,7 +303,7 @@ int main(void)
     assert(UART_Write(full_status_queue, sizeof(full_status_queue)));
     feed("?G0X1\n");
     run(50);
-    assert(UART4_ReadAvailable() == 5);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_status_queue, sizeof(full_status_queue)) == 0);
@@ -245,7 +335,7 @@ int main(void)
     assert(UART_Write(full_settings_queue, sizeof(full_settings_queue)));
     feed("$$\nG0X1\n");
     run(50);
-    assert(UART4_ReadAvailable() == 5);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_settings_queue, sizeof(full_settings_queue)) == 0);
@@ -284,7 +374,7 @@ int main(void)
     assert(UART_Write(full, sizeof(full)));
     feed("$I\nG0X1\n");
     run(50);
-    assert(UART4_ReadAvailable() == 5);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(output_length == sizeof(full) + strlen(info) + strlen("error:20\r\n"));
@@ -292,9 +382,64 @@ int main(void)
     assert(memcmp(output + sizeof(full), info, strlen(info)) == 0);
     assert(strcmp(output + sizeof(full) + strlen(info), "error:20\r\n") == 0);
 
+    start();
+    allowance = 0;
+    assert(UART_Write(full, sizeof(full)));
+    feed("$I\n$C\nG0X1\n$C\nG0X2\n$C\nG0X3\n"
+         "$C\nG0X4\n$C\nG0X5\n$C\nG0X6\n");
+    run(300);
+    assert(UART4_ReadAvailable() > 0);
+    assert(cnc_runtime.state == STATE_IDLE);
+    allowance = sizeof(output) - 1U;
+    run(500);
+    const char* command_group = "[MSG:Enabled]\r\nok\r\nok\r\n"
+                                "[MSG:Disabled]\r\nok\r\nerror:20\r\n";
+    snprintf(expected, sizeof(expected), "%s%s%s%s",
+             info, command_group, command_group, command_group);
+    assert(memcmp(output, full, sizeof(full)) == 0);
+    assert(strcmp(output + sizeof(full), expected) == 0);
+    assert(UART4_ReadAvailable() == 0);
+    assert(cnc_runtime.state == STATE_IDLE);
+
+    start();
+    feed("$C\n");
+    run(20);
+    assert(cnc_runtime.state == STATE_CHECK_MODE);
+    output_length = 0;
+    output[0] = '\0';
+    allowance = 0;
+    memset(full, 'x', sizeof(full));
+    assert(UART_Write(full, sizeof(full)));
+    feed("$I\n$C\n$100=99\n");
+    run(50);
+    assert(UART4_ReadAvailable() == 0);
+    assert(NVM_MockEraseCount() == 0);
+    feed("\x18");
+    run(20);
+    assert(cnc_runtime.state == STATE_IDLE);
+    allowance = sizeof(output) - 1U;
+    run(100);
+    assert(memcmp(output, full, sizeof(full)) == 0);
+    assert(strcmp(output + sizeof(full), banner) == 0);
+    assert(NVM_MockEraseCount() == 0);
+
+    start();
+    allowance = 0;
+    assert(UART_Write(full, sizeof(full)));
+    feed("$I\n");
+    run(20);
+    feed("?");
+    run(20);
+    assert(bit_istrue(cnc_runtime.execute, EXEC_STATUS_REPORT));
+    allowance = sizeof(output) - 1U;
+    run(100);
+    snprintf(expected, sizeof(expected), "%s%s", info, idle_status);
+    assert(strcmp(output + sizeof(full), expected) == 0);
+
     input_head = input_tail = output_length = 0;
     output[0] = '\0';
     allowance = 3;
+    realtime = 0;
     NVM_MockReset();
     GCODE_Initialize();
     run(10);
@@ -302,7 +447,7 @@ int main(void)
     run(10);
     allowance = sizeof(output) - 1U;
     run(100);
-    snprintf(expected, sizeof(expected), "%s%s", banner_defaults, banner);
+    snprintf(expected, sizeof(expected), "%s%s", banner, banner);
     assert(strcmp(output, expected) == 0);
     puts("G-code protocol tests passed");
     return 0;

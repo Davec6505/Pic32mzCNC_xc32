@@ -90,14 +90,26 @@ gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\
 
 The UART4 protocol is an early GRBL-style interface, not a complete GRBL or
 UGS implementation. It handles status (`?`), reset (Ctrl-X), `$I`, `$G`, `$`,
-`$$`, `$n=value`, blank lines and comments. `$G` reports the initial parser
-state; motion, homing, spindle and other G-code commands are rejected, and
-there is no motion executor connected.
+`$$`, `$n=value`, `$C`, blank lines and comments. In check mode, G0/G1
+blocks support X/Y/Z/A, F, G20/G21 and G90/G91; `$G` reports the simulated
+modal state. Check mode never queues motion or changes the machine position.
+Outside check mode, motion commands are rejected: there is no motion executor
+connected. Homing, spindle and other G-code commands are not implemented.
 Status reports include position and work offsets, with `$10` selecting machine
 or work coordinates and `$13` selecting reporting units. The machine position
 starts at a software zero; it is not homed or tracking physical movement yet.
 `$12` sets arc tolerance in millimeters, as in GRBL; arc motion is not yet
 implemented.
+
+The step-indexed DDS ramp helper has host tests, but motion plan creation,
+step generation and look-ahead are not connected. A 100 kHz Timer1 tick is the
+target for the future executor; actual timer and pulse timing must be verified
+on hardware before enabling motion.
+
+```
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs -Iincs\motion tests\planner_test.c srcs\motion\planner.c -o datasheets\.copilot\planner_test.exe
+.\datasheets\.copilot\planner_test.exe
+```
 
 The project linker script limits application program flash to
 `0x9D000000–0x9D1E7FFF`. The following two 16 KB pages are reserved as
@@ -118,7 +130,7 @@ queue is full. A reset leaves already queued output intact so the new banner
 cannot be appended to a truncated response.
 
 ```
-gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Itests -Iincs -Iincs\motion -Iincs\peripheral tests\gcode_protocol_test.c tests\settings_nvm_mock.c srcs\motion\gcode_parser.c srcs\motion\settings.c srcs\peripheral\uart_utils.c -o datasheets\.copilot\gcode_protocol_test.exe
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Itests -Iincs -Iincs\gcode -Iincs\motion -Iincs\peripheral tests\gcode_protocol_test.c tests\settings_nvm_mock.c srcs\gcode\gcode_parser.c srcs\motion\settings.c srcs\peripheral\uart_utils.c -o datasheets\.copilot\gcode_protocol_test.exe
 .\datasheets\.copilot\gcode_protocol_test.exe
 gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Itests -Iincs -Iincs\motion -Iincs\peripheral tests\settings_test.c tests\settings_nvm_mock.c srcs\motion\settings.c -o datasheets\.copilot\settings_test.exe
 .\datasheets\.copilot\settings_test.exe

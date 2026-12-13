@@ -23,6 +23,29 @@
 #define WCS_COUNT 6
 #define AXIS_COUNT 4
 
+/* GRBL protocol messages. */
+#define GRBL_BANNER             "Grbl 1.1h ['$' for help]\r\n"
+#define GRBL_BUILD_INFO         "[VER:1.1h.20261213:Pic32mzCNC]\r\n" \
+                                "[OPT:,64,1023]\r\nok\r\n"
+#define GRBL_OK                 "ok\r\n"
+#define GRBL_ERROR_UNSUPPORTED  "error:20\r\n"
+#define GRBL_ERROR_LINE_LONG    "error:11\r\n"
+#define GRBL_ERROR_IDLE         "error:8\r\n"
+#define GRBL_ERROR_ALARM        "error:9\r\n"
+#define GRBL_ERROR_INVALID      "error:3\r\n"
+#define GRBL_ERROR_EXPECTED_LETTER "error:1\r\n"
+#define GRBL_ERROR_BAD_NUMBER   "error:2\r\n"
+#define GRBL_ERROR_NEGATIVE     "error:4\r\n"
+#define GRBL_ERROR_MODAL_GROUP  "error:21\r\n"
+#define GRBL_ERROR_NO_FEED      "error:22\r\n"
+#define GRBL_ERROR_WORD_REPEATED "error:25\r\n"
+#define GRBL_MSG_RX_ERROR       "[MSG:RX error; reset required]\r\n"
+#define GRBL_MSG_SETTINGS_ERROR "[MSG:Settings save failed]\r\nerror:20\r\n"
+#define GRBL_MSG_PARSER_ERROR   "[MSG:Parser state report failed]\r\nerror:20\r\n"
+#define GRBL_MSG_STATUS_ERROR   "[MSG:Status report failed]\r\n"
+#define GRBL_MSG_CHECK_ENABLED  "[MSG:Enabled]\r\nok\r\n"
+#define GRBL_MSG_CHECK_DISABLED "[MSG:Disabled]\r\nok\r\n"
+
 /** 
  * @brief Define whether the A axis is rotary or linear
  */
@@ -74,6 +97,34 @@ typedef enum {
 #define bit_istrue(x,mask)  ((x & mask) != 0)
 #define bit_isfalse(x,mask) ((x & mask) == 0)
 
+/* Realtime execution events. Multiple events may be pending simultaneously. */
+#define EXEC_STATUS_REPORT  bit(0)
+#define EXEC_CYCLE_START    bit(1)
+#define EXEC_CYCLE_STOP     bit(2)
+#define EXEC_FEED_HOLD      bit(3)
+#define EXEC_RESET          bit(4)
+#define EXEC_ALARM          bit(5)
+#define EXEC_CRIT_EVENT     bit(6)
+
+/* Grbl realtime characters are intercepted before line buffering. */
+#define CMD_STATUS_REPORT '?'
+#define CMD_CYCLE_START   '~'
+#define CMD_FEED_HOLD     '!'
+#define CMD_RESET         0x18U
+
+/* Exclusive Grbl machine states. */
+typedef enum {
+    STATE_IDLE = 0,
+    STATE_INIT,
+    STATE_QUEUED,
+    STATE_CYCLE,
+    STATE_HOLD,
+    STATE_HOMING,
+    STATE_ALARM,
+    STATE_CHECK_MODE,
+    STATE_JOG
+} CNC_State;
+
 
 /**
  *@brief Max and min macros
@@ -115,6 +166,8 @@ typedef struct {
 typedef struct {
     int32_t position_steps[AXIS_COUNT];
     bool position_referenced;
+    CNC_State state;
+    uint8_t execute;
 } CNC_RuntimeState;
 extern CNC_RuntimeState cnc_runtime;
 

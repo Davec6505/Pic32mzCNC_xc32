@@ -577,7 +577,7 @@ bool SETTINGS_PrintAll(const CNC_Settings* settings)
 
 bool SETTINGS_PrintBuildInfo(void)
 {
-    return UART_SendMessage("[VER:Pic32mzCNC:motion-disabled]\r\n[OPT:,0,1023]\r\nok\r\n");
+    return UART_SendMessage(GRBL_BUILD_INFO);
 }
 
 /* Get pointer to current settings */

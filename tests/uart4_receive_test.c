@@ -32,6 +32,7 @@ static void reset_test(void) {
     uart4_rx_s.head = uart4_rx_s.tail = 0;
     uart4_tx_s.head = uart4_tx_s.tail = 0;
     uart4_rx_errors = 0;
+    uart4_realtime = 0;
     memset(&U4STAbits, 0, sizeof U4STAbits);
     IEC5 = IEC5CLR = IEC5SET = U4STACLR = 0;
 }
@@ -42,8 +43,14 @@ static void test_raw_reads_and_wrap(void) {
     assert(UART4_ReadAvailable() == 0);
     assert(UART4_ReadFree() == UART4_RX_BUFFER_SIZE - 1);
     assert(UART4_ReadByte() == -1);
+    uart4_rx_s.head = uart4_rx_s.tail = UART4_RX_BUFFER_SIZE - 4U;
     for (unsigned start = 0; start < 256; start += 8) {
-        for (unsigned i = 0; i < 8; i++) chunk[i] = (uint8_t)(start + i);
+        for (unsigned i = 0; i < 8; i++) {
+            chunk[i] = (uint8_t)(start + i);
+            if (chunk[i] == CMD_STATUS_REPORT || chunk[i] == CMD_CYCLE_START ||
+                chunk[i] == CMD_FEED_HOLD || chunk[i] == CMD_RESET)
+                chunk[i] = 'A';
+        }
         receive(chunk, 8);
         assert(UART4_ReadAvailable() == 8);
         assert(UART4_ReadBuffer(out, 3) == 3);
@@ -54,6 +61,35 @@ static void test_raw_reads_and_wrap(void) {
     }
     assert(UART4_ReadAvailable() == 0);
     assert(UART4_ReadBuffer(out, sizeof out) == 0);
+}
+
+static void test_realtime_interception(void) {
+    const uint8_t bytes[] = { 'G', CMD_STATUS_REPORT, '1', CMD_FEED_HOLD,
+                              CMD_CYCLE_START, CMD_RESET, '\n' };
+    const uint8_t damaged[] = { CMD_RESET };
+    uint8_t out[3];
+    reset_test();
+    receive(bytes, sizeof bytes);
+    assert(UART4_ReadBuffer(out, sizeof out) == sizeof out);
+    assert(memcmp(out, "G1\n", sizeof out) == 0);
+    IEC5 = _IEC5_U4RXIE_MASK;
+    assert(UART4_TakeRealtime() == (EXEC_STATUS_REPORT | EXEC_FEED_HOLD |
+                                    EXEC_CYCLE_START | EXEC_RESET));
+    assert(IEC5CLR == _IEC5_U4RXIE_MASK);
+    assert(IEC5SET == _IEC5_U4RXIE_MASK);
+    assert(UART4_TakeRealtime() == 0);
+
+    reset_test();
+    U4STAbits.FERR = 1;
+    receive(damaged, sizeof damaged);
+    assert(UART4_TakeRealtime() == 0);
+    assert(UART4_RX_ErrorsGet() == UART4_RX_ERROR_FRAMING);
+
+    reset_test();
+    uart4_rx_s.head = UART4_RX_BUFFER_SIZE - 1U;
+    receive(bytes + 5, 1);
+    assert(UART4_TakeRealtime() == EXEC_RESET);
+    assert(UART4_RX_ErrorsGet() == 0);
 }
 
 static void test_delimiter(void) {
@@ -137,6 +173,7 @@ static void test_nonblocking_tx(void) {
 
 int main(void) {
     test_raw_reads_and_wrap();
+    test_realtime_interception();
     test_delimiter();
     test_snapshot_and_wrapped_delimiter();
     test_overflow_and_errors();

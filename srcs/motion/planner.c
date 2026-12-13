@@ -36,46 +36,24 @@ bool planner_buffer_init(void)
 
 
 /**
- * @brief Get the LUT index for the given ramp tick.
- * @param ramp_tick Current tick within the ramp.
- * @param ramp_ticks Total number of ticks in the ramp.
- * @return LUT index corresponding to the ramp tick.
- */
-static uint8_t planner_lut_index(uint32_t completed_steps,uint32_t ramp_steps){
-    if (ramp_steps == 0) {
-        return 0;
-    }
-    uint32_t index = (completed_steps * DDS_SMOOTHSTEP_LUT_SIZE-1) / ramp_steps;
-    if (index >= DDS_SMOOTHSTEP_LUT_SIZE) {
-        index = DDS_SMOOTHSTEP_LUT_SIZE - 1;
-    }
-    return (uint8_t)index;
-}
-
-/**  DDSInc = StartDDS + curve * (MaxDDS - StartDDS)
- * @brief Calculate the DDS value at a specific ramp tick.
- * @param start_dds Starting DDS value.
- * @param end_dds Ending DDS value.
+ * @brief Calculate the DDS increment after completed master step events.
+ * @param start_dds Starting DDS increment.
+ * @param end_dds Ending DDS increment.
  * @param completed_steps Number of completed steps within the ramp.
  * @param ramp_steps Total number of steps in the ramp.
- * @return DDS value corresponding to the ramp tick.
+ * @return DDS increment for the next event.
  */
-int32_t planner_dds_at_tick(int32_t start_dds,int32_t end_dds,uint32_t completed_steps,uint32_t ramp_steps){
-    uint8_t index = planner_lut_index(completed_steps, ramp_steps);
-
-    //Handle completion before lookup in the LUT.
-    if(ramp_steps == 0U || completed_steps >= ramp_steps) {
+uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
+                             uint32_t completed_steps, uint32_t ramp_steps)
+{
+    if (ramp_steps == 0U || completed_steps >= ramp_steps)
         return end_dds;
-    }   
-    
-    uint32_t curve = dds_smoothstep_lut[index];
 
-    uint32_t delta = end_dds - start_dds;
-
-    uint32_t adjustment =
-        (uint32_t)(((uint64_t)curve * delta) >> 16);
-
-    return start_dds + adjustment;
+    uint32_t index = (uint32_t)(((uint64_t)completed_steps *
+        (DDS_SMOOTHSTEP_LUT_SIZE - 1U)) / ramp_steps);
+    int64_t delta = (int64_t)end_dds - (int64_t)start_dds;
+    int64_t adjustment = ((int64_t)dds_smoothstep_lut[index] * delta) / 65536LL;
+    return (uint32_t)((int64_t)start_dds + adjustment);
 }
 
 
@@ -88,6 +66,8 @@ int32_t planner_dds_at_tick(int32_t start_dds,int32_t end_dds,uint32_t completed
 bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan){
     // Implementation of motion plan creation goes here.
     // This is a placeholder and should be replaced with actual planning logic.
+    (void)request;
+    (void)plan;
     return false;
 }
 

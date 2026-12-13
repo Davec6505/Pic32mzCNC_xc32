@@ -60,7 +60,8 @@ typedef struct {
 
 bool planner_buffer_init(void);
 
-int32_t planner_dds_at_tick(int32_t start_dds,int32_t end_dds,uint32_t completed_steps,uint32_t ramp_steps);
+uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
+                             uint32_t completed_steps, uint32_t ramp_steps);
 bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan);
 
 

@@ -23,6 +23,7 @@ static volatile uint8_t uart4_tx_buffer[UART4_TX_BUFFER_SIZE];
 static volatile uint8_t uart4_rx_buffer[UART4_RX_BUFFER_SIZE];
 
 static volatile uint8_t uart4_rx_errors = 0;
+static volatile uint8_t uart4_realtime = 0;
 
 
 static void UART4_WriteByte(uint8_t byte);
@@ -229,6 +230,17 @@ uint8_t UART4_RX_ErrorsGetAndClear(void) {
     return errors;
 }
 
+uint8_t UART4_TakeRealtime(void) {
+    uint32_t rx_enabled = IEC5 & _IEC5_U4RXIE_MASK;
+    IEC5CLR = _IEC5_U4RXIE_MASK;
+    uint8_t events = uart4_realtime;
+    uart4_realtime = 0;
+    if (rx_enabled != 0) {
+        IEC5SET = _IEC5_U4RXIE_MASK;
+    }
+    return events;
+}
+
 /**
  * @brief UART4 RX interrupt handler
  * This function handles the UART4 RX interrupt, reads incoming data from the UART4 RX register,
@@ -238,13 +250,33 @@ void __attribute__((used))UART4_RX_InterruptHandler(void)
 {
     IFS5CLR = _IFS5_U4RXIF_MASK;
     for (uint8_t count = 0; count < UART_RXFIFO_DEPTH && U4STAbits.URXDA; count++) {
-        if (U4STAbits.FERR) {
+        bool framing_error = U4STAbits.FERR;
+        bool parity_error = U4STAbits.PERR;
+        if (framing_error) {
             uart4_rx_errors |= UART4_RX_ERROR_FRAMING;
         }
-        if (U4STAbits.PERR) {
+        if (parity_error) {
             uart4_rx_errors |= UART4_RX_ERROR_PARITY;
         }
         uint8_t ch = U4RXREG;
+        if (!framing_error && !parity_error && !U4STAbits.OERR) {
+            switch (ch) {
+                case CMD_STATUS_REPORT:
+                    bit_true(uart4_realtime, EXEC_STATUS_REPORT);
+                    continue;
+                case CMD_CYCLE_START:
+                    bit_true(uart4_realtime, EXEC_CYCLE_START);
+                    continue;
+                case CMD_FEED_HOLD:
+                    bit_true(uart4_realtime, EXEC_FEED_HOLD);
+                    continue;
+                case CMD_RESET:
+                    bit_true(uart4_realtime, EXEC_RESET);
+                    continue;
+                default:
+                    break;
+            }
+        }
         uint16_t next_head = (uart4_rx_s.head + 1) % UART4_RX_BUFFER_SIZE;
         if (next_head != uart4_rx_s.tail) { // Check if buffer is not full
             uart4_rx_s.buffer[uart4_rx_s.head] = ch;

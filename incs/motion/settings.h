@@ -5,6 +5,11 @@
 #include <stdbool.h>
 #include "globals.h"
 
+/* $10 report-format options. Machine state is not part of this mask. */
+#define STATUS_REPORT_MPOS   bit(0)
+#define STATUS_REPORT_BUFFER bit(1)
+
+
 // CNC Controller Settings Structure
 typedef struct {
     // Signature for validation
@@ -22,7 +27,7 @@ typedef struct {
     uint8_t probe_invert;          // $6  - probe pin invert (0=active low, 1=active high)
 
     // Status report and soft limits configuration
-    uint8_t status_report_mask;    // $10 - status report mask (default 3: MPos + buf state)
+    uint8_t status_report_mask;    // $10 - report MPos (bit 0), buffer state (bit 1)
     uint8_t report_inches;         // $13 - 0=mm output, 1=inches output (GRBL v1.1)
 
     // Soft limits enable flag (0=disabled, 1=enabled)

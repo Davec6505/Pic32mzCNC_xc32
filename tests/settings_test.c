@@ -97,7 +97,8 @@ int main(void)
     assert(!SETTINGS_PrintBuildInfo());
     accepts_output = true;
     assert(SETTINGS_PrintBuildInfo());
-    assert(strstr(output, "motion-disabled") != NULL);
+    assert(strstr(output, "[VER:1.1h.20261213:Pic32mzCNC]") != NULL);
+    assert(strstr(output, "[OPT:,64,1023]") != NULL);
     puts("Settings tests passed");
     return 0;
 }
