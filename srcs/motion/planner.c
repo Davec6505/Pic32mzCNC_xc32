@@ -59,14 +59,12 @@ uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
 
 /**
  * @brief Create a motion plan based on the given request.
- * @param request Pointer to the planner request.
- * @param plan Pointer to the motion plan to be filled.
+ * @param plan Pointer to the motion plan segment to be filled.
  * @return true if the plan was successfully created, false otherwise.
  */
-bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan){
+bool planner_create_plan( motion_plan_segment_t *plan){
     // Implementation of motion plan creation goes here.
     // This is a placeholder and should be replaced with actual planning logic.
-    (void)request;
     (void)plan;
     return false;
 }
@@ -76,7 +74,7 @@ bool planner_create_plan(const planner_request_t *request,motion_plan_t *plan){
  * @param plan Pointer to the motion plan to enqueue.
  * @return true if the plan was successfully enqueued, false otherwise.
  */
-bool planner_buffer_enqueue(const motion_plan_t *plan){
+bool planner_buffer_enqueue(const motion_plan_segment_t *plan){
     if (plan == NULL) {
         return false;
     }
@@ -99,7 +97,7 @@ bool planner_buffer_enqueue(const motion_plan_t *plan){
  * @param plan Pointer to the motion plan pointer to be filled.
  * @return true if the plan was successfully peeked, false otherwise.
  */
-bool planner_buffer_peek(uint32_t offset, motion_plan_t **plan){
+bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
     if (plan == NULL || offset >= planner_buffer_count()) {
         return false; // Offset out of range
     }
@@ -116,7 +114,7 @@ bool planner_buffer_peek(uint32_t offset, motion_plan_t **plan){
  * @param destination Pointer to the motion plan to be filled with the dequeued plan.
  * @return true if the plan was successfully dequeued, false otherwise.
  */
-bool planner_buffer_dequeue(motion_plan_t *destination){
+bool planner_buffer_dequeue(motion_plan_segment_t *destination){
     if (destination == NULL ||
         planner_buffer.read_index == planner_buffer.write_index) {
         return false; // Buffer is empty
@@ -137,4 +135,4 @@ uint8_t planner_buffer_count(void){
     uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
     return (uint8_t)used;
 }
-    
+

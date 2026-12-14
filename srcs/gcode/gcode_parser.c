@@ -2,6 +2,12 @@
 #include "motion/planner.h"
 #include <math.h>
 
+
+// motion flags
+#define GCODE_MOTION_PENDING bit(0)
+#define GCODE_MOTION_ACCEPTED bit(1)
+
+// G-code parser state groups
 #define GCODE_GROUP_MOTION   bit(0)
 #define GCODE_GROUP_UNITS    bit(1)
 #define GCODE_GROUP_DISTANCE bit(2)
@@ -26,6 +32,13 @@ static const GCODE_ParserState initial_parser_state = {
     .spindle_speed = 0.0f
 };
 
+/**
+ * @brief Current motion block holding latest moves
+ */
+static gcode_motion_block pending_motion_block;
+static uint8_t motion_block_flags;
+
+
 static gcode_command_fifo gc;
 static char parser_state_response[256];
 static char status_response[512];
@@ -35,6 +48,7 @@ static const char* pending_response;
 static bool pending_settings;
 static GCODE_ParserState parser_state;
 static float check_position[AXIS_COUNT];
+
 
 static const char* machine_state_name(void)
 {
@@ -49,6 +63,39 @@ static const char* machine_state_name(void)
     }
 }
 
+
+/**
+ * @brief Retrieve the current motion block holding the latest moves. call in scan mode only.
+ * @param block Pointer to the motion block structure to be filled.
+ * @return 0 if successful, -1 if the motion block is not valid.
+ */
+int16_t GCODE_CurrentMotionBlock(gcode_motion_block* destination){
+    // If the destination is NULL, or there is no pending motion, or the motion has already been accepted, return -1.
+    if(destination == NULL || bit_isfalse(motion_block_flags , GCODE_MOTION_PENDING) || bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED))  
+        return -1;
+
+    *destination = pending_motion_block;
+    return 0;
+}
+
+/**
+ * @brief Mark the current motion block as accepted.
+ */
+bool GCODE_MotionBlockAccepted(void)
+{
+   // If there is no pending motion or it has already been accepted, return false.
+   if( bit_isfalse(motion_block_flags, GCODE_MOTION_PENDING)||bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED))
+       return false;
+
+   bit_true(motion_block_flags, GCODE_MOTION_ACCEPTED);
+    return true;
+}
+
+
+/**
+ * @brief Format the current G-code parser state into a response string.
+ * @return Pointer to the formatted response string.
+ */
 static const char* format_gcode_parser_state(void)
 {
     char motion[12];
@@ -88,6 +135,12 @@ static const char* format_gcode_parser_state(void)
     return parser_state_response;
 }
 
+
+/**
+ * @brief Get the current machine position in user units.
+ * @param position Array to store the machine position.
+ * @return true if the position was successfully retrieved, false otherwise.
+ */
 static bool get_machine_position(float position[AXIS_COUNT])
 {
     const CNC_Settings* settings = SETTINGS_GetCurrent();
@@ -104,6 +157,11 @@ static bool get_machine_position(float position[AXIS_COUNT])
     return true;
 }
 
+/**
+ * @brief Get the current work offset in user units.
+ * @param offset Array to store the work offset.
+ * @return true if the offset was successfully retrieved, false otherwise.
+ */
 static bool get_work_offset(float offset[AXIS_COUNT])
 {
     float wcs[AXIS_COUNT];
@@ -123,6 +181,11 @@ static bool get_work_offset(float offset[AXIS_COUNT])
     return true;
 }
 
+/**
+ * @brief Convert the machine position and work offset to the reporting units.
+ * @param position Array containing the machine position.
+ * @param offset Array containing the work offset.
+ */
 static void convert_report_units(float position[AXIS_COUNT],
                                  float offset[AXIS_COUNT])
 {
@@ -138,6 +201,11 @@ static void convert_report_units(float position[AXIS_COUNT],
     }
 }
 
+
+/**
+ * @brief Format the current status report into a response string.
+ * @return Pointer to the formatted status report string.
+ */
 static const char* format_status_report(void)
 {
     const CNC_Settings* settings = SETTINGS_GetCurrent();
@@ -187,6 +255,9 @@ static const char* format_status_report(void)
     return status_response;
 }
 
+/**
+ * @brief Discard any received data from the UART buffer.
+ */
 static void discard_received(void)
 {
     int available = UART4_ReadAvailable();
@@ -196,17 +267,27 @@ static void discard_received(void)
     }
 }
 
+/**
+ * @brief Reset the G-code parser state to its initial state.
+ */
 static void reset_parser_state(void)
 {
     memcpy(&parser_state, &initial_parser_state, sizeof(parser_state));
 }
 
+/**
+ * @brief Reset the G-code command FIFO to its initial state.
+ */
 static void reset_command_fifo(void)
 {
     memset(&gc, 0, sizeof(gc));
     skip_lf = false;
 }
 
+/**
+ * @brief Reset the G-code protocol state to its initial state.
+ * @param report_banner Whether to report the GRBL banner after reset.
+ */
 static void reset_protocol(bool report_banner)
 {
     reset_command_fifo();
@@ -219,8 +300,14 @@ static void reset_protocol(bool report_banner)
     (void)UART4_RX_ErrorsGetAndClear();
     discard_received();
     SETTINGS_SetG92Offset(0.0f, 0.0f, 0.0f, 0.0f);
+    bit_false(motion_block_flags, GCODE_MOTION_PENDING);
+    bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
+
 }
 
+/**
+ * @brief Initialize the G-code parser and protocol.
+ */
 void GCODE_Initialize(void)
 {
     UART_Initialize();
@@ -229,11 +316,22 @@ void GCODE_Initialize(void)
     (void)SETTINGS_Initialize();
 }
 
+/**
+ * @brief Check if the G-code parser is in an alarm state.
+ * @return true if the parser is in an alarm state, false otherwise.
+ */
 bool GCODE_HasAlarm(void)
 {
     return cnc_runtime.state == STATE_ALARM || UART4_RX_ErrorsGet() != 0U;
 }
 
+
+/**
+ * @brief Parse a G-code setting command.
+ * @param command The G-code command string.
+ * @param response Pointer to the response string to be filled.
+ * @return true if the command was successfully parsed, false otherwise.
+ */
 static bool parse_setting(const char* command, const char** response)
 {
     char* end;
@@ -273,6 +371,12 @@ static bool parse_setting(const char* command, const char** response)
     return true;
 }
 
+
+/**
+ * @brief Process a system command.
+ * @param command The system command string.
+ * @return Pointer to the response string.
+ */
 static const char* process_system_command(const char* command)
 {
     if (strcmp(command, "$I") == 0)
@@ -312,6 +416,12 @@ static const char* process_system_command(const char* command)
     return GRBL_ERROR_UNSUPPORTED;
 }
 
+/**
+ * @brief Normalize a G-code command line by removing comments and converting to uppercase.
+ * @param command Pointer to the G-code command structure.
+ * @param normalized Buffer to store the normalized line.
+ * @return true if the line was successfully normalized, false otherwise.
+ */
 static bool normalize_line(const gcode_command* command,
                            char normalized[GCODE_LINE_SIZE])
 {
@@ -349,6 +459,12 @@ static bool normalize_line(const gcode_command* command,
     return true;
 }
 
+/**
+ * @brief Read a floating-point number from a G-code line.
+ * @param input Pointer to the input string pointer.
+ * @param value Pointer to store the parsed floating-point number.
+ * @return true if a valid number was read, false otherwise.
+ */
 static bool read_gcode_number(const char** input, float* value)
 {
     const char* start = *input;
@@ -386,19 +502,20 @@ static bool read_gcode_number(const char** input, float* value)
     return true;
 }
 
-static const char* check_gcode_line(const char* line)
-{
-    GCODE_ParserState next = parser_state;
-    float axis_values[AXIS_COUNT] = {0};
-    float next_position[AXIS_COUNT];
-    float offset[AXIS_COUNT];
-    float feed = 0.0f;
-    unsigned int words = 0U;
-    unsigned int groups = 0U;
-    const CNC_Settings* settings = SETTINGS_GetCurrent();
+/**
+ * @brief Helper function to parse a G-code line into a motion block.
+ * @param line Pointer to the G-code line string.
+ * @param destination Pointer to the motion block structure to be filled.
+ * @return NULL if parsing is successful, otherwise an error string.
+ */
+static const char* parse_gcode_line(const char* line, gcode_motion_block* destination){
+float feed = 0.0f;
+unsigned int words = 0U;
+unsigned int groups = 0U;
+    gcode_motion_block block = {0};
+    block.modal = parser_state;
 
-    memcpy(next_position, check_position, sizeof(next_position));
-    while (*line != '\0') {
+       while (*line != '\0') {
         char letter = *line++;
         const char* number_start = line;
         float value;
@@ -408,6 +525,7 @@ static const char* check_gcode_line(const char* line)
             return GRBL_ERROR_EXPECTED_LETTER;
         if (!read_gcode_number(&line, &value))
             return GRBL_ERROR_BAD_NUMBER;
+
         if (letter == 'G') {
             const char* decimal = number_start;
             while (decimal < line && *decimal != '.')
@@ -420,13 +538,13 @@ static const char* check_gcode_line(const char* line)
             }
             if (value == 0.0f || value == 1.0f) {
                 mask = GCODE_GROUP_MOTION;
-                next.motion = value == 0.0f ? 0U : 10U;
+                block.modal.motion = value == 0.0f ? 0U : 10U;
             } else if (value == 20.0f || value == 21.0f) {
                 mask = GCODE_GROUP_UNITS;
-                next.units = value == 20.0f ? 20U : 21U;
+                block.modal.units = value == 20.0f ? 20U : 21U;
             } else if (value == 90.0f || value == 91.0f) {
                 mask = GCODE_GROUP_DISTANCE;
-                next.distance = value == 90.0f ? 90U : 91U;
+                block.modal.distance = value == 90.0f ? 90U : 91U;
             } else {
                 return GRBL_ERROR_UNSUPPORTED;
             }
@@ -454,43 +572,90 @@ static const char* check_gcode_line(const char* line)
                 return GRBL_ERROR_NEGATIVE;
             feed = value;
         } else {
-            axis_values[axis] = value;
+            block.axis_values[axis] = value;
         }
     }
 
-    if (bit_istrue(words, GCODE_WORD_FEED)) {
-        next.feed_rate = next.units == 20U ? feed * MM_PER_INCH : feed;
-        if (!isfinite(next.feed_rate))
-            return GRBL_ERROR_BAD_NUMBER;
-    }
-    if (next.motion == 10U && next.feed_rate <= 0.0f &&
-        (bit_istrue(groups, GCODE_GROUP_MOTION) ||
-         bit_istrue(words, GCODE_AXIS_WORDS)))
-        return GRBL_ERROR_NO_FEED;
+      block.axis_words = (uint8_t)(words & GCODE_AXIS_WORDS);
+      
+      if (bit_istrue(words, GCODE_WORD_FEED)) {
+          block.modal.feed_rate = block.modal.units == 20U ? feed * MM_PER_INCH : feed;
+          if (!isfinite(block.modal.feed_rate))
+          return GRBL_ERROR_BAD_NUMBER;
+        }
+        if (block.modal.motion == 10U && block.modal.feed_rate <= 0.0f &&
+            (bit_istrue(groups, GCODE_GROUP_MOTION) ||
+            bit_istrue(words, GCODE_AXIS_WORDS)))
+            return GRBL_ERROR_NO_FEED;
+            
+    *destination = block;
+     return NULL;
+}
+
+/**
+ * @brief Check the validity of a G-code line.
+ * @param line Pointer to the G-code line string.
+ * @return NULL if the line is valid, otherwise an error string.
+ */
+static const char* calculate_motion_target(
+    const gcode_motion_block* block,
+    const float start_position[AXIS_COUNT],
+    float target_position[AXIS_COUNT])
+{
+    float offset[AXIS_COUNT];
+    const CNC_Settings* settings = SETTINGS_GetCurrent();
+
+    memcpy(target_position, start_position, sizeof(float) * AXIS_COUNT);
+
     if (!get_work_offset(offset))
         return GRBL_MSG_PARSER_ERROR;
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
-        if (bit_isfalse(words, bit(axis)))
+        if (bit_isfalse(block->axis_words, bit(axis)))
             continue;
-        float value = axis_values[axis];
-        if (next.units == 20U && !(axis == AXIS_A && A_AXIS_ROTARY))
+
+        float value = block->axis_values[axis];
+        if (block->modal.units == 20U && !(axis == AXIS_A && A_AXIS_ROTARY))
             value *= MM_PER_INCH;
-        next_position[axis] = next.distance == 90U ?
-            value + offset[axis] : check_position[axis] + value;
-        double steps = (double)next_position[axis] * settings->steps_per_mm[axis];
-        if (!isfinite(next_position[axis]) ||
+
+        target_position[axis] = block->modal.distance == 90U ?
+            value + offset[axis] : start_position[axis] + value;
+
+        double steps = (double)target_position[axis] * settings->steps_per_mm[axis];
+        if (!isfinite(target_position[axis]) ||
             !isfinite(settings->steps_per_mm[axis]) ||
             settings->steps_per_mm[axis] <= 0.0f ||
             !isfinite(steps) || steps < INT32_MIN || steps > INT32_MAX)
             return GRBL_ERROR_BAD_NUMBER;
     }
 
-    parser_state = next;
+    return NULL;
+}
+
+static const char* check_gcode_line(const char* line)
+{
+    gcode_motion_block block;
+    float next_position[AXIS_COUNT];
+
+    const char* error = parse_gcode_line(line, &block);
+    if (error != NULL)
+        return error;
+
+    error = calculate_motion_target(&block, check_position, next_position);
+    if (error != NULL)
+        return error;
+
+    parser_state = block.modal;
     memcpy(check_position, next_position, sizeof(check_position));
+
     return GRBL_OK;
 }
 
+/**
+ * @brief Process a single G-code line.
+ * @param command Pointer to the G-code command structure.
+ * @return NULL if the line is processed successfully, otherwise an error string.
+ */
 static const char* process_line(const gcode_command* command)
 {
     char normalized[GCODE_LINE_SIZE];
@@ -510,6 +675,9 @@ static const char* process_line(const gcode_command* command)
     return GRBL_ERROR_UNSUPPORTED;
 }
 
+/**
+ * @brief Service UART receive errors.
+ */
 static void service_rx_error(void)
 {
     (void)UART4_RX_ErrorsGetAndClear();
@@ -520,8 +688,15 @@ static void service_rx_error(void)
     pending_response = NULL;
     pending_settings = false;
     discard_received();
+    bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
+    bit_false(motion_block_flags, GCODE_MOTION_PENDING);
 }
 
+
+/**
+ * @brief Service realtime events from the UART.
+ * @return true if a reset was requested, false otherwise.
+ */
 static bool service_realtime_events(void)
 {
     bit_true(cnc_runtime.execute, UART4_TakeRealtime());
@@ -535,6 +710,10 @@ static bool service_realtime_events(void)
     return false;
 }
 
+/**
+ * @brief Service pending output to the UART.
+ * @return true if there is no more pending output, false otherwise.
+ */
 static bool service_pending_output(void)
 {
     if (pending_response != NULL) {
@@ -561,6 +740,9 @@ static bool service_pending_output(void)
     return true;
 }
 
+/**
+ * @brief Receive a single byte from the UART and process it as part of a G-code line.
+ */
 static void receive_line_byte(void)
 {
     if (gc.count == GCODE_QUEUE_SIZE)
@@ -601,19 +783,65 @@ static void receive_line_byte(void)
     command->line[command->length++] = (char)byte;
 }
 
-static void process_queued_command(void)
+/**
+ * @brief Release the currently queued G-code command without processing it.
+ */
+static void release_queued_command(void)
 {
-    if (gc.count == 0U)
-        return;
-
     gcode_command* command = &gc.commands[gc.head];
-    pending_response = process_line(command);
+
     command->length = 0;
     command->flags = 0;
     gc.head = (gc.head + 1U) % GCODE_QUEUE_SIZE;
     gc.count--;
 }
 
+/**
+ * @brief Process the next queued G-code command.
+ */
+static void process_queued_command(void)
+{
+    // Check if there is a pending motion block that needs to be accepted before processing new commands.
+    if (gc.count == 0U)
+        return;
+
+    // If there is a pending motion block, we cannot process new commands until it is accepted.
+    if (bit_istrue(motion_block_flags, GCODE_MOTION_PENDING)) {
+
+        // Wait for the motion block to be accepted before continuing.
+        if (bit_isfalse(motion_block_flags, GCODE_MOTION_ACCEPTED))
+            return;
+
+        parser_state = pending_motion_block.modal;
+        pending_response = GRBL_OK;
+        release_queued_command();
+
+        // Clear the pending motion block after it has been accepted.
+        bit_false(motion_block_flags, GCODE_MOTION_PENDING);
+        bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
+
+        return;
+    }
+    
+    // Process the next queued command if there is no pending motion block.
+    gcode_command* command = &gc.commands[gc.head];
+    const char* response = process_line(command);
+
+    // don't send OK response if there is a pending motion block.
+    if (bit_istrue(motion_block_flags, GCODE_MOTION_PENDING))
+        return;
+    
+    // Send the response OK/error and release the command if there is no pending motion block.
+    pending_response = response;
+    release_queued_command();
+}
+
+
+/**
+ * @brief Main G-code task handler.
+ * This function should be called periodically to handle UART communication,
+ * process queued G-code commands, and manage realtime events.
+ */
 void GCODE_Tasks(void)
 {
     UART_Tasks();

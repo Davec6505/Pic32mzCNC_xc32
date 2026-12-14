@@ -23,9 +23,27 @@ typedef struct {
     size_t count;
 } gcode_command_fifo;
 
+typedef struct {
+    float axis_values[AXIS_COUNT];  // Values as programmed
+    uint8_t axis_words;             // Which axes appeared
+    GCODE_ParserState modal;        // Proposed modes and feed rate
+} gcode_motion_block;
+
+
 /* UART4 must be initialized before GCODE_Initialize(). */
 void GCODE_Initialize(void);
 void GCODE_Tasks(void);
 bool GCODE_HasAlarm(void);
+
+/**
+ * @brief Retrieve the current motion block holding the latest moves.
+ * @param block Pointer to the motion block structure to be filled.
+ * @return 0 if successful, -1 if the motion block is not valid.
+ */
+int16_t GCODE_CurrentMotionBlock(gcode_motion_block* block);
+/**
+ * @brief Mark the current motion block as accepted. This sets the accepted motion flag.
+ */
+bool GCODE_MotionBlockAccepted(void);
 
 #endif
