@@ -57,4 +57,6 @@ bool GCODE_SynchronizePlanner(void);
  */
 bool GCODE_GetMachinePosition(float position[AXIS_COUNT]);
 
+const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT]);
+
 #endif

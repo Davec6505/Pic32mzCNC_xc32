@@ -5,6 +5,38 @@
 #include <stdint.h>
 #include <math.h>
 
+
+static float captured_start[AXIS_COUNT];
+static bool target_should_succeed;
+static unsigned int settings_get_calls;
+
+
+
+const char* GCODE_CalculateMotionTarget( const gcode_motion_block* block, const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
+{
+    (void)block;
+    memcpy(captured_start, start_position, sizeof(captured_start));
+    
+    if (!target_should_succeed)
+        return GRBL_ERROR_UNSUPPORTED;
+
+    memcpy(target_position, start_position, sizeof(captured_start));
+    target_position[AXIS_X] += 10.0f;
+    return NULL;
+
+}
+
+CNC_Settings* SETTINGS_GetCurrent(void)
+{
+    settings_get_calls++;
+    static CNC_Settings settings = {
+        .steps_per_mm = {80.0f, 80.0f, 3200.0f, 80.0f},
+        .max_rate = {5000.0f, 5000.0f, 300.0f, 5000.0f},
+        .acceleration = {5000.0f, 5000.0f, 200.0f, 500.0f}
+    };
+    return &settings;
+}
+
 int main(void)
 {
     assert(planner_dds_at_step(10U, 100U, 0U, 20U) == 10U);
@@ -38,6 +70,24 @@ int main(void)
     motion_plan_segment_t plan = {0};
 
     assert(planner_buffer_init(position));
+    gcode_motion_block block = {0};
+    motion_plan_segment_t result = {0};
+    result.cruise.total_steps = 123U;
+
+    assert(!planner_create_plan(&block, &result));
+    assert(result.cruise.total_steps == 123U);
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++)
+        assert(captured_start[axis] == position[axis]);
+
+    assert(settings_get_calls == 0U);
+
+    target_should_succeed = true;
+    assert(!planner_create_plan(&block, &result));
+    assert(result.cruise.total_steps == 123U);
+    assert(settings_get_calls == 1U);
+    target_should_succeed = false;
+
     assert(planner_buffer_enqueue(&plan));
 
     assert(!planner_buffer_init(NULL));
@@ -63,6 +113,37 @@ int main(void)
     assert(geometry.axis_steps[AXIS_Z] == 0);
     assert(geometry.axis_steps[AXIS_A] == 160);
     assert(geometry.total_steps == 800U);
+
+    double max_step_rate;
+    double max_step_acceleration;
+
+    assert(planner_calculate_axis_limits(&geometry, SETTINGS_GetCurrent(),
+                                         &max_step_rate, &max_step_acceleration));
+    assert(fabs(max_step_rate - (20000.0 / 3.0)) < 0.0001);
+    assert(fabs(max_step_acceleration - 200000.0) < 0.0001);
+
+    CNC_Settings invalid_settings = *SETTINGS_GetCurrent();
+    invalid_settings.acceleration[AXIS_A] = 0.0f;
+    max_step_rate = 123.0;
+    max_step_acceleration = 456.0;
+
+    assert(!planner_calculate_axis_limits(&geometry, &invalid_settings,
+                                          &max_step_rate, &max_step_acceleration));
+    assert(max_step_rate == 123.0);
+    assert(max_step_acceleration == 456.0);
+
+    motion_plan_t no_steps = {0};
+
+    assert(!planner_calculate_axis_limits(&no_steps, SETTINGS_GetCurrent(),
+                                          &max_step_rate, &max_step_acceleration));
+    assert(max_step_rate == 123.0);
+    assert(max_step_acceleration == 456.0);
+
+    double feed_step_rate = 0.0;
+
+    assert(planner_calculate_feed_step_rate(600.0f, 10.0, 800U,
+                                            &feed_step_rate));
+    assert(fabs(feed_step_rate - 800.0) < 0.0001);
 
     start[AXIS_X] = 0.49f;
     target[AXIS_X] = 0.51f;

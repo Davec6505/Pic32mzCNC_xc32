@@ -165,14 +165,14 @@ bool GCODE_GetMachinePosition(float position[AXIS_COUNT])
  * @param offset Array to store the work offset.
  * @return true if the offset was successfully retrieved, false otherwise.
  */
-static bool get_work_offset(float offset[AXIS_COUNT])
+static bool get_work_offset(uint8_t wcs_number,float offset[AXIS_COUNT])
 {
     // work coordinate system offset (G54-G59)
     float wcs[AXIS_COUNT];
     // g92 offset (G92 work offset)
     float g92[AXIS_COUNT];
 
-    if (!SETTINGS_GetWorkCoordinateSystem(parser_state.wcs,
+    if (!SETTINGS_GetWorkCoordinateSystem(wcs_number,
             &wcs[0], &wcs[1], &wcs[2], &wcs[3]))
         return false;
 
@@ -222,7 +222,7 @@ static const char* format_status_report(void)
     int precision = settings->report_inches ? 4 : 3;
     int length;
 
-    if (!GCODE_GetMachinePosition(position) || !get_work_offset(offset))
+    if (!GCODE_GetMachinePosition(position) || !get_work_offset(parser_state.wcs, offset))
         return GRBL_MSG_STATUS_ERROR;
 
     convert_report_units(position, offset);
@@ -441,8 +441,7 @@ static const char* process_system_command(const char* command)
  * @param normalized Buffer to store the normalized line.
  * @return true if the line was successfully normalized, false otherwise.
  */
-static bool normalize_line(const gcode_command* command,
-                           char normalized[GCODE_LINE_SIZE])
+static bool normalize_line(const gcode_command* command,char normalized[GCODE_LINE_SIZE])
 {
     size_t written = 0;
     bool comment = false;
@@ -616,17 +615,14 @@ unsigned int groups = 0U;
  * @param line Pointer to the G-code line string.
  * @return NULL if the line is valid, otherwise an error string.
  */
-static const char* calculate_motion_target(
-    const gcode_motion_block* block,
-    const float start_position[AXIS_COUNT],
-    float target_position[AXIS_COUNT])
+const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
 {
     float offset[AXIS_COUNT];
     const CNC_Settings* settings = SETTINGS_GetCurrent();
 
     memcpy(target_position, start_position, sizeof(float) * AXIS_COUNT);
 
-    if (!get_work_offset(offset))
+    if (!get_work_offset(block->modal.wcs, offset))
         return GRBL_MSG_PARSER_ERROR;
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
@@ -660,7 +656,7 @@ static const char* check_gcode_line(const char* line)
     if (error != NULL)
         return error;
 
-    error = calculate_motion_target(&block, check_position, next_position);
+    error = GCODE_CalculateMotionTarget(&block, check_position, next_position);
     if (error != NULL)
         return error;
 
@@ -724,7 +720,7 @@ static bool service_realtime_events(void)
 
         if (!GCODE_SynchronizePlanner())
             cnc_runtime.state = STATE_ALARM;
-            
+
         return true;
     }
     /* Motion control is not implemented yet; preserve the existing no-op. */

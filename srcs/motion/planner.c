@@ -76,10 +76,43 @@ uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
  * @return true if the plan was successfully created, false otherwise.
  */
 bool planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan){
-    // Implementation of motion plan creation goes here.
-    // This is a placeholder and should be replaced with actual planning logic.
-    (void)block;
-    (void)plan;
+    if (block == NULL || plan == NULL)
+        return false;
+
+    float target_position[AXIS_COUNT];
+
+    if (GCODE_CalculateMotionTarget(
+            block, planner_buffer.planned_position, target_position) != NULL)
+        return false;
+
+    const CNC_Settings* settings = SETTINGS_GetCurrent();
+    motion_plan_segment_t candidate = {0};
+
+    if (!planner_calculate_geometry(
+            planner_buffer.planned_position,
+            target_position,
+            settings->steps_per_mm,
+            &candidate.cruise))
+        return false;
+
+    double path_length = 0.0;
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
+        double delta = (double)target_position[axis] -
+                       (double)planner_buffer.planned_position[axis];
+        path_length = hypot(path_length, delta);
+    }
+
+    if (!isfinite(path_length))
+        return false;
+
+    double max_step_rate;
+    double max_step_acceleration;
+
+    if (!planner_calculate_axis_limits(&candidate.cruise, settings,
+                                       &max_step_rate, &max_step_acceleration))
+        return false;
+
     return false;
 }
 
@@ -135,6 +168,75 @@ bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const flo
 
     memcpy(geometry->axis_steps, axis_steps, sizeof(axis_steps));
     geometry->total_steps = total_steps;
+    return true;
+}
+
+bool planner_calculate_axis_limits(const motion_plan_t* geometry,
+                                   const CNC_Settings* settings,
+                                   double* max_step_rate,
+                                   double* max_step_acceleration)
+{
+    if (geometry == NULL || settings == NULL ||
+        max_step_rate == NULL || max_step_acceleration == NULL ||
+        geometry->total_steps == 0U)
+        return false;
+
+    double rate_limit = INFINITY;
+    double acceleration_limit = INFINITY;
+    double largest_axis_steps = 0.0;
+    double master_steps = (double)geometry->total_steps;
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
+        double axis_steps = fabs((double)geometry->axis_steps[axis]);
+
+        if (axis_steps == 0.0)
+            continue;
+
+        if (axis_steps > largest_axis_steps)
+            largest_axis_steps = axis_steps;
+
+        double steps_per_mm = settings->steps_per_mm[axis];
+        double max_rate = settings->max_rate[axis];
+        double acceleration = settings->acceleration[axis];
+
+        if (!isfinite(steps_per_mm) || steps_per_mm <= 0.0 ||
+            !isfinite(max_rate) || max_rate <= 0.0 ||
+            !isfinite(acceleration) || acceleration <= 0.0)
+            return false;
+
+        double ratio = master_steps / axis_steps;
+        double axis_rate_limit = max_rate * steps_per_mm / 60.0 * ratio;
+        double axis_acceleration_limit = acceleration * steps_per_mm * ratio;
+
+        if (axis_rate_limit < rate_limit)
+            rate_limit = axis_rate_limit;
+        if (axis_acceleration_limit < acceleration_limit)
+            acceleration_limit = axis_acceleration_limit;
+    }
+
+    if (largest_axis_steps != master_steps)
+        return false;
+
+    *max_step_rate = rate_limit;
+    *max_step_acceleration = acceleration_limit;
+    return true;
+}
+
+
+bool planner_calculate_feed_step_rate(float feed_rate, double path_length,
+                                      uint32_t total_steps, double* step_rate)
+{
+    if (step_rate == NULL || !isfinite(feed_rate) || feed_rate <= 0.0f ||
+        !isfinite(path_length) || path_length <= 0.0 || total_steps == 0U)
+        return false;
+
+    double calculated = ((double)feed_rate / 60.0) *
+                        (double)total_steps / path_length;
+
+    if (!isfinite(calculated) || calculated <= 0.0)
+        return false;
+
+    *step_rate = calculated;
     return true;
 }
 

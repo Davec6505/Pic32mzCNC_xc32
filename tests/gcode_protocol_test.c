@@ -523,6 +523,25 @@ int main(void)
 
     snprintf(expected, sizeof(expected), "%s%s", banner, banner);
     assert(strcmp(output, expected) == 0);
+
+
+    start();
+
+    gcode_motion_block block = {0};
+    float start_position[AXIS_COUNT] = {10.0f, 20.0f, 30.0f, 40.0f};
+    float target_position[AXIS_COUNT];
+
+    assert(SETTINGS_SetWorkCoordinateSystem(1, 100.0f, 0.0f, 0.0f, 0.0f));
+
+    block.modal.wcs = 1;       // G55
+    block.modal.units = 21;    // Millimeters
+    block.modal.distance = 90; // Absolute
+    bit_true(block.axis_words, bit(AXIS_X));
+    block.axis_values[AXIS_X] = 2.0f;
+
+    assert(GCODE_CalculateMotionTarget(&block, start_position, target_position) == NULL);
+    assert(target_position[AXIS_X] == 102.0f);
+    assert(target_position[AXIS_Y] == 20.0f);
     puts("G-code protocol tests passed");
     return 0;
 }
