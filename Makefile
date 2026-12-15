@@ -100,6 +100,7 @@ help:
 	@echo "  make clean       - Remove build artifacts (objs/, bins/)"
 	@echo "  make debug       - Show debug information"
 	@echo "  make platform    - Show platform and toolchain info"
+	@echo "  make test        - Build and run the host tests"
 	@echo "  make help        - Show this help message"
 	@echo ""
 	@echo "Optimization levels:"
@@ -127,9 +128,6 @@ help:
 	@echo "=========================================="
 
 test:
-	@which sh
-	@echo /usr/bin/find
-	@/usr/bin/find --version
-	@ls -l /usr/bin/find
+	$(MAKE) -C tests test
 
 .PHONY: build all rebuild build_dir clean debug platform help test

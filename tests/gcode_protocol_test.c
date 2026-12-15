@@ -19,6 +19,9 @@ static const char alarm_status[] =
     "<Alarm|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n";
 CNC_RuntimeState cnc_runtime;
 static uint8_t planner_used;
+static float planner_initial_position[AXIS_COUNT];
+static bool planner_init_result = true;
+static unsigned int planner_init_calls;
 static uint8_t input[4096];
 static size_t input_head, input_tail;
 static char output[16384];
@@ -30,6 +33,16 @@ static bool error_during_read;
 int UART4_ReadAvailable(void) { return (int)(input_head - input_tail); }
 uint16_t UART4_ReadFree(void) { return 1023U; }
 uint8_t planner_buffer_count(void) { return planner_used; }
+
+bool planner_buffer_init(const float position[AXIS_COUNT])
+{
+    if (position == NULL)
+        return false;
+    memcpy(planner_initial_position, position, sizeof(planner_initial_position));
+    planner_init_calls++;
+    return planner_init_result;
+}
+
 int16_t UART4_ReadByte(void)
 {
     if (input_head == input_tail) return -1;
@@ -103,6 +116,43 @@ static void start(void)
 int main(void)
 {
     start();
+    
+    cnc_runtime.position_steps[AXIS_X] = 800;
+    cnc_runtime.position_steps[AXIS_Y] = -400;
+    cnc_runtime.position_steps[AXIS_Z] = 6400;
+    cnc_runtime.position_steps[AXIS_A] = 240;
+    
+    float position[AXIS_COUNT];
+    assert(GCODE_GetMachinePosition(position));
+    assert(position[AXIS_X] == 10.0f);
+    assert(position[AXIS_Y] == -5.0f);
+    assert(position[AXIS_Z] == 2.0f);
+    assert(position[AXIS_A] == 3.0f);
+    assert(!GCODE_GetMachinePosition(NULL));
+
+        planner_init_calls = 0U;
+    planner_init_result = true;
+
+    assert(GCODE_SynchronizePlanner());
+    assert(planner_init_calls == 1U);
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++)
+        assert(planner_initial_position[axis] == position[axis]);
+
+    planner_init_result = false;
+    assert(!GCODE_SynchronizePlanner());
+    assert(planner_init_calls == 2U);
+    planner_init_result = true;
+
+    SETTINGS_GetCurrent()->steps_per_mm[AXIS_X] = 0.0f;
+    assert(!GCODE_GetMachinePosition(position));
+    
+    assert(!GCODE_SynchronizePlanner());
+    assert(planner_init_calls == 2U);
+    
+    start();
+
+
     feed("$i\r\n (note)\nG0X1\n$\n");
     run(300);
     char expected[512];
@@ -447,6 +497,30 @@ int main(void)
     run(10);
     allowance = sizeof(output) - 1U;
     run(100);
+    snprintf(expected, sizeof(expected), "%s%s", banner, banner);
+    assert(strcmp(output, expected) == 0);
+
+
+    planner_init_result = true;
+    start();
+
+    cnc_runtime.position_steps[AXIS_X] = 800;
+    planner_init_calls = 0U;
+    planner_init_result = false;
+
+    feed("\x18");
+    run(50);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(planner_init_calls == 1U);
+    assert(strcmp(output, banner) == 0);
+
+    planner_init_result = true;
+    feed("\x18");
+    run(50);
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(planner_init_calls == 2U);
+    assert(planner_initial_position[AXIS_X] == 10.0f);
+
     snprintf(expected, sizeof(expected), "%s%s", banner, banner);
     assert(strcmp(output, expected) == 0);
     puts("G-code protocol tests passed");

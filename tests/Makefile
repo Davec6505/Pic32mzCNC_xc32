@@ -1,0 +1,34 @@
+SHELL := sh.exe
+HOST_CC := gcc
+HOST_FLAGS := -std=c99 -Wall -Wextra -Werror
+
+define run_test
+@if $(1) && MSYS_NO_PATHCONV=1 cmd.exe /c "$(2)"; then \
+	printf '\033[32mPASS: %s\033[0m\n' "$(3)"; \
+else \
+	printf '\033[31mFAIL: %s\033[0m\n' "$(3)" >&2; \
+	exit 1; \
+fi
+endef
+
+.PHONY: test planner protocol settings uart4_receive uart_utils utils
+
+test: planner protocol settings uart4_receive uart_utils utils
+
+planner:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" "planner_test.c" "..\srcs\motion\planner.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
+
+protocol:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" -o "..\datasheets\.copilot\protocol_host_test.exe",..\datasheets\.copilot\protocol_host_test.exe,protocol)
+
+settings:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "settings_test.c" "settings_nvm_mock.c" "..\srcs\motion\settings.c" -o "..\datasheets\.copilot\settings_host_test.exe",..\datasheets\.copilot\settings_host_test.exe,settings)
+
+uart4_receive:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\peripheral" -I"..\incs" "uart4_receive_test.c" -o "..\datasheets\.copilot\uart4_receive_host_test.exe",..\datasheets\.copilot\uart4_receive_host_test.exe,uart4_receive)
+
+uart_utils:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\peripheral" -I"..\incs" "uart_utils_test.c" "..\srcs\peripheral\uart_utils.c" -o "..\datasheets\.copilot\uart_utils_host_test.exe",..\datasheets\.copilot\uart_utils_host_test.exe,uart_utils)
+
+utils:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\incs\gcode" "utils_test.c" "..\srcs\gcode\utils.c" -o "..\datasheets\.copilot\utils_host_test.exe",..\datasheets\.copilot\utils_host_test.exe,utils)

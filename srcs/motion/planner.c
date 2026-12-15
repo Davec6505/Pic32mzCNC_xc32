@@ -1,5 +1,7 @@
 #include "planner.h"
 
+#include <math.h>
+
 #define DDS_SMOOTHSTEP_LUT_SIZE 256U
 
 static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
@@ -26,8 +28,19 @@ static planner_buffer_t planner_buffer;
 /**
  * @brief Initialize the motion planner.
  */
-bool planner_buffer_init(void)
+
+bool planner_buffer_init(const float machine_position[AXIS_COUNT])
 {
+    if(machine_position == NULL)
+        return false; 
+    
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++){
+        if(!isfinite(machine_position[axis]))
+          return false;
+    }
+
+    memcpy(planner_buffer.planned_position, machine_position, sizeof(planner_buffer.planned_position));
+
     planner_buffer.read_index = 0U;
     planner_buffer.write_index = 0U;
 
@@ -67,6 +80,56 @@ bool planner_create_plan( motion_plan_segment_t *plan){
     // This is a placeholder and should be replaced with actual planning logic.
     (void)plan;
     return false;
+}
+
+bool planner_calculate_geometry(
+    const float start_position[AXIS_COUNT],
+    const float target_position[AXIS_COUNT],
+    const float steps_per_unit[AXIS_COUNT],
+    motion_plan_t* geometry)
+{
+    if (start_position == NULL || target_position == NULL ||
+        steps_per_unit == NULL || geometry == NULL)
+        return false;
+
+    int32_t axis_steps[AXIS_COUNT];
+    uint32_t total_steps = 0U;
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
+
+        if (!isfinite(start_position[axis]) ||
+            !isfinite(target_position[axis]) ||
+            !isfinite(steps_per_unit[axis]) ||
+            steps_per_unit[axis] <= 0.0f)
+            return false;
+
+        double start_steps = round((double)start_position[axis] * steps_per_unit[axis]);
+        double target_steps = round((double)target_position[axis] * steps_per_unit[axis]);
+
+        if (!isfinite(start_steps) || !isfinite(target_steps) ||
+            start_steps < INT32_MIN || start_steps > INT32_MAX ||
+            target_steps < INT32_MIN || target_steps > INT32_MAX)
+            return false;
+
+        int64_t difference = (int64_t)target_steps - (int64_t)start_steps;
+
+        if (difference < INT32_MIN || difference > INT32_MAX)
+            return false;
+
+        axis_steps[axis] = (int32_t)difference;
+
+        uint32_t step_count = difference < 0 ?
+            (uint32_t)(-difference) : (uint32_t)difference;
+
+        if (step_count > total_steps)
+            total_steps = step_count;
+
+    }
+
+
+    memcpy(geometry->axis_steps, axis_steps, sizeof(axis_steps));
+    geometry->total_steps = total_steps;
+    return true;
 }
 
 /**

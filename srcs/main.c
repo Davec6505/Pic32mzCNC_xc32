@@ -61,6 +61,8 @@ int main(void) {
    CORETIMER_DelayMs(1000); // Additional delay to stabilize the core timer before measuring ticks
 
     GCODE_Initialize();
+    if (!GCODE_SynchronizePlanner())
+        cnc_runtime.state = STATE_ALARM;
 
     while (1) {
 

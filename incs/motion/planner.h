@@ -12,6 +12,8 @@
 
 #define PLANNER_BUFFER_SIZE 64U
 
+
+
 typedef struct {
     uint32_t start_step_rate_dds;
     uint32_t end_step_rate_dds;
@@ -44,19 +46,23 @@ typedef struct {
 
 typedef struct {
     motion_plan_segment_t blocks[PLANNER_BUFFER_SIZE];
-
+    float planned_position[AXIS_COUNT];
     volatile uint32_t read_index;
     volatile uint32_t write_index;
 } planner_buffer_t;
 
 
 
-bool planner_buffer_init(void);
+bool planner_buffer_init(const float machine_position[AXIS_COUNT]);
 
 uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
                              uint32_t completed_steps, uint32_t ramp_steps);
 bool planner_create_plan(motion_plan_segment_t *plan);
-
+bool planner_calculate_geometry(
+    const float start_position[AXIS_COUNT],
+    const float target_position[AXIS_COUNT],
+    const float steps_per_unit[AXIS_COUNT],
+    motion_plan_t* geometry);
 
 bool planner_buffer_enqueue(const motion_plan_segment_t *plan);
 bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan);

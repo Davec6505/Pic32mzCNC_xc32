@@ -45,5 +45,16 @@ int16_t GCODE_CurrentMotionBlock(gcode_motion_block* block);
  * @brief Mark the current motion block as accepted. This sets the accepted motion flag.
  */
 bool GCODE_MotionBlockAccepted(void);
+/**
+ * @brief Restore the planner to the current machine position.
+ * @return true if the planner was successfully synchronized, false otherwise.
+ */
+bool GCODE_SynchronizePlanner(void);
+/**
+ * @brief Retrieve the current work offset in user units.
+ * @param offset Array to store the work offset.
+ * @return true if the offset was successfully retrieved, false otherwise.
+ */
+bool GCODE_GetMachinePosition(float position[AXIS_COUNT]);
 
 #endif

@@ -141,8 +141,11 @@ static const char* format_gcode_parser_state(void)
  * @param position Array to store the machine position.
  * @return true if the position was successfully retrieved, false otherwise.
  */
-static bool get_machine_position(float position[AXIS_COUNT])
+bool GCODE_GetMachinePosition(float position[AXIS_COUNT])
 {
+    if(position == NULL)
+        return false;
+
     const CNC_Settings* settings = SETTINGS_GetCurrent();
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
@@ -164,7 +167,9 @@ static bool get_machine_position(float position[AXIS_COUNT])
  */
 static bool get_work_offset(float offset[AXIS_COUNT])
 {
+    // work coordinate system offset (G54-G59)
     float wcs[AXIS_COUNT];
+    // g92 offset (G92 work offset)
     float g92[AXIS_COUNT];
 
     if (!SETTINGS_GetWorkCoordinateSystem(parser_state.wcs,
@@ -217,7 +222,7 @@ static const char* format_status_report(void)
     int precision = settings->report_inches ? 4 : 3;
     int length;
 
-    if (!get_machine_position(position) || !get_work_offset(offset))
+    if (!GCODE_GetMachinePosition(position) || !get_work_offset(offset))
         return GRBL_MSG_STATUS_ERROR;
 
     convert_report_units(position, offset);
@@ -253,6 +258,20 @@ static const char* format_status_report(void)
         return GRBL_MSG_STATUS_ERROR;
 
     return status_response;
+}
+
+/**
+ * @brief Synchronize the planner with the current machine position.
+ * @return true if the planner was successfully synchronized, false otherwise.
+ */
+bool GCODE_SynchronizePlanner(void)
+{
+    float machine_position[AXIS_COUNT];
+
+    if (!GCODE_GetMachinePosition(machine_position))
+        return false;
+
+    return planner_buffer_init(machine_position);
 }
 
 /**
@@ -395,7 +414,7 @@ static const char* process_system_command(const char* command)
         if (cnc_runtime.state != STATE_IDLE)
             return GRBL_ERROR_IDLE;
 
-        if (!get_machine_position(check_position))
+        if (!GCODE_GetMachinePosition(check_position))
             return GRBL_MSG_PARSER_ERROR;
         cnc_runtime.state = STATE_CHECK_MODE;
         return GRBL_MSG_CHECK_ENABLED;
@@ -702,6 +721,10 @@ static bool service_realtime_events(void)
     bit_true(cnc_runtime.execute, UART4_TakeRealtime());
     if (bit_istrue(cnc_runtime.execute, EXEC_RESET)) {
         reset_protocol(true);
+
+        if (!GCODE_SynchronizePlanner())
+            cnc_runtime.state = STATE_ALARM;
+            
         return true;
     }
     /* Motion control is not implemented yet; preserve the existing no-op. */

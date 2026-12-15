@@ -56,6 +56,12 @@ latches an alarm on a receive error, discards buffered input and requires Ctrl-X
 to reset. LED1 indicates the alarm. `UART4_Write()` and `printf()` can still block
 if the TX ring fills.
 
+On Windows, with GCC, GNU Make, and an MSYS `sh.exe` on PATH, run `make test`
+from the project root (or `mingw32-make test`) to build and run all six host
+tests. Tests are separate from the firmware build, and executables are written
+under `datasheets\.copilot`. Each test prints a green PASS or red FAIL in an
+ANSI-color-capable terminal.
+
 For host-side receive tests, with GCC installed, run:
 
 ```
@@ -72,7 +78,7 @@ helper takes a caller-owned state and counter samples; it is not connected to
 homing. Run their host tests with:
 
 ```
-gcc -std=c99 -Wall -Wextra -Werror -Iincs tests\utils_test.c srcs\utils.c -o datasheets\.copilot\utils_test.exe
+gcc -std=c99 -Wall -Wextra -Werror -Iincs\gcode tests\utils_test.c srcs\gcode\utils.c -o datasheets\.copilot\utils_test.exe
 .\datasheets\.copilot\utils_test.exe
 ```
 

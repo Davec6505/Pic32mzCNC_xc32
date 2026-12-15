@@ -588,9 +588,11 @@ CNC_Settings* SETTINGS_GetCurrent(void)
 
 /* Get work coordinate system offset (G54=0, G55=1, ..., G59=5) */
 bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z, float* a) {
-    if (wcs_number > WCS_COUNT - 1 || !x || !y || !z || !a) return false;  // G54-G59 only
+    // Validate input parameters
+    if (wcs_number > WCS_COUNT - 1 || !x || !y || !z || !a)
+         return false;  // G54-G59 only
     
-    // Array-based access - cleaner and scalable
+    // Array-based access - dereference the correct WCS pointer in thearrays based on the WCS number
     const float (*wcs)[AXIS_COUNT] = NULL;
     switch (wcs_number) {
         case 0: wcs = &current_settings.wcs[0]; break;  // G54
