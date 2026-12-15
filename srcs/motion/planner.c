@@ -75,18 +75,24 @@ uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
  * @param plan Pointer to the motion plan segment to be filled.
  * @return true if the plan was successfully created, false otherwise.
  */
-bool planner_create_plan( motion_plan_segment_t *plan){
+bool planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan){
     // Implementation of motion plan creation goes here.
     // This is a placeholder and should be replaced with actual planning logic.
+    (void)block;
     (void)plan;
     return false;
 }
 
-bool planner_calculate_geometry(
-    const float start_position[AXIS_COUNT],
-    const float target_position[AXIS_COUNT],
-    const float steps_per_unit[AXIS_COUNT],
-    motion_plan_t* geometry)
+
+/**
+ * @brief Calculate the motion geometry for a given move.
+ * @param start_position Starting position of the move.
+ * @param target_position Target position of the move.
+ * @param steps_per_unit Steps per unit for each axis.
+ * @param geometry Pointer to the motion plan geometry to be filled.
+ * @return true if the geometry was successfully calculated, false otherwise.
+ */
+bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const float target_position[AXIS_COUNT],const float steps_per_unit[AXIS_COUNT], motion_plan_t* geometry)
 {
     if (start_position == NULL || target_position == NULL ||
         steps_per_unit == NULL || geometry == NULL)
