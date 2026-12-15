@@ -16,15 +16,15 @@ void TMR1_Initialize(void)
     SIDL = 0
     TWDIS = 0
     TGATE = 0
-    TCKPS = 2 = 1/64
+    TCKPS = 0 = 1/1
     TSYNC = 0
     TCS = 0
     */
-    T1CONSET =  _T1CON_TCKPS0_MASK; // 1/64 prescaler
+    T1CONCLR =  _T1CON_TCKPS0_MASK | _T1CON_TCKPS1_MASK ; // 1/1 prescaler
 
     /*Set period */
 
-    PR1 = 62;//TMR1_PR1;
+    PR1 = TMR1_PR1;
 
     /* Setup TMR1 priority 5 sub-priority 0 Interrupt */
     IPC1bits.T1IP = 5;  /* Set Timer1 interrupt priority 5 */
@@ -67,7 +67,7 @@ uint16_t TMR1_CounterGet(void)
 
 uint32_t TMR1_FrequencyGet(void)
 {
-    return (781250);
+    return PBCLK3_FREQ / T1_USE_PRE_SCALER_1;
 }
 
 void __attribute__((used)) TMR1_InterruptHandler (void)

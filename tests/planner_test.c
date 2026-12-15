@@ -4,12 +4,13 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <math.h>
+#include <tmr1.h>
 
 
 static float captured_start[AXIS_COUNT];
 static bool target_should_succeed;
 static unsigned int settings_get_calls;
-
+static float target_x_delta = 10.0f;
 
 
 const char* GCODE_CalculateMotionTarget( const gcode_motion_block* block, const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
@@ -21,7 +22,7 @@ const char* GCODE_CalculateMotionTarget( const gcode_motion_block* block, const 
         return GRBL_ERROR_UNSUPPORTED;
 
     memcpy(target_position, start_position, sizeof(captured_start));
-    target_position[AXIS_X] += 10.0f;
+    target_position[AXIS_X] += target_x_delta;
     return NULL;
 
 }
@@ -73,8 +74,9 @@ int main(void)
     gcode_motion_block block = {0};
     motion_plan_segment_t result = {0};
     result.cruise.total_steps = 123U;
+    block.modal.feed_rate = 600.0f;
 
-    assert(!planner_create_plan(&block, &result));
+    assert(!planner_create_plan(&block, &result, 100000.0));
     assert(result.cruise.total_steps == 123U);
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++)
@@ -82,10 +84,20 @@ int main(void)
 
     assert(settings_get_calls == 0U);
 
+
+
     target_should_succeed = true;
-    assert(!planner_create_plan(&block, &result));
+    assert(planner_create_plan(&block, &result,100000.0)==PLANNER_RESULT_ERROR);
     assert(result.cruise.total_steps == 123U);
     assert(settings_get_calls == 1U);
+    target_x_delta = 0.001f;
+    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_NO_MOTION);
+    assert(result.cruise.total_steps == 123U);
+    assert(planner_buffer_count() == 0U);
+
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
+    assert(fabsf(captured_start[AXIS_X] - 1.001f) < 0.00001f);
     target_should_succeed = false;
 
     assert(planner_buffer_enqueue(&plan));
@@ -134,6 +146,7 @@ int main(void)
 
     motion_plan_t no_steps = {0};
 
+
     assert(!planner_calculate_axis_limits(&no_steps, SETTINGS_GetCurrent(),
                                           &max_step_rate, &max_step_acceleration));
     assert(max_step_rate == 123.0);
@@ -141,8 +154,7 @@ int main(void)
 
     double feed_step_rate = 0.0;
 
-    assert(planner_calculate_feed_step_rate(600.0f, 10.0, 800U,
-                                            &feed_step_rate));
+    assert(planner_calculate_feed_step_rate(600.0f, 10.0, 800U, &feed_step_rate));
     assert(fabs(feed_step_rate - 800.0) < 0.0001);
 
     start[AXIS_X] = 0.49f;
@@ -172,6 +184,37 @@ int main(void)
     target[AXIS_X] = 0.0f;
 
     assert(!planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+
+    assert(!planner_calculate_feed_step_rate(0.0f, 10.0, 800U, &feed_step_rate));
+    assert(!planner_calculate_feed_step_rate(600.0f, 0.0, 800U,&feed_step_rate));
+    assert(!planner_calculate_feed_step_rate(600.0f, 10.0, 0U, &feed_step_rate));
+    assert(!planner_calculate_feed_step_rate(600.0f, 10.0, 800U,NULL));
+
+    assert(planner_limit_step_rate(800.0, 6666.6666667) == 800.0);
+    assert(fabs(planner_limit_step_rate(10000.0, 6666.6666667) - 6666.6666667) < 0.0001);
+    assert(planner_limit_step_rate(0.0, 100.0) == 0.0);
+    assert(planner_limit_step_rate(100.0, 0.0) == 0.0);
+    assert(planner_limit_step_rate(NAN, 100.0) == 0.0);
+    assert(planner_limit_step_rate(100.0, INFINITY) == 0.0);
+
+        uint32_t dds_increment = 0U;
+    double update_frequency = (double)PBCLK3_FREQ / T1_USE_PRE_SCALER_1 / (TMR1_PR1 + 1U);
+    
+    assert(planner_step_rate_to_dds(800.0, update_frequency, &dds_increment));
+    assert(dds_increment == 34359738U);
+
+    dds_increment = 123U;
+    assert(!planner_step_rate_to_dds(1.0, 17179869184.0, &dds_increment));
+    assert(dds_increment == 123U);
+
+    assert(planner_step_rate_to_dds(0.5, 4294967296.0, &dds_increment));
+    assert(dds_increment == 1U);
+    
+    dds_increment = 123U;
+    assert(!planner_step_rate_to_dds(update_frequency, update_frequency, &dds_increment));
+    assert(dds_increment == 123U);
+    
+    assert(!planner_step_rate_to_dds(800.0, update_frequency, NULL));
     
     puts("Planner ramp tests passed");
     return 0;

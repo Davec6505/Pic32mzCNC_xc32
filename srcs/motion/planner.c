@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#define DDS_PHASE_MODULUS 4294967296.0
+
 #define DDS_SMOOTHSTEP_LUT_SIZE 256U
 
 static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
@@ -75,25 +77,36 @@ uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
  * @param plan Pointer to the motion plan segment to be filled.
  * @return true if the plan was successfully created, false otherwise.
  */
-bool planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan){
-    if (block == NULL || plan == NULL)
-        return false;
+planner_result_t planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan, double update_frequency){
+    if (block == NULL || plan == NULL || !isfinite(update_frequency) || update_frequency <= 0.0)
+        return PLANNER_RESULT_ERROR;
 
     float target_position[AXIS_COUNT];
 
     if (GCODE_CalculateMotionTarget(
             block, planner_buffer.planned_position, target_position) != NULL)
-        return false;
+        return PLANNER_RESULT_ERROR;
 
     const CNC_Settings* settings = SETTINGS_GetCurrent();
     motion_plan_segment_t candidate = {0};
 
-    if (!planner_calculate_geometry(
-            planner_buffer.planned_position,
-            target_position,
-            settings->steps_per_mm,
-            &candidate.cruise))
-        return false;
+    if (!planner_calculate_geometry(planner_buffer.planned_position,target_position,settings->steps_per_mm,&candidate.cruise))
+        return PLANNER_RESULT_ERROR;
+
+    //G0 ||  G1
+    if (block->modal.motion != 0U && block->modal.motion != 10U)
+        return PLANNER_RESULT_ERROR;
+
+    //G1 with Feedrate
+    if (block->modal.motion == 10U &&
+        (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
+        return PLANNER_RESULT_ERROR;
+
+    if (candidate.cruise.total_steps == 0U) {
+        memcpy(planner_buffer.planned_position, target_position,
+               sizeof(planner_buffer.planned_position));
+        return PLANNER_RESULT_NO_MOTION;
+    }
 
     double path_length = 0.0;
 
@@ -104,16 +117,41 @@ bool planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t 
     }
 
     if (!isfinite(path_length))
-        return false;
+        return PLANNER_RESULT_ERROR;
 
     double max_step_rate;
     double max_step_acceleration;
 
-    if (!planner_calculate_axis_limits(&candidate.cruise, settings,
-                                       &max_step_rate, &max_step_acceleration))
-        return false;
+    if (!planner_calculate_axis_limits(&candidate.cruise, settings,&max_step_rate, &max_step_acceleration))
+        return PLANNER_RESULT_ERROR;
 
-    return false;
+    double nominal_step_rate = max_step_rate;
+
+    if (block->modal.motion == 10U) { /* G1 */
+        double feed_step_rate;
+
+        if (!planner_calculate_feed_step_rate(block->modal.feed_rate, path_length, candidate.cruise.total_steps, &feed_step_rate))
+            return PLANNER_RESULT_ERROR;
+
+        nominal_step_rate = planner_limit_step_rate(feed_step_rate, max_step_rate);
+
+        if (nominal_step_rate <= 0.0)
+            return PLANNER_RESULT_ERROR;
+    } else if (block->modal.motion != 0U) { /* Not G0 */
+        return PLANNER_RESULT_ERROR;
+    }
+
+    nominal_step_rate = planner_limit_step_rate(nominal_step_rate, update_frequency / DDS_MIN_TICKS_PER_STEP);
+
+    if (!planner_step_rate_to_dds(nominal_step_rate, update_frequency,&candidate.cruise.nominal_step_rate_dds))
+        return PLANNER_RESULT_ERROR;
+
+    if (!isfinite(max_step_acceleration) || max_step_acceleration < 1.0 ||max_step_acceleration > (double)UINT32_MAX)
+            return PLANNER_RESULT_ERROR;
+    
+    candidate.cruise.max_acceleration_steps_per_s2 = (uint32_t)max_step_acceleration;
+
+    return PLANNER_RESULT_ERROR;
 }
 
 
@@ -240,6 +278,15 @@ bool planner_calculate_feed_step_rate(float feed_rate, double path_length,
     return true;
 }
 
+double planner_limit_step_rate(double requested_step_rate,double axis_limit)
+{
+    if (!isfinite(requested_step_rate) || requested_step_rate <= 0.0 ||
+        !isfinite(axis_limit) || axis_limit <= 0.0)
+        return 0.0;
+
+    return min(requested_step_rate, axis_limit);
+}
+
 /**
  * @brief Enqueue a motion plan into the planner buffer.
  * @param plan Pointer to the motion plan to enqueue.
@@ -277,6 +324,22 @@ bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
         (planner_buffer.read_index + offset) & (PLANNER_BUFFER_SIZE - 1U);
     *plan = &planner_buffer.blocks[slot];
 
+    return true;
+}
+
+bool planner_step_rate_to_dds(double step_rate, double update_frequency, uint32_t* dds_increment)
+{
+    if (dds_increment == NULL ||
+        !isfinite(step_rate) || step_rate <= 0.0 ||
+        !isfinite(update_frequency) || update_frequency <= 0.0)
+        return false;
+
+    double calculated =  step_rate * DDS_PHASE_MODULUS / update_frequency;
+
+    if (!isfinite(calculated) || calculated < 0.5 || calculated > (double)UINT32_MAX)
+        return false;
+
+    *dds_increment = (uint32_t)llround(calculated);
     return true;
 }
 

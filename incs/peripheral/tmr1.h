@@ -16,7 +16,7 @@
 /**
  * @brief Timer1 Pre-scaler values
  */
-#define T1_USE_PRE_SCALER_1 0
+#define T1_USE_PRE_SCALER_1 1
 #define T1_USE_PRE_SCALER_8 8
 #define T1_USE_PRE_SCALER_64 64
 #define T1_USE_PRE_SCALER_256 256
@@ -24,12 +24,12 @@
 
 #define MS_DIV 1000UL
 #define US_DIV 1000000UL
-#define TMR1_PERIOD 5UL
+#define TMR1_PERIOD 10UL
 #define TMR1MS (MS_DIV/TMR1_PERIOD)
 #define TMR1US (US_DIV/TMR1_PERIOD)
 
 
-#define TMR1_PR1 ((PBCLK3_FREQ / (TMR1US * T1_USE_PRE_SCALER_64))-1)
+#define TMR1_PR1 ((PBCLK3_FREQ / (TMR1US * T1_USE_PRE_SCALER_1))-1)
 
 
 

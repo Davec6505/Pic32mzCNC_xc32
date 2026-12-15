@@ -50,6 +50,7 @@
  * @brief Define whether the A axis is rotary or linear
  */
 #define A_AXIS_ROTARY  0  // 0 = linear, 1 = rotary
+#define DDS_MIN_TICKS_PER_STEP 2U  //pulse timing constraint
 
 typedef enum {
     AXIS_X = 0,
@@ -58,6 +59,14 @@ typedef enum {
     AXIS_A,
     NUM_AXIS = AXIS_COUNT
 } E_AXIS;
+
+typedef enum {
+    PLANNER_RESULT_ERROR = 0,
+    PLANNER_RESULT_NO_MOTION,
+    PLANNER_RESULT_PLANNED,
+    PLANNER_RESULT_FULL,
+    PLANNER_RESULT_PENDING,
+} planner_result_t;
 
 /**
  * @brief Core frequency of the system

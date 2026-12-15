@@ -56,11 +56,12 @@ typedef struct {
 bool planner_buffer_init(const float machine_position[AXIS_COUNT]);
 
 uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,uint32_t completed_steps, uint32_t ramp_steps);
-bool planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t* plan);
+planner_result_t planner_create_plan(const gcode_motion_block* block,motion_plan_segment_t* plan, double update_frequency);
 bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const float target_position[AXIS_COUNT],const float steps_per_unit[AXIS_COUNT], motion_plan_t* geometry);
 bool planner_calculate_axis_limits(const motion_plan_t* geometry,const CNC_Settings* settings,double* max_step_rate, double* max_step_acceleration);
-bool planner_calculate_feed_step_rate(float feed_rate, double path_length,
-                                      uint32_t total_steps, double* step_rate);
+bool planner_calculate_feed_step_rate(float feed_rate, double path_length,uint32_t total_steps, double* step_rate);
+double planner_limit_step_rate(double requested_step_rate,double axis_limit);
+bool planner_step_rate_to_dds(double step_rate,double update_frequency, uint32_t* dds_increment);
 
 bool planner_buffer_enqueue(const motion_plan_segment_t *plan);
 bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan);
