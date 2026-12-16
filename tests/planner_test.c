@@ -95,9 +95,75 @@ int main(void)
     assert(result.cruise.total_steps == 123U);
     assert(planner_buffer_count() == 0U);
 
+    block.modal.motion = 10U; /* G1 */
+    block.modal.feed_rate = 0.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
+
+    block.modal.motion = 0U; /* G0 */
+    target_x_delta = 0.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(fabsf(captured_start[AXIS_X] - 1.001f) < 0.00001f);
+
     target_x_delta = 10.0f;
     assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
     assert(fabsf(captured_start[AXIS_X] - 1.001f) < 0.00001f);
+
+    target_x_delta = 0.001f;
+    for (unsigned int i = 0; i < 5U; i++)
+        assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+
+    target_x_delta = 0.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(fabsf(captured_start[AXIS_X] - 1.006f) < 0.00001f);
+
+    float step_target[AXIS_COUNT];
+    memcpy(step_target, captured_start, sizeof(step_target));
+    step_target[AXIS_X] += 0.001f;
+
+    motion_plan_t crossing = {0};
+    assert(planner_calculate_geometry(captured_start, step_target, SETTINGS_GetCurrent()->steps_per_mm, &crossing));
+    assert(crossing.axis_steps[AXIS_X] == 1);
+
+    double crossing_length = 0.0;
+
+    assert(planner_calculate_path_length(
+    &crossing, SETTINGS_GetCurrent()->steps_per_mm, &crossing_length));
+    assert(fabs(crossing_length - 0.0125) < 0.0000001);
+
+        motion_plan_t four_axis = {
+        .axis_steps = {800, -400, 3200, 160},
+        .total_steps = 3200U
+    };
+
+
+    double crossing_rate = 0.0;
+    // test crossing moves normal for g1
+    assert(planner_calculate_feed_step_rate(
+        600.0f, crossing_length, crossing.total_steps, &crossing_rate));
+    assert(fabs(crossing_rate - 800.0) < 0.0001);
+
+    double four_axis_length = 0.0;
+
+    assert(planner_calculate_path_length(
+        &four_axis, SETTINGS_GetCurrent()->steps_per_mm, &four_axis_length));
+    assert(fabs(four_axis_length - sqrt(130.0)) < 0.0000001);
+
+    float invalid_steps[AXIS_COUNT] = {80.0f, 80.0f, 0.0f, 80.0f};
+    four_axis_length = 123.0;
+
+    assert(!planner_calculate_path_length(
+        &four_axis, invalid_steps, &four_axis_length));
+    assert(four_axis_length == 123.0);
+
+    //test planned position does not advance whilst motion is being planned!
+    target_x_delta = 0.001f;
+    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_ERROR);
+    assert(planner_buffer_count() == 0U);
+
+    target_x_delta = 0.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(fabsf(captured_start[AXIS_X] - 1.006f) < 0.00001f);
+
     target_should_succeed = false;
 
     assert(planner_buffer_enqueue(&plan));

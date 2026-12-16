@@ -78,6 +78,10 @@ uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
  * @return true if the plan was successfully created, false otherwise.
  */
 planner_result_t planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan, double update_frequency){
+   double path_length;
+
+
+   
     if (block == NULL || plan == NULL || !isfinite(update_frequency) || update_frequency <= 0.0)
         return PLANNER_RESULT_ERROR;
 
@@ -92,6 +96,7 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
     if (!planner_calculate_geometry(planner_buffer.planned_position,target_position,settings->steps_per_mm,&candidate.cruise))
         return PLANNER_RESULT_ERROR;
+
 
     //G0 ||  G1
     if (block->modal.motion != 0U && block->modal.motion != 10U)
@@ -108,16 +113,9 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
         return PLANNER_RESULT_NO_MOTION;
     }
 
-    double path_length = 0.0;
-
-    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
-        double delta = (double)target_position[axis] -
-                       (double)planner_buffer.planned_position[axis];
-        path_length = hypot(path_length, delta);
-    }
-
-    if (!isfinite(path_length))
+    if (!planner_calculate_path_length(&candidate.cruise,settings->steps_per_mm,&path_length))
         return PLANNER_RESULT_ERROR;
+
 
     double max_step_rate;
     double max_step_acceleration;
@@ -209,6 +207,45 @@ bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const flo
     return true;
 }
 
+/**
+ * @brief Calculate the path length of a motion plan.
+ *
+ * @param geometry Pointer to the motion plan geometry.
+ * @param steps_per_unit Steps per unit for each axis.
+ * @param path_length Pointer to the variable to store the calculated path length.
+ * @return true if the path length was successfully calculated, false otherwise.
+ */
+bool planner_calculate_path_length(const motion_plan_t* geometry,const float steps_per_unit[AXIS_COUNT], double* path_length)
+{
+    if (geometry == NULL || steps_per_unit == NULL || path_length == NULL)
+        return false;
+
+    double length = 0.0;
+
+    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
+        if (!isfinite(steps_per_unit[axis]) || steps_per_unit[axis] <= 0.0f)
+            return false;
+
+        double distance = (double)geometry->axis_steps[axis] / (double)steps_per_unit[axis];
+        length = hypot(length, distance);
+    }
+
+    if (!isfinite(length) || length <= 0.0)
+        return false;
+
+    *path_length = length;
+    return true;
+}
+
+/**
+ * @brief Calculate the axis limits for a motion plan.
+ *
+ * @param geometry Pointer to the motion plan geometry.
+ * @param settings Pointer to the CNC settings.
+ * @param max_step_rate Pointer to the variable to store the maximum step rate.
+ * @param max_step_acceleration Pointer to the variable to store the maximum step acceleration.
+ * @return true if the axis limits were successfully calculated, false otherwise.
+ */
 bool planner_calculate_axis_limits(const motion_plan_t* geometry,
                                    const CNC_Settings* settings,
                                    double* max_step_rate,
