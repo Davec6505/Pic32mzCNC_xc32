@@ -46,6 +46,11 @@ int16_t GCODE_CurrentMotionBlock(gcode_motion_block* block);
  */
 bool GCODE_MotionBlockAccepted(void);
 /**
+ * @brief Reject the current pending motion block with a protocol error response.
+ * @param response GRBL error response to send for the rejected block.
+ */
+bool GCODE_MotionBlockRejected(const char* response);
+/**
  * @brief Restore the planner to the current machine position.
  * @return true if the planner was successfully synchronized, false otherwise.
  */

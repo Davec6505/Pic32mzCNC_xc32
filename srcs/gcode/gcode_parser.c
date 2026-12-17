@@ -6,6 +6,7 @@
 // motion flags
 #define GCODE_MOTION_PENDING bit(0)
 #define GCODE_MOTION_ACCEPTED bit(1)
+#define GCODE_MOTION_REJECTED bit(2)
 
 // G-code parser state groups
 #define GCODE_GROUP_MOTION   bit(0)
@@ -37,6 +38,7 @@ static const GCODE_ParserState initial_parser_state = {
  */
 static gcode_motion_block pending_motion_block;
 static uint8_t motion_block_flags;
+static const char* pending_motion_error_response;
 
 
 static gcode_command_fifo gc;
@@ -71,7 +73,10 @@ static const char* machine_state_name(void)
  */
 int16_t GCODE_CurrentMotionBlock(gcode_motion_block* destination){
     // If the destination is NULL, or there is no pending motion, or the motion has already been accepted, return -1.
-    if(destination == NULL || bit_isfalse(motion_block_flags , GCODE_MOTION_PENDING) || bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED))  
+    if(destination == NULL ||
+       bit_isfalse(motion_block_flags, GCODE_MOTION_PENDING) ||
+       bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED) ||
+       bit_istrue(motion_block_flags, GCODE_MOTION_REJECTED))
         return -1;
 
     *destination = pending_motion_block;
@@ -84,10 +89,25 @@ int16_t GCODE_CurrentMotionBlock(gcode_motion_block* destination){
 bool GCODE_MotionBlockAccepted(void)
 {
    // If there is no pending motion or it has already been accepted, return false.
-   if( bit_isfalse(motion_block_flags, GCODE_MOTION_PENDING)||bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED))
+   if (bit_isfalse(motion_block_flags, GCODE_MOTION_PENDING) ||
+       bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED) ||
+       bit_istrue(motion_block_flags, GCODE_MOTION_REJECTED))
        return false;
 
    bit_true(motion_block_flags, GCODE_MOTION_ACCEPTED);
+    return true;
+}
+
+bool GCODE_MotionBlockRejected(const char* response)
+{
+    if (response == NULL ||
+        bit_isfalse(motion_block_flags, GCODE_MOTION_PENDING) ||
+        bit_istrue(motion_block_flags, GCODE_MOTION_ACCEPTED) ||
+        bit_istrue(motion_block_flags, GCODE_MOTION_REJECTED))
+        return false;
+
+    pending_motion_error_response = response;
+    bit_true(motion_block_flags, GCODE_MOTION_REJECTED);
     return true;
 }
 
@@ -104,14 +124,8 @@ static const char* format_gcode_parser_state(void)
 
     if (SETTINGS_GetCurrent()->report_inches)
         report_feed /= MM_PER_INCH;
-    if (parser_state.motion % 10U == 0U) {
-        length = snprintf(motion, sizeof(motion), "%u",
-                          (unsigned int)(parser_state.motion / 10U));
-    } else {
-        length = snprintf(motion, sizeof(motion), "%u.%u",
-                          (unsigned int)(parser_state.motion / 10U),
-                          (unsigned int)(parser_state.motion % 10U));
-    }
+    length = snprintf(motion, sizeof(motion), "%u",
+                      (unsigned int)parser_state.motion);
     if (length < 0 || (size_t)length >= sizeof(motion))
         return GRBL_MSG_PARSER_ERROR;
 
@@ -321,6 +335,8 @@ static void reset_protocol(bool report_banner)
     SETTINGS_SetG92Offset(0.0f, 0.0f, 0.0f, 0.0f);
     bit_false(motion_block_flags, GCODE_MOTION_PENDING);
     bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
+    bit_false(motion_block_flags, GCODE_MOTION_REJECTED);
+    pending_motion_error_response = NULL;
 
 }
 
@@ -554,15 +570,15 @@ unsigned int groups = 0U;
                         return GRBL_ERROR_UNSUPPORTED;
                 }
             }
-            if (value == 0.0f || value == 1.0f) {
+            if (value == G0 || value == G1) {
                 mask = GCODE_GROUP_MOTION;
-                block.modal.motion = value == 0.0f ? 0U : 10U;
-            } else if (value == 20.0f || value == 21.0f) {
+                block.modal.motion = value == G0 ? G0 : G1;
+            } else if (value == G20 || value == G21) {
                 mask = GCODE_GROUP_UNITS;
-                block.modal.units = value == 20.0f ? 20U : 21U;
-            } else if (value == 90.0f || value == 91.0f) {
+                block.modal.units = value == G20 ? G20 : G21;
+            } else if (value == G90 || value == G91) {
                 mask = GCODE_GROUP_DISTANCE;
-                block.modal.distance = value == 90.0f ? 90U : 91U;
+                block.modal.distance = value == G90 ? G90 : G91;
             } else {
                 return GRBL_ERROR_UNSUPPORTED;
             }
@@ -597,11 +613,11 @@ unsigned int groups = 0U;
       block.axis_words = (uint8_t)(words & GCODE_AXIS_WORDS);
       
       if (bit_istrue(words, GCODE_WORD_FEED)) {
-          block.modal.feed_rate = block.modal.units == 20U ? feed * MM_PER_INCH : feed;
+          block.modal.feed_rate = block.modal.units == G20 ? feed * MM_PER_INCH : feed;
           if (!isfinite(block.modal.feed_rate))
           return GRBL_ERROR_BAD_NUMBER;
         }
-        if (block.modal.motion == 10U && block.modal.feed_rate <= 0.0f &&
+        if (block.modal.motion == G1 && block.modal.feed_rate <= 0.0f &&
             (bit_istrue(groups, GCODE_GROUP_MOTION) ||
             bit_istrue(words, GCODE_AXIS_WORDS)))
             return GRBL_ERROR_NO_FEED;
@@ -690,7 +706,19 @@ static const char* process_line(const gcode_command* command)
         return GRBL_ERROR_ALARM;
     if (cnc_runtime.state == STATE_CHECK_MODE)
         return check_gcode_line(normalized);
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    gcode_motion_block block;
+    const char* error = parse_gcode_line(normalized, &block);
+    if (error != NULL)
+        return error;
+
+    pending_motion_block = block;
+    pending_motion_error_response = NULL;
+    bit_true(motion_block_flags, GCODE_MOTION_PENDING);
+    return NULL;
+#else
     return GRBL_ERROR_UNSUPPORTED;
+#endif
 }
 
 /**
@@ -708,6 +736,8 @@ static void service_rx_error(void)
     discard_received();
     bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
     bit_false(motion_block_flags, GCODE_MOTION_PENDING);
+    bit_false(motion_block_flags, GCODE_MOTION_REJECTED);
+    pending_motion_error_response = NULL;
 }
 
 
@@ -830,6 +860,15 @@ static void process_queued_command(void)
     // If there is a pending motion block, we cannot process new commands until it is accepted.
     if (bit_istrue(motion_block_flags, GCODE_MOTION_PENDING)) {
 
+        if (bit_istrue(motion_block_flags, GCODE_MOTION_REJECTED)) {
+            pending_response = pending_motion_error_response;
+            pending_motion_error_response = NULL;
+            release_queued_command();
+            bit_false(motion_block_flags, GCODE_MOTION_PENDING);
+            bit_false(motion_block_flags, GCODE_MOTION_REJECTED);
+            return;
+        }
+
         // Wait for the motion block to be accepted before continuing.
         if (bit_isfalse(motion_block_flags, GCODE_MOTION_ACCEPTED))
             return;
@@ -841,6 +880,7 @@ static void process_queued_command(void)
         // Clear the pending motion block after it has been accepted.
         bit_false(motion_block_flags, GCODE_MOTION_PENDING);
         bit_false(motion_block_flags, GCODE_MOTION_ACCEPTED);
+        pending_motion_error_response = NULL;
 
         return;
     }

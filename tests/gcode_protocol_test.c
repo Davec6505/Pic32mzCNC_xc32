@@ -10,13 +10,17 @@
 #include <string.h>
 
 static const char banner[] = GRBL_BANNER;
+#ifndef GCODE_MOTION_HANDOFF_TEST
 static const char info[] = GRBL_BUILD_INFO;
+#endif
 static const char parser_state[] =
     "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0.000 S0.000]\r\nok\r\n";
+#ifndef GCODE_MOTION_HANDOFF_TEST
 static const char idle_status[] =
     "<Idle|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n";
 static const char alarm_status[] =
     "<Alarm|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n";
+#endif
 CNC_RuntimeState cnc_runtime;
 static uint8_t planner_used;
 static float planner_initial_position[AXIS_COUNT];
@@ -29,6 +33,10 @@ static size_t output_length, allowance;
 static uint8_t errors;
 static uint8_t realtime;
 static bool error_during_read;
+#ifdef GCODE_MOTION_HANDOFF_TEST
+static planner_result_t mock_planner_result;
+static unsigned int mock_planner_calls;
+#endif
 
 int UART4_ReadAvailable(void) { return (int)(input_head - input_tail); }
 uint16_t UART4_ReadFree(void) { return 1023U; }
@@ -42,6 +50,45 @@ bool planner_buffer_init(const float position[AXIS_COUNT])
     planner_init_calls++;
     return planner_init_result;
 }
+
+#ifdef GCODE_MOTION_HANDOFF_TEST
+planner_result_t planner_create_plan(const gcode_motion_block* block,
+                                     motion_plan_segment_t* plan,
+                                     double update_frequency)
+{
+    assert(block != NULL);
+    assert(plan != NULL);
+    assert(update_frequency > 0.0);
+    mock_planner_calls++;
+    if (mock_planner_result == PLANNER_RESULT_PLANNED)
+        planner_used++;
+    return mock_planner_result;
+}
+
+static void service_pending_motion(void)
+{
+    gcode_motion_block block;
+    motion_plan_segment_t plan = {0};
+
+    if (GCODE_CurrentMotionBlock(&block) != 0)
+        return;
+
+    planner_result_t result =
+        planner_create_plan(&block, &plan, 100000.0);
+    switch (result) {
+        case PLANNER_RESULT_PLANNED:
+        case PLANNER_RESULT_NO_MOTION:
+            assert(GCODE_MotionBlockAccepted());
+            break;
+        case PLANNER_RESULT_ERROR:
+            assert(GCODE_MotionBlockRejected(GRBL_ERROR_INVALID));
+            break;
+        case PLANNER_RESULT_FULL:
+        case PLANNER_RESULT_PENDING:
+            break;
+    }
+}
+#endif
 
 int16_t UART4_ReadByte(void)
 {
@@ -104,6 +151,10 @@ static void start(void)
     errors = 0;
     realtime = 0;
     planner_used = 0;
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    mock_planner_result = PLANNER_RESULT_ERROR;
+    mock_planner_calls = 0U;
+#endif
     memset(&cnc_runtime, 0, sizeof(cnc_runtime));
     NVM_MockReset();
     GCODE_Initialize();
@@ -115,6 +166,52 @@ static void start(void)
 
 int main(void)
 {
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    start();
+    feed("G0X1\n");
+    run(100);
+    assert(output_length == 0U);
+
+    gcode_motion_block block;
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(block.modal.motion == G0);
+    assert(block.axis_words == bit(AXIS_X));
+    assert(block.axis_values[AXIS_X] == 1.0f);
+
+    mock_planner_result = PLANNER_RESULT_FULL;
+    service_pending_motion();
+    assert(mock_planner_calls == 1U);
+    assert(output_length == 0U);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+
+    mock_planner_result = PLANNER_RESULT_PLANNED;
+    service_pending_motion();
+    assert(mock_planner_calls == 2U);
+    assert(GCODE_CurrentMotionBlock(&block) == -1);
+    run(100);
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(planner_used == 1U);
+
+    feed("G1X2F100\n");
+    run(100);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(block.modal.motion == G1);
+    assert(block.modal.feed_rate == 100.0f);
+
+    mock_planner_result = PLANNER_RESULT_ERROR;
+    service_pending_motion();
+    run(100);
+    assert(strcmp(output, "ok\r\n" GRBL_ERROR_INVALID) == 0);
+
+    feed("$G\n");
+    run(100);
+    char expected[256];
+    snprintf(expected, sizeof(expected), "ok\r\n" GRBL_ERROR_INVALID "%s",
+             parser_state);
+    assert(strcmp(output, expected) == 0);
+    puts("G-code motion handoff tests passed");
+    return 0;
+#else
     start();
     
     cnc_runtime.position_steps[AXIS_X] = 800;
@@ -544,4 +641,5 @@ int main(void)
     assert(target_position[AXIS_Y] == 20.0f);
     puts("G-code protocol tests passed");
     return 0;
+#endif
 }
