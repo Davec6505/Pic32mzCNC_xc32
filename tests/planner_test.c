@@ -87,29 +87,44 @@ int main(void)
 
 
     target_should_succeed = true;
-    assert(planner_create_plan(&block, &result,100000.0)==PLANNER_RESULT_ERROR);
-    assert(result.cruise.total_steps == 123U);
-    assert(settings_get_calls == 1U);
-    target_x_delta = 0.001f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_NO_MOTION);
+    target_x_delta = 10.0f;
+    block.modal.motion = G0;
+    assert(planner_create_plan(&block, &result, 100000.0) ==
+           PLANNER_RESULT_PLANNED);
+    assert(result.cruise.total_steps == 800U);
+    assert(result.cruise.cruise_steps == 800U);
+    assert(planner_buffer_count() == 1U);
+    assert(fabsf(captured_start[AXIS_X] - position[AXIS_X]) < 0.00001f);
+
+    assert(planner_buffer_init(position));
+    result = (motion_plan_segment_t){0};
+    result.cruise.total_steps = 123U;
+
+    block.modal.motion = G1; /* for modal gcodes use defined constants */
+    block.modal.feed_rate = 0.0f;
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
     assert(result.cruise.total_steps == 123U);
     assert(planner_buffer_count() == 0U);
 
-    block.modal.motion = 10U; /* G1 */
-    block.modal.feed_rate = 0.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
-
-    block.modal.motion = 0U; /* G0 */
-    target_x_delta = 0.0f;
+    block.modal.motion = G0; /* for modal gcodes use defined constants */
+    target_x_delta = 0.001f;
     assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
-    assert(fabsf(captured_start[AXIS_X] - 1.001f) < 0.00001f);
+    assert(planner_buffer_count() == 0U);
+    assert(fabsf(captured_start[AXIS_X] - position[AXIS_X]) < 0.00001f);
 
     target_x_delta = 10.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
+    assert(planner_create_plan(&block, &result, 100000.0) ==
+           PLANNER_RESULT_PLANNED);
+    assert(result.cruise.total_steps == 800U);
+    assert(planner_buffer_count() == 1U);
     assert(fabsf(captured_start[AXIS_X] - 1.001f) < 0.00001f);
 
+    assert(planner_buffer_init(position));
+    result = (motion_plan_segment_t){0};
+
     target_x_delta = 0.001f;
-    for (unsigned int i = 0; i < 5U; i++)
+    for (unsigned int i = 0; i < 6U; i++)
         assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
 
     target_x_delta = 0.0f;
@@ -155,11 +170,14 @@ int main(void)
         &four_axis, invalid_steps, &four_axis_length));
     assert(four_axis_length == 123.0);
 
-    //test planned position does not advance whilst motion is being planned!
+    // An invalid G1 feed must not enqueue motion or advance the planned position.
+    block.modal.motion = G1;
+    block.modal.feed_rate = 0.0f;
     target_x_delta = 0.001f;
     assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_ERROR);
     assert(planner_buffer_count() == 0U);
 
+    block.modal.motion = G0;
     target_x_delta = 0.0f;
     assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
     assert(fabsf(captured_start[AXIS_X] - 1.006f) < 0.00001f);

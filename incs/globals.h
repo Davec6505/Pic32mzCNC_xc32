@@ -46,6 +46,33 @@
 #define GRBL_MSG_CHECK_ENABLED  "[MSG:Enabled]\r\nok\r\n"
 #define GRBL_MSG_CHECK_DISABLED "[MSG:Disabled]\r\nok\r\n"
 
+/**
+ * @brief Global definitions for the system GCODES
+ */
+#define G0 0U    // G0: Rapid motion
+#define G1 01U    // G1: Linear motion
+#define G2 02U    // G2: Clockwise arc
+#define G3 03U    // G3: Counter-clockwise arc
+#define G4 04U    // G4: Dwell
+#define G5 05U    // G5: High-speed machining (if supported)
+#define G17 17U    // G17: XY plane selection (if supported)
+
+#define G20 20U // G20: Inches mode
+#define G21 21U // G21: Millimeters mode
+
+#define G38_2 382U // G38.2: Probe toward workpiece, stop on contact (if supported)
+#define G38_3 383U // G38.3: Probe toward workpiece, retract on contact (if supported)
+
+#define G54 54U    // G54: Work coordinate system 1
+#define G55 55U    // G55: Work coordinate system 2
+#define G56 56U    // G56: Work coordinate system 3
+#define G57 57U    // G57: Work coordinate system 4
+#define G58 58U    // G58: Work coordinate system 5
+#define G59 59U    // G59: Work coordinate system 6
+
+#define G90 90U // G90: Absolute distance mode
+#define G91 91U // G91: Incremental distance mode
+
 /** 
  * @brief Define whether the A axis is rotary or linear
  */

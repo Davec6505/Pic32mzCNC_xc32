@@ -87,29 +87,27 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
     float target_position[AXIS_COUNT];
 
-    if (GCODE_CalculateMotionTarget(
-            block, planner_buffer.planned_position, target_position) != NULL)
+    if (GCODE_CalculateMotionTarget(block, planner_buffer.planned_position, target_position) != NULL)
         return PLANNER_RESULT_ERROR;
 
     const CNC_Settings* settings = SETTINGS_GetCurrent();
+
+    // Initialize candidate motion plan segment with default of 0 values.
     motion_plan_segment_t candidate = {0};
 
     if (!planner_calculate_geometry(planner_buffer.planned_position,target_position,settings->steps_per_mm,&candidate.cruise))
         return PLANNER_RESULT_ERROR;
 
-
     //G0 ||  G1
-    if (block->modal.motion != 0U && block->modal.motion != 10U)
+    if (block->modal.motion != G0 && block->modal.motion != G1)
         return PLANNER_RESULT_ERROR;
 
     //G1 with Feedrate
-    if (block->modal.motion == 10U &&
-        (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
+    if (block->modal.motion == G1 && (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
         return PLANNER_RESULT_ERROR;
 
     if (candidate.cruise.total_steps == 0U) {
-        memcpy(planner_buffer.planned_position, target_position,
-               sizeof(planner_buffer.planned_position));
+        memcpy(planner_buffer.planned_position, target_position, sizeof(planner_buffer.planned_position));
         return PLANNER_RESULT_NO_MOTION;
     }
 
@@ -125,7 +123,7 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
     double nominal_step_rate = max_step_rate;
 
-    if (block->modal.motion == 10U) { /* G1 */
+    if (block->modal.motion == G1) { /* G1 */
         double feed_step_rate;
 
         if (!planner_calculate_feed_step_rate(block->modal.feed_rate, path_length, candidate.cruise.total_steps, &feed_step_rate))
@@ -135,7 +133,7 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
         if (nominal_step_rate <= 0.0)
             return PLANNER_RESULT_ERROR;
-    } else if (block->modal.motion != 0U) { /* Not G0 */
+    } else if (block->modal.motion != G0) { /* Not G0 */
         return PLANNER_RESULT_ERROR;
     }
 
@@ -148,8 +146,18 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
             return PLANNER_RESULT_ERROR;
     
     candidate.cruise.max_acceleration_steps_per_s2 = (uint32_t)max_step_acceleration;
+    candidate.cruise.cruise_steps = candidate.cruise.total_steps;
 
-    return PLANNER_RESULT_ERROR;
+    if (planner_buffer_count() >= PLANNER_BUFFER_SIZE)
+        return PLANNER_RESULT_FULL;
+    
+    if (!planner_buffer_enqueue(&candidate))
+        return PLANNER_RESULT_FULL;
+
+    *plan = candidate;
+    memcpy(planner_buffer.planned_position, target_position,sizeof(planner_buffer.planned_position));
+    
+    return PLANNER_RESULT_PLANNED;
 }
 
 
@@ -172,10 +180,7 @@ bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const flo
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
 
-        if (!isfinite(start_position[axis]) ||
-            !isfinite(target_position[axis]) ||
-            !isfinite(steps_per_unit[axis]) ||
-            steps_per_unit[axis] <= 0.0f)
+        if (!isfinite(start_position[axis]) || !isfinite(target_position[axis]) || !isfinite(steps_per_unit[axis]) || steps_per_unit[axis] <= 0.0f)
             return false;
 
         double start_steps = round((double)start_position[axis] * steps_per_unit[axis]);

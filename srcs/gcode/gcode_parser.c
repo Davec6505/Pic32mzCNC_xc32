@@ -611,7 +611,7 @@ unsigned int groups = 0U;
 }
 
 /**
- * @brief Check the validity of a G-code line.
+ * @brief Check the validity of a G-code line, 
  * @param line Pointer to the G-code line string.
  * @return NULL if the line is valid, otherwise an error string.
  */
@@ -622,18 +622,21 @@ const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const fl
 
     memcpy(target_position, start_position, sizeof(float) * AXIS_COUNT);
 
+    //What is the work offset for the current WCS? where is it set?
     if (!get_work_offset(block->modal.wcs, offset))
         return GRBL_MSG_PARSER_ERROR;
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
+        //test to see which axis is being specified in this block
         if (bit_isfalse(block->axis_words, bit(axis)))
             continue;
 
         float value = block->axis_values[axis];
-        if (block->modal.units == 20U && !(axis == AXIS_A && A_AXIS_ROTARY))
+        // 20U = G20, inches mode
+        if (block->modal.units == G20 && !(axis == AXIS_A && A_AXIS_ROTARY))
             value *= MM_PER_INCH;
-
-        target_position[axis] = block->modal.distance == 90U ?
+        //
+        target_position[axis] = block->modal.distance == G90 ?
             value + offset[axis] : start_position[axis] + value;
 
         double steps = (double)target_position[axis] * settings->steps_per_mm[axis];
