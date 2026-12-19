@@ -70,6 +70,12 @@ uint32_t TMR1_FrequencyGet(void)
     return PBCLK3_FREQ / T1_USE_PRE_SCALER_1;
 }
 
+double TMR1_UpdateFrequencyGet(void)
+{
+    return (double)TMR1_FrequencyGet() /
+           ((double)TMR1_PeriodGet() + 1.0);
+}
+
 void __attribute__((used)) TMR1_InterruptHandler (void)
 {
     uint32_t status = IFS0bits.T1IF;

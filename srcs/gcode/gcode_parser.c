@@ -597,6 +597,7 @@ unsigned int groups = 0U;
             case 'F': axis = AXIS_COUNT; break;
             default: return GRBL_ERROR_UNSUPPORTED;
         }
+        
         mask = axis == AXIS_COUNT ? GCODE_WORD_FEED : bit(axis);
         if (bit_istrue(words, mask))
             return GRBL_ERROR_WORD_REPEATED;
@@ -629,9 +630,9 @@ unsigned int groups = 0U;
 /**
  * @brief Check the validity of a G-code line, 
  * @param line Pointer to the G-code line string.
- * @return NULL if the line is valid, otherwise an error string.
+ * @return type motion_target_result_t  if the line is valid, otherwise an error code indicating the type of error.
  */
-const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
+motion_target_result_t GCODE_CalculateMotionTarget(const gcode_motion_block* block,const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
 {
     float offset[AXIS_COUNT];
     const CNC_Settings* settings = SETTINGS_GetCurrent();
@@ -640,7 +641,7 @@ const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const fl
 
     //What is the work offset for the current WCS? where is it set?
     if (!get_work_offset(block->modal.wcs, offset))
-        return GRBL_MSG_PARSER_ERROR;
+        return MOTION_TARGET_OFFSET_ERROR;
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
         //test to see which axis is being specified in this block
@@ -655,15 +656,16 @@ const char* GCODE_CalculateMotionTarget(const gcode_motion_block* block,const fl
         target_position[axis] = block->modal.distance == G90 ?
             value + offset[axis] : start_position[axis] + value;
 
+        if (!isfinite(settings->steps_per_mm[axis]) || settings->steps_per_mm[axis] <= 0.0f)
+            return MOTION_TARGET_BAD_SETTINGS;
+
         double steps = (double)target_position[axis] * settings->steps_per_mm[axis];
-        if (!isfinite(target_position[axis]) ||
-            !isfinite(settings->steps_per_mm[axis]) ||
-            settings->steps_per_mm[axis] <= 0.0f ||
-            !isfinite(steps) || steps < INT32_MIN || steps > INT32_MAX)
-            return GRBL_ERROR_BAD_NUMBER;
+
+        if (!isfinite(target_position[axis]) || !isfinite(steps) || steps < INT32_MIN || steps > INT32_MAX)
+            return MOTION_TARGET_INVALID;
     }
 
-    return NULL;
+    return MOTION_TARGET_OK;
 }
 
 static const char* check_gcode_line(const char* line)
@@ -675,9 +677,32 @@ static const char* check_gcode_line(const char* line)
     if (error != NULL)
         return error;
 
-    error = GCODE_CalculateMotionTarget(&block, check_position, next_position);
-    if (error != NULL)
-        return error;
+    motion_target_result_t result = GCODE_CalculateMotionTarget(&block, check_position, next_position);
+
+    switch (result) {
+        case MOTION_TARGET_OK:
+            break;
+        case MOTION_TARGET_INVALID:
+            return GRBL_ERROR_INVALID_TARGET;
+        case MOTION_TARGET_BAD_SETTINGS:
+            return GRBL_ERROR_BAD_NUMBER;
+        case MOTION_TARGET_OFFSET_ERROR:
+        default:
+            return GRBL_MSG_PARSER_ERROR;
+    }
+
+    motion_plan_t geometry = {0};
+
+    planner_geometry_result_t geometry_result =
+        planner_calculate_geometry(check_position, next_position,
+                                   SETTINGS_GetCurrent()->steps_per_mm,
+                                   &geometry);
+
+    if (geometry_result == PLANNER_GEOMETRY_INVALID_MOVE)
+        return GRBL_ERROR_INVALID_TARGET;
+
+    if (geometry_result != PLANNER_GEOMETRY_OK)
+        return GRBL_MSG_PARSER_ERROR;
 
     parser_state = block.modal;
     memcpy(check_position, next_position, sizeof(check_position));

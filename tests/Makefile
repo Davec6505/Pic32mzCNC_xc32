@@ -11,18 +11,21 @@ else \
 fi
 endef
 
-.PHONY: test planner protocol motion_handoff settings uart4_receive uart_utils utils
+.PHONY: test planner protocol motion_handoff real_planner_handoff settings uart4_receive uart_utils utils
 
-test: planner protocol motion_handoff settings uart4_receive uart_utils utils
+test: planner protocol motion_handoff real_planner_handoff settings uart4_receive uart_utils utils
 
 planner:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "planner_test.c" "..\srcs\motion\planner.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "planner_test.c" "..\srcs\motion\planner.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
 
 protocol:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" -o "..\datasheets\.copilot\protocol_host_test.exe",..\datasheets\.copilot\protocol_host_test.exe,protocol)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\protocol_host_test.exe",..\datasheets\.copilot\protocol_host_test.exe,protocol)
 
 motion_handoff:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -DGCODE_MOTION_HANDOFF_TEST -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" -o "..\datasheets\.copilot\motion_handoff_host_test.exe",..\datasheets\.copilot\motion_handoff_host_test.exe,motion_handoff)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -DGCODE_MOTION_HANDOFF_TEST -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c"  	"..\srcs\gcode\gcode_coordinator.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\motion_handoff_host_test.exe",..\datasheets\.copilot\motion_handoff_host_test.exe,motion_handoff)
+
+real_planner_handoff:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -DGCODE_MOTION_HANDOFF_TEST -DGCODE_REAL_PLANNER_TEST -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\planner.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" 	"..\srcs\gcode\gcode_coordinator.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\real_planner_handoff_test.exe",..\datasheets\.copilot\real_planner_handoff_test.exe,real_planner_handoff)
 
 settings:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "settings_test.c" "settings_nvm_mock.c" "..\srcs\motion\settings.c" -o "..\datasheets\.copilot\settings_host_test.exe",..\datasheets\.copilot\settings_host_test.exe,settings)

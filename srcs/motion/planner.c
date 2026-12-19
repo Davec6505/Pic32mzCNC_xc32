@@ -87,7 +87,13 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
     float target_position[AXIS_COUNT];
 
-    if (GCODE_CalculateMotionTarget(block, planner_buffer.planned_position, target_position) != NULL)
+     motion_target_result_t target_result = 
+            GCODE_CalculateMotionTarget(block, planner_buffer.planned_position,target_position);
+
+    if (target_result == MOTION_TARGET_INVALID)
+        return PLANNER_RESULT_INVALID_TARGET;
+
+    if (target_result != MOTION_TARGET_OK)
         return PLANNER_RESULT_ERROR;
 
     const CNC_Settings* settings = SETTINGS_GetCurrent();
@@ -95,16 +101,25 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
     // Initialize candidate motion plan segment with default of 0 values.
     motion_plan_segment_t candidate = {0};
 
-    if (!planner_calculate_geometry(planner_buffer.planned_position,target_position,settings->steps_per_mm,&candidate.cruise))
+    planner_geometry_result_t geometry_result =  planner_calculate_geometry(
+                                                        planner_buffer.planned_position,
+                                                        target_position,
+                                                        settings->steps_per_mm,
+                                                        &candidate.cruise);
+
+    if (geometry_result == PLANNER_GEOMETRY_INVALID_MOVE)
+        return PLANNER_RESULT_INVALID_TARGET;
+
+    if (geometry_result != PLANNER_GEOMETRY_OK)
         return PLANNER_RESULT_ERROR;
 
     //G0 ||  G1
     if (block->modal.motion != G0 && block->modal.motion != G1)
-        return PLANNER_RESULT_ERROR;
+        return PLANNER_RESULT_UNSUPPORTED_MOTION;
 
     //G1 with Feedrate
     if (block->modal.motion == G1 && (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
-        return PLANNER_RESULT_ERROR;
+        return PLANNER_RESULT_INVALID_FEED;
 
     if (candidate.cruise.total_steps == 0U) {
         memcpy(planner_buffer.planned_position, target_position, sizeof(planner_buffer.planned_position));
@@ -133,8 +148,9 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
 
         if (nominal_step_rate <= 0.0)
             return PLANNER_RESULT_ERROR;
+
     } else if (block->modal.motion != G0) { /* Not G0 */
-        return PLANNER_RESULT_ERROR;
+        return PLANNER_RESULT_UNSUPPORTED_MOTION;
     }
 
     nominal_step_rate = planner_limit_step_rate(nominal_step_rate, update_frequency / DDS_MIN_TICKS_PER_STEP);
@@ -158,58 +174,6 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
     memcpy(planner_buffer.planned_position, target_position,sizeof(planner_buffer.planned_position));
     
     return PLANNER_RESULT_PLANNED;
-}
-
-
-/**
- * @brief Calculate the motion geometry for a given move.
- * @param start_position Starting position of the move.
- * @param target_position Target position of the move.
- * @param steps_per_unit Steps per unit for each axis.
- * @param geometry Pointer to the motion plan geometry to be filled.
- * @return true if the geometry was successfully calculated, false otherwise.
- */
-bool planner_calculate_geometry(const float start_position[AXIS_COUNT],const float target_position[AXIS_COUNT],const float steps_per_unit[AXIS_COUNT], motion_plan_t* geometry)
-{
-    if (start_position == NULL || target_position == NULL ||
-        steps_per_unit == NULL || geometry == NULL)
-        return false;
-
-    int32_t axis_steps[AXIS_COUNT];
-    uint32_t total_steps = 0U;
-
-    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
-
-        if (!isfinite(start_position[axis]) || !isfinite(target_position[axis]) || !isfinite(steps_per_unit[axis]) || steps_per_unit[axis] <= 0.0f)
-            return false;
-
-        double start_steps = round((double)start_position[axis] * steps_per_unit[axis]);
-        double target_steps = round((double)target_position[axis] * steps_per_unit[axis]);
-
-        if (!isfinite(start_steps) || !isfinite(target_steps) ||
-            start_steps < INT32_MIN || start_steps > INT32_MAX ||
-            target_steps < INT32_MIN || target_steps > INT32_MAX)
-            return false;
-
-        int64_t difference = (int64_t)target_steps - (int64_t)start_steps;
-
-        if (difference < INT32_MIN || difference > INT32_MAX)
-            return false;
-
-        axis_steps[axis] = (int32_t)difference;
-
-        uint32_t step_count = difference < 0 ?
-            (uint32_t)(-difference) : (uint32_t)difference;
-
-        if (step_count > total_steps)
-            total_steps = step_count;
-
-    }
-
-
-    memcpy(geometry->axis_steps, axis_steps, sizeof(axis_steps));
-    geometry->total_steps = total_steps;
-    return true;
 }
 
 /**

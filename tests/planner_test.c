@@ -13,17 +13,17 @@ static unsigned int settings_get_calls;
 static float target_x_delta = 10.0f;
 
 
-const char* GCODE_CalculateMotionTarget( const gcode_motion_block* block, const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
+motion_target_result_t GCODE_CalculateMotionTarget( const gcode_motion_block* block, const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
 {
     (void)block;
     memcpy(captured_start, start_position, sizeof(captured_start));
     
     if (!target_should_succeed)
-        return GRBL_ERROR_UNSUPPORTED;
+        return MOTION_TARGET_OFFSET_ERROR;
 
     memcpy(target_position, start_position, sizeof(captured_start));
     target_position[AXIS_X] += target_x_delta;
-    return NULL;
+    return MOTION_TARGET_OK;
 
 }
 
@@ -85,7 +85,6 @@ int main(void)
     assert(settings_get_calls == 0U);
 
 
-
     target_should_succeed = true;
     target_x_delta = 10.0f;
     block.modal.motion = G0;
@@ -103,8 +102,13 @@ int main(void)
     block.modal.motion = G1; /* for modal gcodes use defined constants */
     block.modal.feed_rate = 0.0f;
     target_x_delta = 10.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_ERROR);
+    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_INVALID_FEED);
     assert(result.cruise.total_steps == 123U);
+    assert(planner_buffer_count() == 0U);
+ 
+    block.modal.motion = G2;
+    assert(planner_create_plan(&block, &result, 100000.0) ==
+        PLANNER_RESULT_UNSUPPORTED_MOTION);
     assert(planner_buffer_count() == 0U);
 
     block.modal.motion = G0; /* for modal gcodes use defined constants */
@@ -136,7 +140,7 @@ int main(void)
     step_target[AXIS_X] += 0.001f;
 
     motion_plan_t crossing = {0};
-    assert(planner_calculate_geometry(captured_start, step_target, SETTINGS_GetCurrent()->steps_per_mm, &crossing));
+    assert(planner_calculate_geometry(captured_start, step_target, SETTINGS_GetCurrent()->steps_per_mm, &crossing)== PLANNER_GEOMETRY_OK);
     assert(crossing.axis_steps[AXIS_X] == 1);
 
     double crossing_length = 0.0;
@@ -174,7 +178,7 @@ int main(void)
     block.modal.motion = G1;
     block.modal.feed_rate = 0.0f;
     target_x_delta = 0.001f;
-    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_ERROR);
+    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_INVALID_FEED);
     assert(planner_buffer_count() == 0U);
 
     block.modal.motion = G0;
@@ -203,7 +207,7 @@ int main(void)
     float steps_per_unit[AXIS_COUNT] = {80.0f, 80.0f, 3200.0f, 80.0f};
     motion_plan_t geometry = {0};
 
-    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry)== PLANNER_GEOMETRY_OK);
     assert(geometry.axis_steps[AXIS_X] == 800);
     assert(geometry.axis_steps[AXIS_Y] == -400);
     assert(geometry.axis_steps[AXIS_Z] == 0);
@@ -245,14 +249,14 @@ int main(void)
     target[AXIS_X] = 0.51f;
     steps_per_unit[AXIS_X] = 1.0f;
 
-    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry)== PLANNER_GEOMETRY_OK);
     assert(geometry.axis_steps[AXIS_X] == 1);
 
     target[AXIS_Y] = NAN;
     geometry.axis_steps[AXIS_X] = 123;
     geometry.total_steps = 456U;
 
-    assert(!planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry) == PLANNER_GEOMETRY_INVALID_MOVE);
     assert(geometry.axis_steps[AXIS_X] == 123);
     assert(geometry.total_steps == 456U);
 
@@ -260,14 +264,27 @@ int main(void)
     start[AXIS_X] = 0.0f;
     target[AXIS_X] = -2147483648.0f;
 
-    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry)== PLANNER_GEOMETRY_OK);
     assert(geometry.axis_steps[AXIS_X] == INT32_MIN);
     assert(geometry.total_steps == 2147483648U);
-
+    
+    //test OVERSIZE move
     start[AXIS_X] = -2147483648.0f;
     target[AXIS_X] = 0.0f;
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry) == PLANNER_GEOMETRY_INVALID_MOVE);
 
-    assert(!planner_calculate_geometry(start, target, steps_per_unit, &geometry));
+    //test bad starting data
+    start[AXIS_X] = NAN;
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry) ==
+           PLANNER_GEOMETRY_ERROR);
+
+    start[AXIS_X] = 0.0f;
+    steps_per_unit[AXIS_X] = 0.0f;
+    assert(planner_calculate_geometry(start, target, steps_per_unit, &geometry) ==
+           PLANNER_GEOMETRY_ERROR);
+
+    assert(planner_calculate_geometry(NULL, target, steps_per_unit, &geometry) ==
+           PLANNER_GEOMETRY_ERROR);
 
     assert(!planner_calculate_feed_step_rate(0.0f, 10.0, 800U, &feed_step_rate));
     assert(!planner_calculate_feed_step_rate(600.0f, 0.0, 800U,&feed_step_rate));

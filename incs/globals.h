@@ -39,6 +39,7 @@
 #define GRBL_ERROR_MODAL_GROUP  "error:21\r\n"
 #define GRBL_ERROR_NO_FEED      "error:22\r\n"
 #define GRBL_ERROR_WORD_REPEATED "error:25\r\n"
+#define GRBL_ERROR_INVALID_TARGET "error:33\r\n"
 #define GRBL_MSG_RX_ERROR       "[MSG:RX error; reset required]\r\n"
 #define GRBL_MSG_SETTINGS_ERROR "[MSG:Settings save failed]\r\nerror:20\r\n"
 #define GRBL_MSG_PARSER_ERROR   "[MSG:Parser state report failed]\r\nerror:20\r\n"
@@ -87,13 +88,32 @@ typedef enum {
     NUM_AXIS = AXIS_COUNT
 } E_AXIS;
 
+
+//RESULT ENUMS FOR PLANNER , MOTION AND GEOMETRY
 typedef enum {
     PLANNER_RESULT_ERROR = 0,
     PLANNER_RESULT_NO_MOTION,
     PLANNER_RESULT_PLANNED,
     PLANNER_RESULT_FULL,
     PLANNER_RESULT_PENDING,
+    PLANNER_RESULT_INVALID_TARGET,
+    PLANNER_RESULT_UNSUPPORTED_MOTION,
+    PLANNER_RESULT_INVALID_FEED
 } planner_result_t;
+
+typedef enum {
+    MOTION_TARGET_OK,
+    MOTION_TARGET_INVALID,
+    MOTION_TARGET_BAD_SETTINGS,
+    MOTION_TARGET_OFFSET_ERROR
+} motion_target_result_t;
+
+
+typedef enum {
+    PLANNER_GEOMETRY_OK,
+    PLANNER_GEOMETRY_INVALID_MOVE,
+    PLANNER_GEOMETRY_ERROR
+} planner_geometry_result_t;
 
 /**
  * @brief Core frequency of the system
@@ -116,6 +136,10 @@ typedef enum {
  * @brief Peripheral Bus Clock 3 frequency
  */
 #define PBCLK3_FREQ (CORE_FREQ / (PBCLK_4DIV + 1UL)) //200mhz / 4 = 50mhz
+
+#if !defined(CORE_FREQ)
+#error "CORE_FREQ must be defined"
+#endif
 
 
 /**
@@ -212,11 +236,15 @@ extern CNC_RuntimeState cnc_runtime;
  */
    
 
-#if !defined(CORE_FREQ)
-#error "CORE_FREQ must be defined"
-#endif
 
 
+/**
+ * @brief Implementation in gcode_coordinator.c
+ * @brief Service a pending parser-to-planner handoff.
+ * @param update_frequency Step-generation update frequency in Hz.
+ * @return true if serviced normally; false on an internal handoff failure.
+ */
+bool GCODE_ServicePendingMotion(double update_frequency);
 
 
 #endif // GLOBALS_H

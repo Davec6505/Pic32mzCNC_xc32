@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#define TEST_UPDATE_FREQUENCY_HZ 100000.0
+
 static const char banner[] = GRBL_BANNER;
 #ifndef GCODE_MOTION_HANDOFF_TEST
 static const char info[] = GRBL_BUILD_INFO;
@@ -22,10 +24,14 @@ static const char alarm_status[] =
     "<Alarm|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n";
 #endif
 CNC_RuntimeState cnc_runtime;
+
+#ifndef GCODE_REAL_PLANNER_TEST
 static uint8_t planner_used;
 static float planner_initial_position[AXIS_COUNT];
 static bool planner_init_result = true;
 static unsigned int planner_init_calls;
+#endif
+
 static uint8_t input[4096];
 static size_t input_head, input_tail;
 static char output[16384];
@@ -33,29 +39,39 @@ static size_t output_length, allowance;
 static uint8_t errors;
 static uint8_t realtime;
 static bool error_during_read;
+
 #ifdef GCODE_MOTION_HANDOFF_TEST
+#ifndef GCODE_REAL_PLANNER_TEST
 static planner_result_t mock_planner_result;
 static unsigned int mock_planner_calls;
+   static double mock_update_frequency;
+#endif
 #endif
 
 int UART4_ReadAvailable(void) { return (int)(input_head - input_tail); }
 uint16_t UART4_ReadFree(void) { return 1023U; }
+
+#ifndef GCODE_REAL_PLANNER_TEST
 uint8_t planner_buffer_count(void) { return planner_used; }
 
 bool planner_buffer_init(const float position[AXIS_COUNT])
 {
     if (position == NULL)
-        return false;
+    return false;
     memcpy(planner_initial_position, position, sizeof(planner_initial_position));
     planner_init_calls++;
     return planner_init_result;
 }
 
+#endif
+
 #ifdef GCODE_MOTION_HANDOFF_TEST
+#ifndef GCODE_REAL_PLANNER_TEST
 planner_result_t planner_create_plan(const gcode_motion_block* block,
                                      motion_plan_segment_t* plan,
                                      double update_frequency)
 {
+    mock_update_frequency = update_frequency;
     assert(block != NULL);
     assert(plan != NULL);
     assert(update_frequency > 0.0);
@@ -64,29 +80,15 @@ planner_result_t planner_create_plan(const gcode_motion_block* block,
         planner_used++;
     return mock_planner_result;
 }
+#endif
 
+// shared function to service pending motion from actual code
 static void service_pending_motion(void)
 {
-    gcode_motion_block block;
-    motion_plan_segment_t plan = {0};
-
-    if (GCODE_CurrentMotionBlock(&block) != 0)
-        return;
-
-    planner_result_t result =
-        planner_create_plan(&block, &plan, 100000.0);
-    switch (result) {
-        case PLANNER_RESULT_PLANNED:
-        case PLANNER_RESULT_NO_MOTION:
-            assert(GCODE_MotionBlockAccepted());
-            break;
-        case PLANNER_RESULT_ERROR:
-            assert(GCODE_MotionBlockRejected(GRBL_ERROR_INVALID));
-            break;
-        case PLANNER_RESULT_FULL:
-        case PLANNER_RESULT_PENDING:
-            break;
-    }
+     
+    bool serviced = GCODE_ServicePendingMotion(100000.0);
+    assert(serviced);
+    
 }
 #endif
 
@@ -150,10 +152,12 @@ static void start(void)
     allowance = sizeof(output) - 1U;
     errors = 0;
     realtime = 0;
+#ifndef GCODE_REAL_PLANNER_TEST
     planner_used = 0;
 #ifdef GCODE_MOTION_HANDOFF_TEST
-    mock_planner_result = PLANNER_RESULT_ERROR;
+    mock_planner_result = PLANNER_RESULT_UNSUPPORTED_MOTION;
     mock_planner_calls = 0U;
+#endif
 #endif
     memset(&cnc_runtime, 0, sizeof(cnc_runtime));
     NVM_MockReset();
@@ -166,8 +170,249 @@ static void start(void)
 
 int main(void)
 {
-#ifdef GCODE_MOTION_HANDOFF_TEST
+#if defined(GCODE_REAL_PLANNER_TEST)
     start();
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X1\n");
+    run(100);
+
+    gcode_motion_block block;
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(block.axis_values[AXIS_X] == 1.0f);
+    assert(output_length == 0U);
+
+    service_pending_motion();
+    assert(planner_buffer_count() == 1U);
+
+    motion_plan_segment_t* plan;
+    assert(planner_buffer_peek(0U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+
+    run(100);
+    assert(strcmp(output, GRBL_OK) == 0);
+
+    feed("$G\n");
+    run(100);
+    char expected[256];
+    snprintf(expected, sizeof(expected), "%s%s", GRBL_OK, parser_state);
+    assert(strcmp(output, expected) == 0);
+
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    motion_plan_segment_t dummy = {0};
+    for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE; i++)
+        assert(planner_buffer_enqueue(&dummy));
+
+    feed("G0X1\n");
+    run(100);
+    service_pending_motion();
+    //full buffer test
+    assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(output_length == 0U);
+
+    //real time status query test
+    feed("?");
+    run(100);
+
+    assert(strcmp(output,
+        "<Idle|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:0,1023>\r\n") == 0);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+
+    output_length = 0;
+    output[0] = '\0';
+
+    assert(planner_buffer_dequeue(&dummy));
+    service_pending_motion();
+
+    assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
+    assert(GCODE_CurrentMotionBlock(&block) == -1);
+    assert(planner_buffer_peek(PLANNER_BUFFER_SIZE - 1U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+
+    run(100);
+    assert(strcmp(output, GRBL_OK) == 0);
+
+    //test case - reset while a command is waiting must not be queued
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE; i++)
+        assert(planner_buffer_enqueue(&dummy));
+
+    feed("G0X1\n");
+    run(100);
+    service_pending_motion();
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+
+    feed("\x18"); /* GRBL soft reset */
+    run(100);
+
+    assert(strcmp(output, banner) == 0);
+    assert(planner_buffer_count() == 0U);
+    assert(GCODE_CurrentMotionBlock(&block) == -1);
+
+    service_pending_motion();
+    run(100);
+    assert(strcmp(output, banner) == 0);
+
+    //test planner used the previous queued position not the physical position when planning next move
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X1\n");
+    run(100);
+    service_pending_motion();
+    run(100);
+
+    feed("G1X2F100\n");
+    run(100);
+
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK GRBL_OK) == 0);
+    assert(planner_buffer_count() == 2U);
+
+    assert(planner_buffer_peek(0U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+
+    assert(planner_buffer_peek(1U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+
+    assert(cnc_runtime.position_steps[AXIS_X] == 0);
+
+    //test planner rejection, a rejection must not change the queued position
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X1\n");
+    run(100);
+    service_pending_motion();
+    run(100);
+
+    feed("G1X30000000F100\n");
+    run(100);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK GRBL_ERROR_INVALID_TARGET) == 0);;
+    assert(planner_buffer_count() == 1U);
+
+    feed("$G\n");
+    run(100);
+
+    snprintf(expected, sizeof(expected), "%s%s%s",
+             GRBL_OK, GRBL_ERROR_INVALID_TARGET, parser_state);
+    assert(strcmp(output, expected) == 0);
+
+    feed("G0X2\n");
+    run(100);
+    service_pending_motion();
+    run(100);
+
+    assert(planner_buffer_count() == 2U);
+    assert(planner_buffer_peek(1U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+
+    //test 2 lines arriving before either is acknowledged check ordered responses
+        start();
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X1\nG1X2F100\n");
+    run(100);
+
+    assert(output_length == 0U);
+    assert(planner_buffer_count() == 0U);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(block.axis_values[AXIS_X] == 1.0f);
+
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(planner_buffer_count() == 1U);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(block.axis_values[AXIS_X] == 2.0f);
+
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK GRBL_OK) == 0);
+    assert(planner_buffer_count() == 2U);
+    assert(GCODE_CurrentMotionBlock(&block) == -1);
+
+    //@ 80 steps per unit x0.006 round to 0 adding another 0.001 reaches 0.007 which round to 1 step
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X0.006\n");
+    run(100);
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(planner_buffer_count() == 0U);
+
+    feed("G91X0.001\n");
+    run(100);
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_OK GRBL_OK) == 0);
+    assert(planner_buffer_count() == 1U);
+    assert(planner_buffer_peek(0U, &plan));
+    assert(plan->cruise.axis_steps[AXIS_X] == 1);
+
+    start();
+
+    cnc_runtime.position_steps[AXIS_X] = -1600000000;
+    assert(GCODE_SynchronizePlanner());
+
+    feed("G0X20000000\n");
+    run(100);
+
+    bool handled = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    run(100);
+
+    assert(handled);
+    assert(strcmp(output, GRBL_ERROR_INVALID_TARGET) == 0);
+    assert(planner_buffer_count() == 0U);
+
+    start();
+    assert(GCODE_SynchronizePlanner());
+
+    SETTINGS_GetCurrent()->steps_per_mm[AXIS_X] = 0.0f;
+
+    feed("G0X1\n");
+    run(100);
+
+    handled = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    run(100);
+
+    assert(!handled);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(planner_buffer_count() == 0U);
+    assert(output_length == 0U);
+
+    puts("Real planner handoff test passed");
+    return 0;
+#elif defined(GCODE_MOTION_HANDOFF_TEST)
+    start();
+
+    // test calling coordinator when no command is waiting is safe
+    bool idle_service = GCODE_ServicePendingMotion(100000.0);
+    assert(idle_service);
+    assert(mock_planner_calls == 0U);
+    assert(output_length == 0U);
+
     feed("G0X1\n");
     run(100);
     assert(output_length == 0U);
@@ -179,6 +424,20 @@ int main(void)
     assert(block.axis_values[AXIS_X] == 1.0f);
 
     mock_planner_result = PLANNER_RESULT_FULL;
+    // Test invalid update frequencies for GCODE_ServicePendingMotion
+    bool serviced = GCODE_ServicePendingMotion(0.0);
+    assert(!serviced);
+
+    serviced = GCODE_ServicePendingMotion(-1.0);
+    assert(!serviced);
+
+    serviced = GCODE_ServicePendingMotion(NAN);
+    assert(!serviced);
+
+    assert(mock_planner_calls == 0U);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(output_length == 0U);
+
     service_pending_motion();
     assert(mock_planner_calls == 1U);
     assert(output_length == 0U);
@@ -198,20 +457,109 @@ int main(void)
     assert(block.modal.motion == G1);
     assert(block.modal.feed_rate == 100.0f);
 
-    mock_planner_result = PLANNER_RESULT_ERROR;
+    mock_planner_result = PLANNER_RESULT_UNSUPPORTED_MOTION;
     service_pending_motion();
     run(100);
-    assert(strcmp(output, "ok\r\n" GRBL_ERROR_INVALID) == 0);
+    assert(strcmp(output, "ok\r\n" GRBL_ERROR_UNSUPPORTED) == 0);
 
     feed("$G\n");
     run(100);
     char expected[256];
-    snprintf(expected, sizeof(expected), "ok\r\n" GRBL_ERROR_INVALID "%s",
+    snprintf(expected, sizeof(expected), "ok\r\n" GRBL_ERROR_UNSUPPORTED "%s",
              parser_state);
     assert(strcmp(output, expected) == 0);
+
+    //PENDING must leave the command waiting without an OK   
+    start();
+
+    feed("G0X1\n");
+    run(100);
+
+    mock_planner_result = PLANNER_RESULT_PENDING;
+    service_pending_motion();
+
+    assert(mock_planner_calls == 1U);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(output_length == 0U);
+
+    mock_planner_result = PLANNER_RESULT_PLANNED;
+    service_pending_motion();
+    run(100);
+
+    assert(mock_planner_calls == 2U);
+    assert(GCODE_CurrentMotionBlock(&block) == -1);
+    assert(strcmp(output, GRBL_OK) == 0);
+
+    // verify coordinate passes it frequency to timer1
+    start();
+    feed("G0X1\n");
+    run(100);
+
+    mock_planner_result = PLANNER_RESULT_FULL;
+    serviced = GCODE_ServicePendingMotion(50000.0);
+
+    assert(serviced);
+    assert(mock_planner_calls == 1U);
+    assert(mock_update_frequency == 50000.0);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(output_length == 0U);
+
+    //test coordinator sends the right response
+    start();
+    feed("G0X1\n");
+    run(100);
+
+    mock_planner_result = PLANNER_RESULT_UNSUPPORTED_MOTION;
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_ERROR_UNSUPPORTED) == 0);
+
+    start();
+    feed("G0X1\n");
+    run(100);
+
+    mock_planner_result = PLANNER_RESULT_INVALID_FEED;
+    service_pending_motion();
+    run(100);
+
+    assert(strcmp(output, GRBL_ERROR_NO_FEED) == 0);
+
+    start();
+    feed("G0X1\n");
+    run(100);
+
+    mock_planner_result = PLANNER_RESULT_ERROR;
+    serviced = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    run(100);
+
+    assert(!serviced);
+    assert(GCODE_CurrentMotionBlock(&block) == 0);
+    assert(output_length == 0U);
+
     puts("G-code motion handoff tests passed");
     return 0;
 #else
+
+    //test size of move.
+    start();
+
+    cnc_runtime.position_steps[AXIS_X] = -1600000000;
+    feed("$C\nG1X20000000F100\n");
+    run(200);
+    assert(strcmp(output, GRBL_MSG_CHECK_ENABLED GRBL_ERROR_INVALID_TARGET) == 0);
+    
+    feed("$G\nG0X-19900000\n");
+    run(200);
+
+    char check_expected[256];
+    snprintf(check_expected, sizeof(check_expected), "%s%s%s%s",
+            GRBL_MSG_CHECK_ENABLED, GRBL_ERROR_INVALID_TARGET,
+            parser_state, GRBL_OK);
+
+    assert(strcmp(output, check_expected) == 0);
+    assert(planner_used == 0U);
+    assert(cnc_runtime.position_steps[AXIS_X] == -1600000000);
     start();
     
     cnc_runtime.position_steps[AXIS_X] = 800;
@@ -313,8 +661,8 @@ int main(void)
          "X-10000000\nX10000000\nG90G20X1100000\nG21X1100000\n$G\n");
     run(600);
     assert(strcmp(output,
-        "[MSG:Enabled]\r\nok\r\nok\r\nok\r\nerror:2\r\n"
-        "ok\r\nok\r\nerror:2\r\nok\r\n"
+        "[MSG:Enabled]\r\nok\r\nok\r\nok\r\nerror:33\r\n"
+        "ok\r\nok\r\nerror:33\r\nok\r\n"
         "[GC:G0 G54 G17 G21 G91 G94 M5 M9 T0 F0.000 S0.000]\r\nok\r\n") == 0);
     assert(planner_used == 0U);
     assert(cnc_runtime.position_steps[AXIS_X] == 0);
@@ -326,8 +674,8 @@ int main(void)
          "G91X20000000\nX10000000\nG20G1A1F10\n$G\n");
     run(600);
     assert(strcmp(output,
-        "[MSG:Enabled]\r\nok\r\nerror:2\r\nok\r\nok\r\nok\r\n"
-        "error:2\r\nok\r\n"
+        "[MSG:Enabled]\r\nok\r\nerror:33\r\nok\r\nok\r\nok\r\n"
+        "error:33\r\nok\r\n"
         "[GC:G1 G54 G17 G20 G91 G94 M5 M9 T0 F254.000 S0.000]\r\nok\r\n") == 0);
     assert(planner_used == 0U);
     assert(cnc_runtime.position_steps[AXIS_X] == 800);
@@ -636,7 +984,7 @@ int main(void)
     bit_true(block.axis_words, bit(AXIS_X));
     block.axis_values[AXIS_X] = 2.0f;
 
-    assert(GCODE_CalculateMotionTarget(&block, start_position, target_position) == NULL);
+    assert(GCODE_CalculateMotionTarget(&block, start_position, target_position) == MOTION_TARGET_OK);
     assert(target_position[AXIS_X] == 102.0f);
     assert(target_position[AXIS_Y] == 20.0f);
     puts("G-code protocol tests passed");

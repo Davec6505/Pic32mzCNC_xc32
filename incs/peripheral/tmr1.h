@@ -60,6 +60,8 @@ uint16_t TMR1_CounterGet(void);
 
 uint32_t TMR1_FrequencyGet(void);
 
+double TMR1_UpdateFrequencyGet(void);
+
 void TMR1_InterruptEnable(void);
 
 void TMR1_InterruptDisable(void);
