@@ -81,8 +81,6 @@ void __attribute__((used)) TMR1_InterruptHandler (void)
     uint32_t status = IFS0bits.T1IF;
     IFS0CLR = _IFS0_T1IF_MASK;
 
-    LED4_Toggle();
-
     if((tmr1Obj.callback_fn != NULL))
     {
         uintptr_t context = tmr1Obj.context;

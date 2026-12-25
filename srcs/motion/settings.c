@@ -151,7 +151,6 @@ static const CNC_Settings default_settings = {
     .checksum = 0  // Will be calculated
 };
 
-/* Calculate CRC32 checksum for settings validation */
 uint32_t SETTINGS_CalculateCRC32(const CNC_Settings* settings)
 {
     // Simple CRC32 implementation
@@ -169,7 +168,6 @@ uint32_t SETTINGS_CalculateCRC32(const CNC_Settings* settings)
     return ~crc;
 }
 
-/* Initialize settings module */
 SETTINGS_INIT_STATUS SETTINGS_Initialize(void)
 {
     SETTINGS_RestoreDefaults(&current_settings);
@@ -229,7 +227,6 @@ bool SETTINGS_SaveToFlash(const CNC_Settings* settings)
     return true;
 }
 
-/* Restore default settings */
 void SETTINGS_RestoreDefaults(CNC_Settings* settings)
 {
     if (!settings) return;
@@ -238,7 +235,52 @@ void SETTINGS_RestoreDefaults(CNC_Settings* settings)
     settings->checksum = SETTINGS_CalculateCRC32(settings);
 }
 
-/* Set a settings value by parameter number */
+bool SETTINGS_RestoreGroup(SETTINGS_RESTORE_GROUP group)
+{
+    CNC_Settings candidate;
+    float ram_wcs[WCS_COUNT][AXIS_COUNT];
+    bool preserve_ram_wcs = false;
+
+    switch (group) {
+        case SETTINGS_RESTORE_SETTINGS: {
+            CNC_Settings persisted;
+            if (!SETTINGS_LoadFromFlash(&persisted)) {
+                if (!nvm_ready)
+                    return false;
+                SETTINGS_RestoreDefaults(&persisted);
+            }
+            memcpy(ram_wcs, current_settings.wcs, sizeof(ram_wcs));
+            preserve_ram_wcs = true;
+            SETTINGS_RestoreDefaults(&candidate);
+            memcpy(candidate.wcs, persisted.wcs, sizeof(candidate.wcs));
+            memcpy(candidate.g28_position, persisted.g28_position, sizeof(candidate.g28_position));
+            memcpy(candidate.g30_position, persisted.g30_position, sizeof(candidate.g30_position));
+            candidate.tool_length_offset = persisted.tool_length_offset;
+            memcpy(candidate.startup_line, persisted.startup_line, sizeof(candidate.startup_line));
+            break;
+        }
+        case SETTINGS_RESTORE_PARAMETERS:
+            memcpy(&candidate, &current_settings, sizeof(candidate));
+            memset(candidate.wcs, 0, sizeof(candidate.wcs));
+            memset(candidate.g28_position, 0, sizeof(candidate.g28_position));
+            memset(candidate.g30_position, 0, sizeof(candidate.g30_position));
+            break;
+        case SETTINGS_RESTORE_ALL:
+            SETTINGS_RestoreDefaults(&candidate);
+            break;
+        default:
+            return false;
+    }
+
+    candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
+    if (!SETTINGS_SaveToFlash(&candidate))
+        return false;
+    memcpy(&current_settings, &candidate, sizeof(candidate));
+    if (preserve_ram_wcs)
+        memcpy(current_settings.wcs, ram_wcs, sizeof(ram_wcs));
+    return true;
+}
+
 bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value)
 {
     if (!settings) return false;
@@ -402,7 +444,6 @@ bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value)
     return true;
 }
 
-/* Get a settings value by parameter number */
 float SETTINGS_GetValue(const CNC_Settings* settings, uint32_t parameter)
 {
     if (!settings) return 0.0f;
@@ -580,13 +621,11 @@ bool SETTINGS_PrintBuildInfo(void)
     return UART_SendMessage(GRBL_BUILD_INFO);
 }
 
-/* Get pointer to current settings */
 CNC_Settings* SETTINGS_GetCurrent(void)
 {
     return &current_settings;
 }
 
-/* Get work coordinate system offset (G54=0, G55=1, ..., G59=5) */
 bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z, float* a) {
     // Validate input parameters
     if (wcs_number > WCS_COUNT - 1 || !x || !y || !z || !a)
@@ -613,7 +652,6 @@ bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, fl
     return false;
 }
 
-/* Set work coordinate system offset in RAM only. */
 bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z, float a) {
     if (wcs_number > WCS_COUNT - 1) return false;  // G54-G59 only
     
@@ -638,7 +676,6 @@ bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, floa
     return false;
 }
 
-/* Get G92 coordinate offset */
 void SETTINGS_GetG92Offset( float* x, float* y, float* z, float* a) {
   if (x) *x = g92_offset[0];  // X
   if (y) *y = g92_offset[1];  // Y
@@ -646,7 +683,6 @@ void SETTINGS_GetG92Offset( float* x, float* y, float* z, float* a) {
   if (a) *a = g92_offset[3];  // A
 }
 
-/* Set G92 coordinate offset */
 void SETTINGS_SetG92Offset( float x, float y, float z, float a) {
 
     // Note: G92 is typically not saved to flash (temporary offset)
@@ -657,12 +693,10 @@ void SETTINGS_SetG92Offset( float x, float y, float z, float a) {
     g92_offset[3] = a;  // A
 }
 
-/* Get tool length offset */
 float SETTINGS_GetToolLengthOffset(void) {
     return current_settings.tool_length_offset;
 }
 
-/* Set tool length offset and save to flash */
 bool SETTINGS_SetToolLengthOffset(float offset) {
     CNC_Settings candidate;
     memcpy(&candidate, &current_settings, sizeof(candidate));
@@ -673,12 +707,10 @@ bool SETTINGS_SetToolLengthOffset(float offset) {
     return true;
 }
 
-/* Get stored G28 machine position */
 void SETTINGS_GetG28Position(float out[4]) {
     for (int i = 0; i < 4; i++) out[i] = current_settings.g28_position[i];
 }
 
-/* Save current position as G28 and persist to NVM */
 bool SETTINGS_SetG28Position(const float pos[4]) {
     if (pos == NULL) return false;
     CNC_Settings candidate;
@@ -690,12 +722,10 @@ bool SETTINGS_SetG28Position(const float pos[4]) {
     return true;
 }
 
-/* Get stored G30 machine position */
 void SETTINGS_GetG30Position(float out[4]) {
     for (int i = 0; i < 4; i++) out[i] = current_settings.g30_position[i];
 }
 
-/* Save current position as G30 and persist to NVM */
 bool SETTINGS_SetG30Position(const float pos[4]) {
     if (pos == NULL) return false;
     CNC_Settings candidate;

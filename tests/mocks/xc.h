@@ -6,31 +6,105 @@
 typedef struct {
     unsigned URXDA, FERR, PERR, OERR, UTXBF;
 } test_uart_status;
-typedef struct { unsigned U4RXIP, U4RXIS; } test_ipc42;
-typedef struct { unsigned U4TXIP, U4TXIS; } test_ipc43;
+typedef struct { unsigned U2RXIP, U2RXIS, U2TXIP, U2TXIS; } test_ipc36;
 
-extern test_uart_status U4STAbits;
-extern test_ipc42 IPC42bits;
-extern test_ipc43 IPC43bits;
-extern uint32_t U4MODECLR, U4STASET, U4STACLR, U4BRG, U4MODE;
-extern uint32_t IEC5, IEC5CLR, IEC5SET, IFS5CLR, IFS5SET, U4MODESET, U4TXREG;
+extern test_uart_status U2STAbits;
+extern test_ipc36 IPC36bits;
+extern uint32_t U2MODECLR, U2STASET, U2STACLR, U2BRG, U2MODE;
+extern uint32_t IEC4, IEC4CLR, IEC4SET, IFS4CLR, IFS4SET, U2MODESET, U2TXREG;
 uint8_t test_uart_read(void);
-#define U4RXREG test_uart_read()
+#define U2RXREG test_uart_read()
 
-#define _U4MODE_ON_MASK       0x8000U
-#define _U4MODE_LPBACK_MASK   0x0040U
-#define _U4MODE_PDSEL_MASK    0x0006U
-#define _U4MODE_STSEL_MASK    0x0001U
-#define _U4STA_UTXEN_MASK     0x0400U
-#define _U4STA_URXEN_MASK     0x1000U
-#define _U4STA_UTXISEL1_MASK  0x8000U
-#define _U4STA_URXISEL_MASK   0x00C0U
-#define _U4STA_OERR_MASK      0x0002U
-#define _IEC5_U4EIE_MASK      0x0400U
-#define _IEC5_U4RXIE_MASK     0x0800U
-#define _IEC5_U4TXIE_MASK     0x1000U
-#define _IFS5_U4RXIF_MASK     0x0800U
-#define _IFS5_U4TXIF_MASK     0x1000U
-#define _IFS5_U4EIF_MASK      0x0400U
+#define _U2MODE_ON_MASK       0x8000U
+#define _U2MODE_LPBACK_MASK   0x0040U
+#define _U2MODE_PDSEL_MASK    0x0006U
+#define _U2MODE_STSEL_MASK    0x0001U
+#define _U2STA_UTXEN_MASK     0x0400U
+#define _U2STA_URXEN_MASK     0x1000U
+#define _U2STA_UTXISEL1_MASK  0x8000U
+#define _U2STA_URXISEL_MASK   0x00C0U
+#define _U2STA_OERR_MASK      0x0002U
+#define _IEC4_U2EIE_MASK      0x00020000U
+#define _IEC4_U2RXIE_MASK     0x00040000U
+#define _IEC4_U2TXIE_MASK     0x00080000U
+#define _IFS4_U2RXIF_MASK     0x00040000U
+#define _IFS4_U2TXIF_MASK     0x00080000U
+#define _IFS4_U2EIF_MASK      0x00020000U
+
+extern uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0CLR, IFS1CLR;
+typedef struct { unsigned OC2IP, OC2IS; } test_ipc3;
+typedef struct { unsigned OC3IP, OC3IS; } test_ipc4;
+typedef struct { unsigned OC5IP, OC5IS; } test_ipc6;
+typedef struct { unsigned OC7IP, OC7IS; } test_ipc8;
+extern test_ipc3 IPC3bits;
+extern test_ipc4 IPC4bits;
+extern test_ipc6 IPC6bits;
+extern test_ipc8 IPC8bits;
+extern uint32_t OC2CON, OC3CON, OC5CON, OC6CON, OC7CON, OC8CON;
+extern uint32_t T2CON, T3CON, T4CON, T5CON, T6CON, T7CON;
+extern uint32_t TMR2, TMR3, TMR4, TMR5, TMR6, TMR7;
+extern uint32_t PR2, PR3, PR4, PR5, PR6, PR7;
+extern uint32_t T2CONSET, T2CONCLR, T4CONSET, T4CONCLR;
+extern uint32_t T5CONSET, T5CONCLR, T6CONSET, T6CONCLR;
+extern uint32_t OC2R, OC2RS, OC3R, OC3RS, OC5R, OC5RS, OC7R, OC7RS;
+extern uint32_t LATASET, LATACLR, LATESET, LATECLR, LATGSET, LATGCLR;
+#define _LATA_LATA5_MASK 0x20U
+#define _LATE_LATE2_MASK 0x04U
+#define _LATE_LATE4_MASK 0x10U
+#define _LATE_LATE5_MASK 0x20U
+#define _LATG_LATG9_MASK 0x200U
+#define _LATG_LATG12_MASK 0x1000U
+#define _LATG_LATG14_MASK 0x4000U
+#define _LATG_LATG15_MASK 0x8000U
+#define __builtin_disable_interrupts() 0U
+#define __builtin_mtc0(reg, sel, value) ((void)(value))
+
+#define _IEC0_OC2IE_MASK 0x00001000U
+#define _IEC0_OC3IE_MASK 0x00020000U
+#define _IEC0_OC5IE_MASK 0x08000000U
+#define _IEC0_OC6IE_MASK 0x80000000U
+#define _IEC1_OC7IE_MASK 0x00000008U
+#define _IEC1_OC8IE_MASK 0x00000080U
+#define _IFS0_OC2IF_MASK _IEC0_OC2IE_MASK
+#define _IFS0_OC3IF_MASK _IEC0_OC3IE_MASK
+#define _IFS0_OC5IF_MASK _IEC0_OC5IE_MASK
+#define _IFS0_OC6IF_MASK _IEC0_OC6IE_MASK
+#define _IFS1_OC7IF_MASK _IEC1_OC7IE_MASK
+#define _IFS1_OC8IF_MASK _IEC1_OC8IE_MASK
+#define _T2CON_TCKPS0_MASK 0x10U
+#define _T2CON_TCKPS1_MASK 0x20U
+#define _T2CON_TCKPS2_MASK 0x40U
+#define _T3CON_TCKPS0_MASK 0x10U
+#define _T3CON_TCKPS1_MASK 0x20U
+#define _T3CON_TCKPS2_MASK 0x40U
+#define _T4CON_TCKPS0_MASK 0x10U
+#define _T4CON_TCKPS1_MASK 0x20U
+#define _T4CON_TCKPS2_MASK 0x40U
+#define _T5CON_TCKPS0_MASK 0x10U
+#define _T5CON_TCKPS1_MASK 0x20U
+#define _T5CON_TCKPS2_MASK 0x40U
+#define _T6CON_TCKPS0_MASK 0x10U
+#define _T6CON_TCKPS1_MASK 0x20U
+#define _T6CON_TCKPS2_MASK 0x40U
+#define _T7CON_TCKPS0_MASK 0x10U
+#define _T7CON_TCKPS1_MASK 0x20U
+#define _T7CON_TCKPS2_MASK 0x40U
+#define _T2CON_ON_MASK 0x8000U
+#define _T4CON_ON_MASK 0x8000U
+#define _T5CON_ON_MASK 0x8000U
+#define _T6CON_ON_MASK 0x8000U
+#define _OC2CON_ON_MASK 0x8000U
+#define _OC3CON_ON_MASK 0x8000U
+#define _OC5CON_ON_MASK 0x8000U
+#define _OC7CON_ON_MASK 0x8000U
+#define _OC2CON_OCM2_MASK 0x04U
+#define _OC3CON_OCM2_MASK 0x04U
+#define _OC5CON_OCM2_MASK 0x04U
+#define _OC6CON_OCM2_MASK 0x04U
+#define _OC7CON_OCM2_MASK 0x04U
+#define _OC8CON_OCM2_MASK 0x04U
+#define _OC3CON_OCTSEL_MASK 0x08U
+#define _OC6CON_OCTSEL_MASK 0x08U
+#define _OC8CON_OCTSEL_MASK 0x08U
 
 #endif

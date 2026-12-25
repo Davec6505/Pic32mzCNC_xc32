@@ -8,7 +8,7 @@ static uint8_t transmitted[UART_OUTPUT_BUFFER_SIZE * 2U];
 static size_t transmitted_count;
 static size_t transmit_allowance;
 
-bool UART4_TryWriteByte(uint8_t byte)
+bool UART2_TryWriteByte(uint8_t byte)
 {
     if (transmit_allowance == 0) return false;
     assert(transmitted_count < sizeof(transmitted));
@@ -24,6 +24,7 @@ int main(void)
     memset(full, 'x', sizeof(full));
     UART_Initialize();
 
+    // Partial transmission resumes in order without losing queued responses.
     assert(UART_SendMessage("one"));
     assert(UART_SendOK());
     assert(transmitted_count == 0);
@@ -34,6 +35,7 @@ int main(void)
     UART_Tasks();
     assert(transmitted_count == 7 && memcmp(transmitted, "oneok\r\n", 7) == 0);
 
+    // Full output queue rejects whole responses and records drop statistics.
     UART_Initialize();
     transmitted_count = 0;
     transmit_allowance = 0;
@@ -53,6 +55,7 @@ int main(void)
     assert(memcmp(transmitted, full, sizeof(full)) == 0);
     assert(memcmp(transmitted + sizeof(full), "endok\r\n", 7) == 0);
 
+    // Error and alarm formatting succeeds; oversized printf output is rejected.
     UART_Initialize();
     transmitted_count = 0;
     transmit_allowance = sizeof(transmitted);

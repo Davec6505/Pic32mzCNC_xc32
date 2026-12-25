@@ -2,34 +2,14 @@
 
 #include <math.h>
 
-#define DDS_PHASE_MODULUS 4294967296.0
 
-#define DDS_SMOOTHSTEP_LUT_SIZE 256U
+#define PLANNER_MAX_BLOCK_ENTRIES 4U
 
-static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
-    0, 3, 12, 27, 48, 75, 107, 145, 189, 239, 294, 355, 422, 494, 571, 654,
-    742, 835, 934, 1037, 1146, 1260, 1379, 1503, 1632, 1766, 1905, 2049, 2197, 2350, 2508, 2670,
-    2837, 3009, 3185, 3365, 3550, 3739, 3932, 4130, 4332, 4538, 4748, 4962, 5180, 5402, 5628, 5858,
-    6092, 6330, 6571, 6816, 7064, 7316, 7572, 7831, 8094, 8360, 8629, 8901, 9177, 9456, 9739, 10024,
-    10312, 10604, 10898, 11195, 11495, 11798, 12104, 12412, 12724, 13037, 13354, 13673, 13994, 14318, 14644, 14973,
-    15303, 15637, 15972, 16309, 16649, 16991, 17334, 17680, 18027, 18377, 18728, 19081, 19436, 19792, 20150, 20510,
-    20871, 21234, 21598, 21964, 22331, 22699, 23068, 23439, 23811, 24184, 24558, 24933, 25309, 25686, 26064, 26442,
-    26822, 27202, 27583, 27964, 28346, 28729, 29112, 29496, 29880, 30264, 30649, 31033, 31419, 31804, 32189, 32575,
-    32960, 33346, 33731, 34116, 34502, 34886, 35271, 35655, 36039, 36423, 36806, 37189, 37571, 37952, 38333, 38713,
-    39093, 39471, 39849, 40226, 40602, 40977, 41351, 41724, 42096, 42467, 42836, 43204, 43571, 43937, 44301, 44664,
-    45025, 45385, 45743, 46099, 46454, 46807, 47158, 47508, 47855, 48201, 48544, 48886, 49226, 49563, 49898, 50232,
-    50562, 50891, 51217, 51541, 51862, 52181, 52498, 52811, 53123, 53431, 53737, 54040, 54340, 54637, 54931, 55223,
-    55511, 55796, 56079, 56358, 56634, 56906, 57175, 57441, 57704, 57963, 58219, 58471, 58719, 58964, 59205, 59443,
-    59677, 59907, 60133, 60355, 60573, 60787, 60997, 61203, 61405, 61603, 61796, 61985, 62170, 62350, 62526, 62698,
-    62865, 63027, 63185, 63338, 63486, 63630, 63769, 63903, 64032, 64156, 64275, 64389, 64498, 64601, 64700, 64793,
-    64881, 64964, 65041, 65113, 65180, 65241, 65296, 65346, 65390, 65428, 65460, 65487, 65508, 65523, 65532, 65535
-};
 
 
 static planner_buffer_t planner_buffer;
-/**
- * @brief Initialize the motion planner.
- */
+static bool planner_buffer_enqueue_entries(const motion_plan_segment_t* entries,
+                                           uint32_t count);
 
 bool planner_buffer_init(const float machine_position[AXIS_COUNT])
 {
@@ -45,176 +25,157 @@ bool planner_buffer_init(const float machine_position[AXIS_COUNT])
 
     planner_buffer.read_index = 0U;
     planner_buffer.write_index = 0U;
+    planner_buffer.flags = 0U;
 
     return true;
 }
 
 
-/**
- * @brief Calculate the DDS increment after completed master step events.
- * @param start_dds Starting DDS increment.
- * @param end_dds Ending DDS increment.
- * @param completed_steps Number of completed steps within the ramp.
- * @param ramp_steps Total number of steps in the ramp.
- * @return DDS increment for the next event.
- */
-uint32_t planner_dds_at_step(uint32_t start_dds, uint32_t end_dds,
-                             uint32_t completed_steps, uint32_t ramp_steps)
-{
-    if (ramp_steps == 0U || completed_steps >= ramp_steps)
-        return end_dds;
-
-    uint32_t index = (uint32_t)(((uint64_t)completed_steps *
-        (DDS_SMOOTHSTEP_LUT_SIZE - 1U)) / ramp_steps);
-    int64_t delta = (int64_t)end_dds - (int64_t)start_dds;
-    int64_t adjustment = ((int64_t)dds_smoothstep_lut[index] * delta) / 65536LL;
-    return (uint32_t)((int64_t)start_dds + adjustment);
-}
 
 
-/**
- * @brief Create a motion plan based on the given request.
- * @param plan Pointer to the motion plan segment to be filled.
- * @return true if the plan was successfully created, false otherwise.
- */
+
 planner_result_t planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan, double update_frequency){
-   double path_length;
-
-
-   
     if (block == NULL || plan == NULL || !isfinite(update_frequency) || update_frequency <= 0.0)
         return PLANNER_RESULT_ERROR;
 
+    bool has_accessory = bit_istrue(block->flags, GCODE_SPINDLE_ACTION | GCODE_COOLANT_ACTION);
+    bool has_dwell = bit_istrue(block->flags, GCODE_DWELL_ACTION);
+    bool has_program_flow = bit_istrue(block->flags, GCODE_PROGRAM_FLOW_ACTION);
+    bool has_actions = has_accessory || has_dwell || has_program_flow;
+    if (has_dwell && (!isfinite(block->dwell_seconds) || block->dwell_seconds < 0.0f))
+        return PLANNER_RESULT_ERROR;
+    if (has_accessory && (!isfinite(block->modal.spindle_speed) || block->modal.spindle_speed < 0.0f))
+        return PLANNER_RESULT_ERROR;
+    if (block->modal.motion != G0 && block->modal.motion != G1 &&
+        block->modal.motion != G2 && block->modal.motion != G3 && block->modal.motion != G80)
+        return PLANNER_RESULT_UNSUPPORTED_MOTION;
+    if (block->modal.motion == G80 && block->axis_words != 0U)
+        return PLANNER_RESULT_UNSUPPORTED_MOTION;
+
+    bool is_arc = block->modal.motion == G2 || block->modal.motion == G3;
+    if (is_arc || bit_istrue(planner_buffer.flags, PLANNER_DEFER_KINEMATICS)) {
+        motion_plan_segment_t command = {0};
+        command.type = is_arc ? PLANNER_BLOCK_ARC : PLANNER_BLOCK_COMMAND;
+        command.flags = block->flags & GCODE_LINE_NUMBER_PRESENT;
+        command.line_number = block->line_number;
+        command.command = *block;
+        if (!planner_buffer_enqueue_entries(&command, 1U))
+            return PLANNER_RESULT_FULL;
+        bit_true(planner_buffer.flags, PLANNER_DEFER_KINEMATICS);
+        *plan = command;
+        return PLANNER_RESULT_PLANNED;
+    }
+
+    bool calculate_motion = block->modal.motion != G80 &&
+        !(has_actions && block->axis_words == 0U);
     float target_position[AXIS_COUNT];
-
-     motion_target_result_t target_result = 
-            GCODE_CalculateMotionTarget(block, planner_buffer.planned_position,target_position);
-
-    if (target_result == MOTION_TARGET_INVALID)
-        return PLANNER_RESULT_INVALID_TARGET;
-
-    if (target_result != MOTION_TARGET_OK)
-        return PLANNER_RESULT_ERROR;
-
-    const CNC_Settings* settings = SETTINGS_GetCurrent();
-
-    // Initialize candidate motion plan segment with default of 0 values.
     motion_plan_segment_t candidate = {0};
+    bool has_motion = false;
 
-    planner_geometry_result_t geometry_result =  planner_calculate_geometry(
-                                                        planner_buffer.planned_position,
-                                                        target_position,
-                                                        settings->steps_per_mm,
-                                                        &candidate.cruise);
+    if (calculate_motion) {
+        motion_target_result_t target_result =
+            GCODE_CalculateMotionTarget(block, planner_buffer.planned_position, target_position);
+        if (target_result == MOTION_TARGET_INVALID)
+            return PLANNER_RESULT_INVALID_TARGET;
+        if (target_result != MOTION_TARGET_OK)
+            return PLANNER_RESULT_ERROR;
 
-    if (geometry_result == PLANNER_GEOMETRY_INVALID_MOVE)
-        return PLANNER_RESULT_INVALID_TARGET;
+        const CNC_Settings* settings = SETTINGS_GetCurrent();
+        planner_geometry_result_t geometry_result = planner_calculate_geometry(
+            planner_buffer.planned_position, target_position, settings->steps_per_mm,
+            &candidate.cruise);
+        if (geometry_result == PLANNER_GEOMETRY_INVALID_MOVE)
+            return PLANNER_RESULT_INVALID_TARGET;
+        if (geometry_result != PLANNER_GEOMETRY_OK)
+            return PLANNER_RESULT_ERROR;
 
-    if (geometry_result != PLANNER_GEOMETRY_OK)
-        return PLANNER_RESULT_ERROR;
+        if (block->modal.motion == G1 &&
+            (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
+            return PLANNER_RESULT_INVALID_FEED;
 
-    //G0 ||  G1
-    if (block->modal.motion != G0 && block->modal.motion != G1)
-        return PLANNER_RESULT_UNSUPPORTED_MOTION;
+        has_motion = candidate.cruise.total_steps != 0U;
+        if (has_motion) {
+            double max_step_rate;
+            double max_step_acceleration;
+            if (!planner_calculate_axis_limits(&candidate.cruise, settings,
+                                               &max_step_rate, &max_step_acceleration))
+                return PLANNER_RESULT_ERROR;
 
-    //G1 with Feedrate
-    if (block->modal.motion == G1 && (!isfinite(block->modal.feed_rate) || block->modal.feed_rate <= 0.0f))
-        return PLANNER_RESULT_INVALID_FEED;
+            double nominal_step_rate = max_step_rate;
+            if (block->modal.motion == G1) {
+                double feed_step_rate;
+                if (block->modal.feed_mode == G93) {
+                    feed_step_rate = (double)block->modal.feed_rate *
+                                     candidate.cruise.total_steps / 60.0;
+                    if (!isfinite(feed_step_rate) || feed_step_rate <= 0.0)
+                        return PLANNER_RESULT_ERROR;
+                } else {
+                    double path_length;
+                    if (!planner_calculate_path_length(&candidate.cruise, settings->steps_per_mm, &path_length) ||
+                        !planner_calculate_feed_step_rate(block->modal.feed_rate, path_length,
+                                                          candidate.cruise.total_steps, &feed_step_rate))
+                        return PLANNER_RESULT_ERROR;
+                }
+                if (planner_feed_below_dds_resolution(feed_step_rate, update_frequency))
+                    return PLANNER_RESULT_UNSUPPORTED_FEED;
+                nominal_step_rate = planner_limit_step_rate(feed_step_rate, max_step_rate);
+                if (nominal_step_rate <= 0.0)
+                    return PLANNER_RESULT_ERROR;
+            }
 
-    if (candidate.cruise.total_steps == 0U) {
+            nominal_step_rate = planner_limit_step_rate(nominal_step_rate,
+                                                         update_frequency / DDS_MIN_TICKS_PER_STEP);
+            if (!planner_step_rate_to_dds(nominal_step_rate, update_frequency,
+                                          &candidate.cruise.nominal_step_rate_dds))
+                return PLANNER_RESULT_ERROR;
+            if (!isfinite(max_step_acceleration) || max_step_acceleration < 1.0 ||
+                max_step_acceleration > (double)UINT32_MAX)
+                return PLANNER_RESULT_ERROR;
+            candidate.cruise.max_acceleration_steps_per_s2 = (uint32_t)max_step_acceleration;
+            candidate.cruise.cruise_steps = candidate.cruise.total_steps;
+        }
+    }
+
+    motion_plan_segment_t entries[PLANNER_MAX_BLOCK_ENTRIES] = {0};
+    uint32_t count = 0U;
+    if (has_accessory) {
+        entries[count].type = PLANNER_BLOCK_ACCESSORY;
+        entries[count].flags = block->flags & (GCODE_SPINDLE_ACTION | GCODE_COOLANT_ACTION);
+        entries[count].spindle = block->modal.spindle;
+        entries[count].coolant = block->modal.coolant;
+        entries[count].spindle_speed = block->modal.spindle_speed;
+        count++;
+    }
+    if (has_dwell) {
+        entries[count].type = PLANNER_BLOCK_DWELL;
+        entries[count].dwell_seconds = block->dwell_seconds;
+        count++;
+    }
+    uint32_t motion_index = count;
+    if (has_motion)
+        entries[count++] = candidate;
+    if (has_program_flow) {
+        entries[count].type = PLANNER_BLOCK_PROGRAM_FLOW;
+        entries[count].program_flow = block->program_flow;
+        count++;
+    }
+    for (uint32_t i = 0U; i < count; i++) {
+        entries[i].line_number = block->line_number;
+        if (bit_istrue(block->flags, GCODE_LINE_NUMBER_PRESENT))
+            bit_true(entries[i].flags, GCODE_LINE_NUMBER_PRESENT);
+    }
+    if (count != 0U && !planner_buffer_enqueue_entries(entries, count))
+        return PLANNER_RESULT_FULL;
+
+    if (count != 0U)
+        *plan = entries[has_motion ? motion_index : 0U];
+    if (calculate_motion)
         memcpy(planner_buffer.planned_position, target_position, sizeof(planner_buffer.planned_position));
-        return PLANNER_RESULT_NO_MOTION;
-    }
-
-    if (!planner_calculate_path_length(&candidate.cruise,settings->steps_per_mm,&path_length))
-        return PLANNER_RESULT_ERROR;
-
-
-    double max_step_rate;
-    double max_step_acceleration;
-
-    if (!planner_calculate_axis_limits(&candidate.cruise, settings,&max_step_rate, &max_step_acceleration))
-        return PLANNER_RESULT_ERROR;
-
-    double nominal_step_rate = max_step_rate;
-
-    if (block->modal.motion == G1) { /* G1 */
-        double feed_step_rate;
-
-        if (!planner_calculate_feed_step_rate(block->modal.feed_rate, path_length, candidate.cruise.total_steps, &feed_step_rate))
-            return PLANNER_RESULT_ERROR;
-
-        nominal_step_rate = planner_limit_step_rate(feed_step_rate, max_step_rate);
-
-        if (nominal_step_rate <= 0.0)
-            return PLANNER_RESULT_ERROR;
-
-    } else if (block->modal.motion != G0) { /* Not G0 */
-        return PLANNER_RESULT_UNSUPPORTED_MOTION;
-    }
-
-    nominal_step_rate = planner_limit_step_rate(nominal_step_rate, update_frequency / DDS_MIN_TICKS_PER_STEP);
-
-    if (!planner_step_rate_to_dds(nominal_step_rate, update_frequency,&candidate.cruise.nominal_step_rate_dds))
-        return PLANNER_RESULT_ERROR;
-
-    if (!isfinite(max_step_acceleration) || max_step_acceleration < 1.0 ||max_step_acceleration > (double)UINT32_MAX)
-            return PLANNER_RESULT_ERROR;
-    
-    candidate.cruise.max_acceleration_steps_per_s2 = (uint32_t)max_step_acceleration;
-    candidate.cruise.cruise_steps = candidate.cruise.total_steps;
-
-    if (planner_buffer_count() >= PLANNER_BUFFER_SIZE)
-        return PLANNER_RESULT_FULL;
-    
-    if (!planner_buffer_enqueue(&candidate))
-        return PLANNER_RESULT_FULL;
-
-    *plan = candidate;
-    memcpy(planner_buffer.planned_position, target_position,sizeof(planner_buffer.planned_position));
-    
-    return PLANNER_RESULT_PLANNED;
+    return count != 0U ? PLANNER_RESULT_PLANNED : PLANNER_RESULT_NO_MOTION;
 }
 
-/**
- * @brief Calculate the path length of a motion plan.
- *
- * @param geometry Pointer to the motion plan geometry.
- * @param steps_per_unit Steps per unit for each axis.
- * @param path_length Pointer to the variable to store the calculated path length.
- * @return true if the path length was successfully calculated, false otherwise.
- */
-bool planner_calculate_path_length(const motion_plan_t* geometry,const float steps_per_unit[AXIS_COUNT], double* path_length)
-{
-    if (geometry == NULL || steps_per_unit == NULL || path_length == NULL)
-        return false;
 
-    double length = 0.0;
 
-    for (unsigned int axis = 0; axis < AXIS_COUNT; axis++) {
-        if (!isfinite(steps_per_unit[axis]) || steps_per_unit[axis] <= 0.0f)
-            return false;
-
-        double distance = (double)geometry->axis_steps[axis] / (double)steps_per_unit[axis];
-        length = hypot(length, distance);
-    }
-
-    if (!isfinite(length) || length <= 0.0)
-        return false;
-
-    *path_length = length;
-    return true;
-}
-
-/**
- * @brief Calculate the axis limits for a motion plan.
- *
- * @param geometry Pointer to the motion plan geometry.
- * @param settings Pointer to the CNC settings.
- * @param max_step_rate Pointer to the variable to store the maximum step rate.
- * @param max_step_acceleration Pointer to the variable to store the maximum step acceleration.
- * @return true if the axis limits were successfully calculated, false otherwise.
- */
 bool planner_calculate_axis_limits(const motion_plan_t* geometry,
                                    const CNC_Settings* settings,
                                    double* max_step_rate,
@@ -267,23 +228,6 @@ bool planner_calculate_axis_limits(const motion_plan_t* geometry,
 }
 
 
-bool planner_calculate_feed_step_rate(float feed_rate, double path_length,
-                                      uint32_t total_steps, double* step_rate)
-{
-    if (step_rate == NULL || !isfinite(feed_rate) || feed_rate <= 0.0f ||
-        !isfinite(path_length) || path_length <= 0.0 || total_steps == 0U)
-        return false;
-
-    double calculated = ((double)feed_rate / 60.0) *
-                        (double)total_steps / path_length;
-
-    if (!isfinite(calculated) || calculated <= 0.0)
-        return false;
-
-    *step_rate = calculated;
-    return true;
-}
-
 double planner_limit_step_rate(double requested_step_rate,double axis_limit)
 {
     if (!isfinite(requested_step_rate) || requested_step_rate <= 0.0 ||
@@ -293,34 +237,27 @@ double planner_limit_step_rate(double requested_step_rate,double axis_limit)
     return min(requested_step_rate, axis_limit);
 }
 
-/**
- * @brief Enqueue a motion plan into the planner buffer.
- * @param plan Pointer to the motion plan to enqueue.
- * @return true if the plan was successfully enqueued, false otherwise.
- */
-bool planner_buffer_enqueue(const motion_plan_segment_t *plan){
-    if (plan == NULL) {
+static bool planner_buffer_enqueue_entries(const motion_plan_segment_t* entries,
+                                           uint32_t count)
+{
+    if (entries == NULL || count == 0U || count > PLANNER_BUFFER_SIZE)
         return false;
-    }
-
     uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
-    if (used >= PLANNER_BUFFER_SIZE) {
-        return false; // Buffer is full
+    if (used > PLANNER_BUFFER_SIZE || count > PLANNER_BUFFER_SIZE - used)
+        return false;
+
+    for (uint32_t i = 0U; i < count; i++) {
+        uint32_t slot = (planner_buffer.write_index + i) & (PLANNER_BUFFER_SIZE - 1U);
+        planner_buffer.blocks[slot] = entries[i];
     }
-
-    uint32_t slot = planner_buffer.write_index & (PLANNER_BUFFER_SIZE - 1U);
-    planner_buffer.blocks[slot] = *plan;
-    planner_buffer.write_index++;
-
+    planner_buffer.write_index += count;
     return true;
 }
 
-/**
- * @brief Peek at a motion plan in the planner buffer without dequeuing it.
- * @param offset Offset from the current read index.
- * @param plan Pointer to the motion plan pointer to be filled.
- * @return true if the plan was successfully peeked, false otherwise.
- */
+bool planner_buffer_enqueue(const motion_plan_segment_t *plan){
+    return planner_buffer_enqueue_entries(plan, 1U);
+}
+
 bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
     if (plan == NULL || offset >= planner_buffer_count()) {
         return false; // Offset out of range
@@ -333,27 +270,8 @@ bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
     return true;
 }
 
-bool planner_step_rate_to_dds(double step_rate, double update_frequency, uint32_t* dds_increment)
-{
-    if (dds_increment == NULL ||
-        !isfinite(step_rate) || step_rate <= 0.0 ||
-        !isfinite(update_frequency) || update_frequency <= 0.0)
-        return false;
 
-    double calculated =  step_rate * DDS_PHASE_MODULUS / update_frequency;
 
-    if (!isfinite(calculated) || calculated < 0.5 || calculated > (double)UINT32_MAX)
-        return false;
-
-    *dds_increment = (uint32_t)llround(calculated);
-    return true;
-}
-
-/**
- * @brief Dequeue a motion plan from the planner buffer.
- * @param destination Pointer to the motion plan to be filled with the dequeued plan.
- * @return true if the plan was successfully dequeued, false otherwise.
- */
 bool planner_buffer_dequeue(motion_plan_segment_t *destination){
     if (destination == NULL ||
         planner_buffer.read_index == planner_buffer.write_index) {
@@ -367,10 +285,6 @@ bool planner_buffer_dequeue(motion_plan_segment_t *destination){
     return true;
 }
 
-/**
- * @brief Get the number of motion plans currently in the planner buffer.
- * @return Number of motion plans in the buffer.
- */
 uint8_t planner_buffer_count(void){
     uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
     return (uint8_t)used;

@@ -121,30 +121,80 @@ typedef enum {
     SETTINGS_STORAGE_ERROR
 } SETTINGS_INIT_STATUS;
 
-// Function prototypes
+typedef enum {
+    SETTINGS_RESTORE_SETTINGS,
+    SETTINGS_RESTORE_PARAMETERS,
+    SETTINGS_RESTORE_ALL
+} SETTINGS_RESTORE_GROUP;
+
+/** Initialize NVM access and load valid settings, or retain defaults on failure.
+ * The return value distinguishes loaded settings, defaults, and storage errors.
+ */
 SETTINGS_INIT_STATUS SETTINGS_Initialize(void);
+
+/** Load validated settings from flash; leave settings unchanged on failure. */
 bool SETTINGS_LoadFromFlash(CNC_Settings* settings);
+
+/** Erase, write, and verify settings in flash; return false on storage failure. */
 bool SETTINGS_SaveToFlash(const CNC_Settings* settings);
+
+/** Copy the default settings and their checksum into a non-null destination. */
 void SETTINGS_RestoreDefaults(CNC_Settings* settings);
+
+/** Persist one restore group and commit RAM only after a successful save.
+ * Restoring settings preserves unsaved RAM work offsets. A failed flash write
+ * can invalidate the saved record even though the RAM settings are unchanged.
+ */
+bool SETTINGS_RestoreGroup(SETTINGS_RESTORE_GROUP group);
+
+/** Validate and update one numbered setting in RAM; return false if invalid. */
 bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value);
+
+/** Read a numbered setting; return zero for a null settings pointer or unknown number. */
 float SETTINGS_GetValue(const CNC_Settings* settings, uint32_t parameter);
+
+/** Queue the GRBL settings listing and final ok; return false if it cannot be queued. */
 bool SETTINGS_PrintAll(const CNC_Settings* settings);
+
+/** Queue the GRBL version and build information; return false on output failure. */
 bool SETTINGS_PrintBuildInfo(void);
+
+/** Calculate the settings CRC over the fields preceding checksum. */
 uint32_t SETTINGS_CalculateCRC32(const CNC_Settings* settings);
+
+/** Return the mutable in-memory settings; changes are not automatically saved. */
 CNC_Settings* SETTINGS_GetCurrent(void);
 
 // Work coordinate system functions; values are in RAM only.
+/** Read a G54-G59 offset by index 0-5 into four required output pointers. */
 bool SETTINGS_GetWorkCoordinateSystem(uint8_t wcs_number, float* x, float* y, float* z, float* a);  // Get WCS (0=G54, 1=G55, etc.)
+
+/** Set an X/Y/Z/A work offset in RAM; return false for an invalid index. */
 bool SETTINGS_SetWorkCoordinateSystem(uint8_t wcs_number, float x, float y, float z, float a);     // Set WCS in RAM
+
+/** Read the temporary G92 offset; individual null output pointers are ignored. */
 void SETTINGS_GetG92Offset(float* x, float* y, float* z, float* a);                                // Get G92 offset
+
+/** Set the temporary X/Y/Z/A G92 offset in RAM. */
 void SETTINGS_SetG92Offset(float x, float y, float z, float a);                                   // Set G92 offset
+
+/** Return the in-memory tool length offset. */
 float SETTINGS_GetToolLengthOffset(void);                                                // Get TLO
+
+/** Persist a tool length offset and update RAM only after a successful save. */
 bool SETTINGS_SetToolLengthOffset(float offset);                                         // Set TLO
 
 // G28 / G30 stored machine positions
+/** Copy the stored G28 X/Y/Z/A position into the required output array. */
 void SETTINGS_GetG28Position(float out[4]);               // Get stored G28 machine position
+
+/** Persist a G28 position and update RAM only after a successful save. */
 bool SETTINGS_SetG28Position(const float pos[4]);         // Save current pos as G28 (persists to NVM)
+
+/** Copy the stored G30 X/Y/Z/A position into the required output array. */
 void SETTINGS_GetG30Position(float out[4]);               // Get stored G30 machine position
+
+/** Persist a G30 position and update RAM only after a successful save. */
 bool SETTINGS_SetG30Position(const float pos[4]);         // Save current pos as G30 (persists to NVM)
 
 #endif // SETTINGS_H

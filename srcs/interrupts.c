@@ -10,9 +10,10 @@
 #include <xc.h>
 #include <sys/attribs.h>
 #include "peripheral/plib_coretimer.h"
-#include "peripheral/uart4.h"
+#include "peripheral/uart2.h"
 #include "peripheral/tmr1.h"
 #include "peripheral/plib_nvm.h"
+#include "motion/stepper.h"
 
 
 void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl7SRS) CORE_TIMER_Handler(void)
@@ -20,19 +21,19 @@ void __attribute__((used)) __ISR(_CORE_TIMER_VECTOR, ipl7SRS) CORE_TIMER_Handler
     CORE_TIMER_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART4_RX_VECTOR, IPL2SRS) UART4_RX_Handler(void)
+void __attribute__((used)) __ISR(_UART2_RX_VECTOR, IPL2SRS) UART2_RX_Handler(void)
 {
-    UART4_RX_InterruptHandler();
+    UART2_RX_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART4_TX_VECTOR, IPL2SRS) UART4_TX_Handler (void)
+void __attribute__((used)) __ISR(_UART2_TX_VECTOR, IPL2SRS) UART2_TX_Handler (void)
 {
-    UART4_TX_InterruptHandler();
+    UART2_TX_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART4_FAULT_VECTOR, IPL2SRS) UART4_FAULT_Handler (void)
+void __attribute__((used)) __ISR(_UART2_FAULT_VECTOR, IPL2SRS) UART2_FAULT_Handler (void)
 {
-    UART4_FAULT_InterruptHandler();
+    UART2_FAULT_InterruptHandler();
 }
 
 void __attribute__((used)) __ISR(_TIMER_1_VECTOR, IPL5SRS) TMR1_Handler(void)
@@ -43,4 +44,24 @@ void __attribute__((used)) __ISR(_TIMER_1_VECTOR, IPL5SRS) TMR1_Handler(void)
 void __attribute__((used)) __ISR(_FLASH_CONTROL_VECTOR, IPL1SRS) FLASH_CONTROL_Handler(void)
 {
     NVM_InterruptHandler();
+}
+
+void __attribute__((used)) __ISR(_OUTPUT_COMPARE_5_VECTOR, IPL3SRS) OC5_Handler(void)
+{
+    STEPPER_InterruptHandler(AXIS_X);
+}
+
+void __attribute__((used)) __ISR(_OUTPUT_COMPARE_2_VECTOR, IPL3SRS) OC2_Handler(void)
+{
+    STEPPER_InterruptHandler(AXIS_Y);
+}
+
+void __attribute__((used)) __ISR(_OUTPUT_COMPARE_7_VECTOR, IPL3SRS) OC7_Handler(void)
+{
+    STEPPER_InterruptHandler(AXIS_Z);
+}
+
+void __attribute__((used)) __ISR(_OUTPUT_COMPARE_3_VECTOR, IPL3SRS) OC3_Handler(void)
+{
+    STEPPER_InterruptHandler(AXIS_A);
 }

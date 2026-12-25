@@ -14,10 +14,15 @@ typedef struct {
     bool overflow;
 } TokenArray;
 
-/* On overflow, no tokens are returned and overflow is set. */
+/** Tokenize a G-code line. On invalid input or overflow, return zero, clear
+ * the token count, and set overflow when token_array is non-null.
+ */
 uint32_t UTILS_TokenizeGcodeLine(const char* str, TokenArray* token_array);
+/** Return true when token starts with a supported comment marker. */
 bool UTILS_IsComment(const char* token);
+/** Return true for a null, empty, or whitespace-only string. */
 bool UTILS_IsEmptyString(const char* str);
+/** Return the string length up to max_len, or zero for a null string. */
 uint32_t UTILS_SafeStrlen(const char* str, uint32_t max_len);
 
 typedef struct {
@@ -34,8 +39,11 @@ typedef enum {
     UTILS_EDGE_FALLING
 } UTILS_Edge;
 
-/* now is a free-running 32-bit counter sampled at least once per wrap. */
+/** Reset a debounce state to the supplied stable input level. */
 void UTILS_DebounceReset(UTILS_DebounceState* state, bool initial);
+/** Sample an input and return an edge after it remains stable for debounce_ticks.
+ * now is a free-running 32-bit counter sampled at least once per wrap.
+ */
 UTILS_Edge UTILS_DebounceUpdate(UTILS_DebounceState* state, bool input,
                                 uint32_t now, uint64_t debounce_ticks);
 

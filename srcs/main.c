@@ -16,6 +16,7 @@
 #include "globals.h"
 #include "gcode/gcode_parser.h"
 #include "peripheral/tmr1.h"
+#include "motion/stepper.h"
 
 
 // CORETIMER ISR @ 10ms intervals
@@ -62,25 +63,29 @@ int main(void) {
 
     GCODE_Initialize();
     if (!GCODE_SynchronizePlanner())
-        cnc_runtime.state = STATE_ALARM;
+        GCODE_EnterCriticalAlarm();
+
+    const double update_frequency = TMR1_UpdateFrequencyGet();
 
     while (1) {
 
-        if(global_clk.m_flags & (1<<2) && !LED2_Get()) {
-            LED2_Set();
+        if(global_clk.m_flags & (1<<2) && !LED2_Input) {
+            LED2_Set = LED2_Mask;
         }
-        else if(!(global_clk.m_flags & (1<<2)) && LED2_Get()) {
-            LED2_Clear();
+        else if(!(global_clk.m_flags & (1<<2)) && LED2_Input) {
+            LED2_Clear = LED2_Mask;
         }
 
  
 
-      GCODE_Tasks();
+      STEPPER_ServiceIdle();
+      GCODE_Tasks(update_frequency);
+      (void)GCODE_ServiceDirectMotion();
 
       if (GCODE_HasAlarm()) {
-        LED1_Set();
+        LED1_Set = LED1_Mask;
       } else {
-        LED1_Clear();
+        LED1_Clear = LED1_Mask;
       }
 
 

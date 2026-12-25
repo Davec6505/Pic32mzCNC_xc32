@@ -2,10 +2,10 @@
 #include <sys/attribs.h>
 #include "globals.h"
 #include "pins.h"
-#include "uart4.h"
+#include "uart2.h"
 #include "peripheral/plib_coretimer.h"
 #include "peripheral/tmr1.h"
-
+#include "peripheral/ocr.h"
 
 /*** DEVCFG0 ***/
 #pragma config DEBUG =      OFF
@@ -65,7 +65,7 @@
 
 /**
  * Configure Peripheral Bus Clocks (PIC32MZ)
- * Called early in startup before main()
+ * Called by Config() during startup.
  */
 void configure_peripheral_clocks(void) {
     // Unlock system
@@ -117,7 +117,11 @@ void configure_peripheral_clocks(void) {
     PMD5 = 0x301f3f35U;
     PMD6 = 0x10830001U;
     PMD7 = 0x500000U;
+    PMD3CLR = _PMD3_OC2MD_MASK | _PMD3_OC3MD_MASK | _PMD3_OC5MD_MASK |
+              _PMD3_OC6MD_MASK | _PMD3_OC7MD_MASK | _PMD3_OC8MD_MASK;
+    PMD5CLR = _PMD5_U2MD_MASK;
     CFGCONbits.PMDLOCK = 1;
+    CFGCONbits.OCACLK = 1;
 
     // Lock system
     SYSKEY = 0x33333333;
@@ -132,16 +136,16 @@ void configure_peripheral_clocks(void) {
 
 }
 
-
 void Config(void) {
 
     __builtin_disable_interrupts();
 
     configure_peripheral_clocks();
+    OCR_Initialize();
     PINS_Initialize();
     CORETIMER_Initialize();
     TMR1_Initialize();
-    UART4_Initialize();
+    UART2_Initialize();
 
     IEC5CLR = _IEC5_FCEIE_MASK;
     IFS5CLR = _IFS5_FCEIF_MASK;

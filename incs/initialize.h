@@ -11,13 +11,14 @@
  * @brief System initialization header file
  */
 
- #include "uart4.h"
+ #include "uart2.h"
  #include "plib_coretimer.h"
  #include "pins.h"
 
 #define SYS_CLK_FREQ 200000000UL   // System clock frequency (Hz) - 200MHz
 
 
+/** Configure clocks, pins, and peripherals for the controller. */
 void Config(void);
 
 #endif // INITIALIZE_H

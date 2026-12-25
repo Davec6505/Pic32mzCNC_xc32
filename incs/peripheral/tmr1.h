@@ -8,8 +8,8 @@
  /**
   * @brief Calculation for PR1 based on desired period and prescaler
   * PR1 = (DesiredPeriod * Fcy) / Prescaler - 1
-  * For example, for a 1ms period with Fcy = 50MHz and Prescaler = 64:
-  * PR1 = ((0.01 * 50000000) / 64) - 1 = 7937- 1 ≈ 7936
+  * For a 10 us period with a 50 MHz timer clock and prescaler of 1:
+  * PR1 = (0.000010 * 50000000 / 1) - 1 = 499
   *
 */
 
@@ -46,28 +46,29 @@ typedef struct
 
 }TMR1_TIMER_OBJECT;
 
+/** Configure Timer1, its 10 us period, and its interrupt. */
 void TMR1_Initialize(void);
-
+/** Start Timer1. */
 void TMR1_Start(void);
-
+/** Stop Timer1. */
 void TMR1_Stop(void);
-
+/** Write the period register. The step-update period is intended to remain fixed. */
 void TMR1_PeriodSet(uint16_t period);
-
+/** Return the current period register value. */
 uint16_t TMR1_PeriodGet(void);
-
+/** Return the current Timer1 counter value. */
 uint16_t TMR1_CounterGet(void);
-
+/** Return the configured timer input clock after the prescaler, in Hz. */
 uint32_t TMR1_FrequencyGet(void);
-
+/** Return the configured update rate in Hz: input clock / (period + 1). */
 double TMR1_UpdateFrequencyGet(void);
-
+/** Enable the Timer1 interrupt. */
 void TMR1_InterruptEnable(void);
-
+/** Disable the Timer1 interrupt. */
 void TMR1_InterruptDisable(void);
-
+/** Clear the Timer1 interrupt and invoke the registered callback, if any. */
 void TMR1_InterruptHandler(void);
-
+/** Register the Timer1 interrupt callback and its context. */
 void TMR1_CallbackRegister( TMR1_CALLBACK callback_fn, uintptr_t context );
 
 #endif // TMR1_H
