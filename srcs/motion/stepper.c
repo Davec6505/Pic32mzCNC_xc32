@@ -98,7 +98,7 @@ static void stepper_fault(void)
     bit_true(stepper_executor.events, STEPPER_EVENT_FAULT);
 }
 
-static bool stepper_arm_next(void)
+static bool stepper_arm_next(bool start_master)
 {
     stepper_interpolation_t interpolation = stepper_executor.interpolation;
     uint8_t axes;
@@ -117,11 +117,16 @@ static bool stepper_arm_next(void)
     stepper_executor.interpolation = interpolation;
     stepper_executor.pending_axes = axes;
 
-    if (bit_istrue(axes, bit(follower)) &&
-        !OCR_ArmPulse(follower,
-                      (uint16_t)(delay - STEPPER_FOLLOWER_MARGIN_TICKS), pulse))
+    if (start_master) {
+        if (!OCR_StartMaster(master, (uint16_t)delay,
+                             (uint16_t)stepper_executor.ramp.min_delay, pulse))
+            return false;
+    } else if (!OCR_UpdateMaster(master, (uint16_t)delay)) {
         return false;
-    return OCR_ArmPulse(master, (uint16_t)delay, pulse);
+    }
+
+    return bit_isfalse(axes, bit(follower)) ||
+           OCR_ArmFollower(master, follower, pulse);
 }
 
 stepper_start_result_t STEPPER_StartDirect(const int32_t axis_steps[AXIS_COUNT],
@@ -164,7 +169,8 @@ stepper_start_result_t STEPPER_StartDirect(const int32_t axis_steps[AXIS_COUNT],
         !STEPPER_PrepareRamp(interpolation.master_steps, step_rate, acceleration,
                              OCR_TIMER_FREQUENCY, &ramp) ||
         ramp.min_delay < (int32_t)pulse_ticks + STEPPER_FOLLOWER_MARGIN_TICKS +
-                         STEPPER_MIN_LOW_TICKS)
+                         STEPPER_MIN_LOW_TICKS ||
+        !OCR_MasterTimingSupported((uint16_t)ramp.min_delay, pulse_ticks))
         return STEPPER_START_INVALID;
 
     uint32_t interrupt_state = __builtin_disable_interrupts();
@@ -206,7 +212,7 @@ stepper_start_result_t STEPPER_StartDirect(const int32_t axis_steps[AXIS_COUNT],
     cnc_runtime.state = STATE_CYCLE;
     bool started = OCR_ClearInterrupt(interpolation.master_axis) &&
                    OCR_EnableInterrupt(interpolation.master_axis) &&
-                   stepper_arm_next();
+                   stepper_arm_next(true);
     if (!started)
         stepper_fault();
     __builtin_mtc0(12, 0, interrupt_state);
@@ -222,6 +228,11 @@ void STEPPER_InterruptHandler(E_AXIS axis)
         return;
 
     uint8_t pending = stepper_executor.pending_axes;
+    E_AXIS follower = stepper_executor.interpolation.follower_axis;
+    if (bit_istrue(pending, bit(follower)) && !OCR_FollowerComplete(follower)) {
+        stepper_fault();
+        return;
+    }
     for (unsigned int i = 0; i < AXIS_COUNT; i++) {
         if (bit_istrue(pending, bit(i)))
             cnc_runtime.position_steps[i] += stepper_executor.direction[i];
@@ -230,6 +241,10 @@ void STEPPER_InterruptHandler(E_AXIS axis)
 
     stepper_interpolation_t interpolation = stepper_executor.interpolation;
     if (interpolation.completed == interpolation.master_steps) {
+        if (!OCR_StopMasterAfterPulse(axis)) {
+            stepper_fault();
+            return;
+        }
         stepper_stop_outputs();
         cnc_runtime.state = STATE_IDLE;
         if (stepper_executor.idle_delay_ms == 0U)
@@ -247,6 +262,10 @@ void STEPPER_InterruptHandler(E_AXIS axis)
     stepper_ramp_t ramp = stepper_executor.ramp;
     if (bit_istrue(stepper_executor.events, STEPPER_EVENT_HOLD_DECEL) &&
         ramp.state == STEPPER_RAMP_STOP) {
+        if (!OCR_StopMasterAfterPulse(axis)) {
+            stepper_fault();
+            return;
+        }
         stepper_stop_outputs();
         bit_false(stepper_executor.events, STEPPER_EVENT_HOLD_REQUEST | STEPPER_EVENT_HOLD_DECEL);
         cnc_runtime.state = STATE_HOLD;
@@ -259,6 +278,10 @@ void STEPPER_InterruptHandler(E_AXIS axis)
             uint32_t decel_count = ramp.state == STEPPER_RAMP_ACCEL ?
                 (uint32_t)ramp.accel_count : ramp.max_step_limit;
             if (decel_count < 2U) {
+                if (!OCR_StopMasterAfterPulse(axis)) {
+                    stepper_fault();
+                    return;
+                }
                 stepper_stop_outputs();
                 bit_false(stepper_executor.events, STEPPER_EVENT_HOLD_REQUEST);
                 cnc_runtime.state = STATE_HOLD;
@@ -281,7 +304,7 @@ void STEPPER_InterruptHandler(E_AXIS axis)
     if (ramp.step_delay > stepper_executor.initial_delay)
         ramp.step_delay = stepper_executor.initial_delay;
     stepper_executor.ramp = ramp;
-    if (!stepper_arm_next())
+    if (!stepper_arm_next(false))
         stepper_fault();
 }
 
@@ -317,7 +340,7 @@ bool STEPPER_Resume(void)
     cnc_runtime.state = STATE_CYCLE;
     bool started = OCR_ClearInterrupt(interpolation.master_axis) &&
                    OCR_EnableInterrupt(interpolation.master_axis) &&
-                   stepper_arm_next();
+                   stepper_arm_next(true);
     if (!started)
         stepper_fault();
     __builtin_mtc0(12, 0, interrupt_state);

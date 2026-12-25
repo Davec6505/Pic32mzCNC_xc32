@@ -57,6 +57,12 @@ The output-compare timers use a 1:64 prescaler. At 50 MHz this is a
 1.28 microsecond tick, and a 16-bit timer spans about 83.89 milliseconds.
 The original timer register value selected 1:8, despite conflicting comments
 in the old source. Timer and pulse timing must be checked on the hardware.
+The master now runs in continuous output-compare mode and changes its timer
+period while running; follower axes still use single pulses. The master pulse
+crosses timer rollover, so its high time varies with speed rather than being
+fixed at `$0`. Inverted STEP pulses remain unsupported. The PIC32 timer manual
+cautions about updating the period while the timer is enabled; this arrangement
+and its timing guards have not been verified on hardware.
 
 ## UART2 receive
 

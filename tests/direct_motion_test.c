@@ -10,7 +10,7 @@
 
 CNC_RuntimeState cnc_runtime;
 clk global_clk;
-uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0CLR, IFS1CLR;
+uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0, IFS1, IFS0CLR, IFS1CLR;
 test_ipc3 IPC3bits;
 test_ipc4 IPC4bits;
 test_ipc6 IPC6bits;
@@ -23,6 +23,13 @@ uint32_t T2CONSET, T2CONCLR, T4CONSET, T4CONCLR;
 uint32_t T5CONSET, T5CONCLR, T6CONSET, T6CONCLR;
 uint32_t OC2R, OC2RS, OC3R, OC3RS, OC5R, OC5RS, OC7R, OC7RS;
 uint32_t LATASET, LATACLR, LATESET, LATECLR, LATGSET, LATGCLR;
+
+static void finish_x_step(void)
+{
+    TMR2 = OC5RS;
+    IFS0 = _IFS0_OC2IF_MASK;
+    STEPPER_InterruptHandler(AXIS_X);
+}
 
 static uint8_t input[1024];
 static size_t input_head, input_tail;
@@ -96,7 +103,7 @@ int main(void)
     assert(cnc_runtime.state == STATE_CYCLE);
     assert(strcmp(output, GRBL_OK) == 0);
     for (unsigned int i = 0; i < 100U; i++)
-        STEPPER_InterruptHandler(AXIS_X);
+        finish_x_step();
     assert(cnc_runtime.position_steps[AXIS_X] == 100);
     assert(cnc_runtime.position_steps[AXIS_Y] == 50);
 
@@ -109,13 +116,13 @@ int main(void)
     feed("!");
     service(3U);
     for (unsigned int i = 0; i < 100U && cnc_runtime.state == STATE_CYCLE; i++)
-        STEPPER_InterruptHandler(AXIS_X);
+        finish_x_step();
     assert(cnc_runtime.state == STATE_HOLD);
     feed("~");
     service(3U);
     assert(cnc_runtime.state == STATE_CYCLE);
     for (unsigned int i = 0; i < 1600U && cnc_runtime.state == STATE_CYCLE; i++)
-        STEPPER_InterruptHandler(AXIS_X);
+        finish_x_step();
     assert(cnc_runtime.state == STATE_IDLE);
     assert(cnc_runtime.position_steps[AXIS_X] == 1600);
     assert(cnc_runtime.position_steps[AXIS_Y] == 800);

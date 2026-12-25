@@ -31,7 +31,7 @@ uint8_t test_uart_read(void);
 #define _IFS4_U2TXIF_MASK     0x00080000U
 #define _IFS4_U2EIF_MASK      0x00020000U
 
-extern uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0CLR, IFS1CLR;
+extern uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0, IFS1, IFS0CLR, IFS1CLR;
 typedef struct { unsigned OC2IP, OC2IS; } test_ipc3;
 typedef struct { unsigned OC3IP, OC3IS; } test_ipc4;
 typedef struct { unsigned OC5IP, OC5IS; } test_ipc6;
@@ -98,10 +98,14 @@ extern uint32_t LATASET, LATACLR, LATESET, LATECLR, LATGSET, LATGCLR;
 #define _OC5CON_ON_MASK 0x8000U
 #define _OC7CON_ON_MASK 0x8000U
 #define _OC2CON_OCM2_MASK 0x04U
+#define _OC2CON_OCM0_MASK 0x01U
 #define _OC3CON_OCM2_MASK 0x04U
+#define _OC3CON_OCM0_MASK 0x01U
 #define _OC5CON_OCM2_MASK 0x04U
+#define _OC5CON_OCM0_MASK 0x01U
 #define _OC6CON_OCM2_MASK 0x04U
 #define _OC7CON_OCM2_MASK 0x04U
+#define _OC7CON_OCM0_MASK 0x01U
 #define _OC8CON_OCM2_MASK 0x04U
 #define _OC3CON_OCTSEL_MASK 0x08U
 #define _OC6CON_OCTSEL_MASK 0x08U

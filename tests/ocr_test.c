@@ -4,7 +4,7 @@
 #include "ocr.h"
 #include <xc.h>
 
-uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0CLR, IFS1CLR;
+uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0, IFS1, IFS0CLR, IFS1CLR;
 test_ipc3 IPC3bits;
 test_ipc4 IPC4bits;
 test_ipc6 IPC6bits;
