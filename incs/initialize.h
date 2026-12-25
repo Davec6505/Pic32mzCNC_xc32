@@ -11,7 +11,7 @@
  * @brief System initialization header file
  */
 
- #include "uart2.h"
+ #include "uart4.h"
  #include "plib_coretimer.h"
  #include "pins.h"
 

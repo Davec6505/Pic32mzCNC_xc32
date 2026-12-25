@@ -37,46 +37,39 @@ Generated: 11/24/2026, 6:59:57 AM
 
 ## Clicker2 board configuration
 
-The Clicker2 mapping uses UART2 TX on RE8 and RX on RE9. The original
-output-compare mapping is OC5/RD4 (X), OC2/RD5 (Y), OC7/RF0 (Z),
-OC3/RF1 (A), OC6/RG1 and OC8/RE3. Only X/Y/Z/A are motion axes.
-Their active-low enable pins start disabled.
+The GPIO and UART4 configuration is restored from commit `55bf55e`. It
+configures four LEDs on RA6, RA7, RE0 and RE1. Its UART4 setup specifies
+RG9 for RX and RE3 for TX; verify the PPS register values and wiring on the
+target before use.
 
-`pins.h` maps the board pins to XC32 registers using the original pin names.
-GPIO direction, initial levels, and PPS routing are configured in `pins.c`.
+`pins.h` maps the board pins to XC32 registers.
+GPIO direction, initial levels, and UART PPS routing are configured in `pins.c`.
 
-The direct executor connects G0/G1 commands to output-compare interrupts for
-up to two simultaneous axes, without a motion planner queue. Feed hold and
-resume are implemented. The output-compare channels start stopped; Timer1
-remains fixed at 10 microseconds. This path has only been tested using host
-register mocks, not motors or a PIC32. Do not connect machinery or rely on
-limit protection: board wiring, STEP/DIR waveforms, enable polarity and timing
-must first be verified on hardware.
+There is currently no motion executor. Motion and other machine actions are
+rejected until one is implemented. Timer1 remains fixed at 10 microseconds.
+The restored pin initialization must be checked against the actual hardware,
+including driver enable polarity. Do not connect machinery or rely on limit
+protection.
 
-The output-compare timers use a 1:64 prescaler. At 50 MHz this is a
-1.28 microsecond tick, and a 16-bit timer spans about 83.89 milliseconds.
-The original timer register value selected 1:8, despite conflicting comments
-in the old source. Timer and pulse timing must be checked on the hardware.
-
-## UART2 receive
+## UART4 receive
 
 The RX interrupt drains completed characters from the hardware FIFO whenever
 `URXDA` is set. `RIDLE` only indicates that a character is not currently being
 received; it is not a message-end signal. The interrupt stores bytes in a
 1024-byte ring with a usable capacity of 1023 bytes.
 
-One foreground consumer can call `UART2_ReadByte()` for a byte from 0 to 255
-(or -1 when empty), or `UART2_ReadBuffer()` for a bounded, immediate read.
-`UART2_ReadAvailable()` is a snapshot, not a message length. The receiver
-preserves raw bytes including NUL, newline, and real-time command characters;
-application code must interpret them.
+One foreground consumer can call `UART4_ReadByte()` for a byte from 0 to 255
+(or -1 when empty), or `UART4_ReadBuffer()` for a bounded, immediate read.
+`UART4_ReadAvailable()` is a snapshot, not a message length. The receiver
+intercepts real-time command characters and stores other bytes, including NUL
+and newline, in the ring.
 
-`UART2_RX_ErrorsGet()` reports sticky software overflow, hardware overrun,
-framing, and parity flags. `UART2_RX_ErrorsGetAndClear()` acknowledges the
+`UART4_RX_ErrorsGet()` reports sticky software overflow, hardware overrun,
+framing, and parity flags. `UART4_RX_ErrorsGetAndClear()` acknowledges the
 reported flags. Errors are not associated with individual bytes, and the
 application must decide how to recover from lost or corrupted data. The protocol
 latches an alarm on a receive error, discards buffered input and requires Ctrl-X
-to reset. LED1 indicates the alarm. `UART2_Write()` and `printf()` can still block
+to reset. LED1 indicates the alarm. `UART4_Write()` and `printf()` can still block
 if the TX ring fills.
 
 On Windows, with GCC, GNU Make, and an MSYS `sh.exe` on PATH, run `make test`
@@ -88,8 +81,8 @@ ANSI-color-capable terminal.
 For host-side receive tests, with GCC installed, run:
 
 ```
-gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart2_receive_test.c -o datasheets\.copilot\uart2_receive_test.exe
-.\datasheets\.copilot\uart2_receive_test.exe
+gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\uart4_receive_test.c -o datasheets\.copilot\uart4_receive_test.exe
+.\datasheets\.copilot\uart4_receive_test.exe
 ```
 
 These mock-register tests do not replace testing back-to-back input, receiver
@@ -117,13 +110,10 @@ gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\
 
 ## Protocol and settings status
 
-The UART2 protocol is not yet a complete GRBL or UGS implementation. G0/G1
-motion is accepted by the direct executor before it finishes executing; `ok`
-does not mean the motors have stopped. The executor rejects arcs, homing,
-jogging, dwell and accessory actions, moves involving more than two axes,
-inverted STEP pulses, and motion with hard or soft limits enabled. It also
-rejects timing values outside the output-compare timer range. Reported
-position is a software step count, not a measured or homed position.
+The UART4 protocol is not yet a complete GRBL or UGS implementation. Motion,
+homing, jogging, dwell and accessory actions are rejected while no executor
+is present. Reported position is a software step count, not a measured or
+homed position.
 
 Check mode validates command syntax and modal state without queuing commands,
 changing position, or calculating geometry and travel limits. It cannot yet
@@ -131,9 +121,8 @@ verify that a program is physically executable. Status reports include
 position and work offsets, with `$10` selecting machine or work coordinates
 and `$13` selecting reporting units. Startup blocks (`$N`) remain deferred.
 
-The output-compare ramp and interpolation have host tests, but hardware pulse
-timing and actual motor motion have not been verified. There is no look-ahead
-or planner queue in the direct execution path.
+The retained ramp and interpolation calculations have host tests but are not
+connected to hardware. Their existing ramp calculations use 16-bit delays.
 
 ```
 gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs -Iincs\motion tests\planner_test.c srcs\motion\planner.c -o datasheets\.copilot\planner_test.exe

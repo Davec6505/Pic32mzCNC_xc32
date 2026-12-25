@@ -62,7 +62,6 @@
 #define GRBL_MSG_CHECK_DISABLED "[MSG:Disabled]\r\nok\r\n"
 #define GRBL_MSG_UNLOCKED       "[MSG:Caution: Unlocked]\r\n" GRBL_OK
 #define GRBL_MSG_PLANNER_ERROR  "[MSG:Planner fault; reset required]\r\n" GRBL_ERROR_ALARM
-#define GRBL_MSG_MOTION_ERROR   "[MSG:Motion fault; reset required]\r\n" GRBL_ERROR_ALARM
 #define GRBL_BANNER_ABORT       GRBL_BANNER "ALARM:3\r\n"
 #define GRBL_MSG_RESTORE         "[MSG:Restoring defaults]\r\n" GRBL_OK
 #define GRBL_MSG_PROGRAM_END     "[MSG:Pgm End]\r\n" GRBL_OK
@@ -297,7 +296,7 @@ extern CNC_RuntimeState cnc_runtime;
 
 /** Retain a parsed block without performing motion calculations. */
 bool GCODE_QueuePendingCommand(void);
-bool GCODE_ServiceDirectMotion(void);
+bool GCODE_RejectUnavailableMotion(void);
 
 /** 
  * Macro to update a clock counter and toggle a flag when a certain number of ticks is reached

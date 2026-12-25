@@ -1,5 +1,5 @@
 #include "uart_utils.h"
-#include "uart2.h"
+#include "uart4.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -31,7 +31,7 @@ void UART_Initialize(void)
 
 void UART_Tasks(void)
 {
-    while (output_count != 0 && UART2_TryWriteByte(output_buffer[output_tail])) {
+    while (output_count != 0 && UART4_TryWriteByte(output_buffer[output_tail])) {
         output_tail = (output_tail + 1U) % UART_OUTPUT_BUFFER_SIZE;
         output_count--;
     }

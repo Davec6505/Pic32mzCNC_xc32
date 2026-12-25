@@ -1,9 +1,8 @@
 #include "gcode_parser.h"
-#include "uart2.h"
+#include "uart4.h"
 #include "uart_utils.h"
 #include "settings_nvm_mock.h"
 #include "planner.h"
-#include "stepper.h"
 
 #include <assert.h>
 #include <float.h>
@@ -26,25 +25,6 @@ static const char alarm_status[] =
     "<Alarm|MPos:0.000,0.000,0.000,0.000|WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n";
 #endif
 CNC_RuntimeState cnc_runtime;
-
-bool STEPPER_Abort(void) { return false; }
-void STEPPER_RequestHold(void) { }
-bool STEPPER_Resume(void) { return true; }
-bool STEPPER_TakeFault(void) { return false; }
-stepper_start_result_t STEPPER_StartDirect(const int32_t axis_steps[AXIS_COUNT],
-                                          double step_rate, double acceleration,
-                                          uint16_t pulse_ticks, uint8_t direction_invert,
-                                          bool enable_invert, uint32_t idle_delay_ms)
-{
-    (void)axis_steps;
-    (void)step_rate;
-    (void)acceleration;
-    (void)pulse_ticks;
-    (void)direction_invert;
-    (void)enable_invert;
-    (void)idle_delay_ms;
-    return STEPPER_START_OK;
-}
 
 #ifndef GCODE_REAL_PLANNER_TEST
 static uint8_t planner_used;
@@ -70,8 +50,8 @@ static gcode_motion_block mock_accepted_blocks[PLANNER_BUFFER_SIZE];
 #endif
 #endif
 
-int UART2_ReadAvailable(void) { return (int)(input_head - input_tail); }
-uint16_t UART2_ReadFree(void) { return 1023U; }
+int UART4_ReadAvailable(void) { return (int)(input_head - input_tail); }
+uint16_t UART4_ReadFree(void) { return 1023U; }
 
 #ifndef GCODE_REAL_PLANNER_TEST
 uint8_t planner_buffer_count(void) { return planner_used; }
@@ -127,31 +107,31 @@ static void service_pending_motion(void)
 }
 #endif
 
-int16_t UART2_ReadByte(void)
+int16_t UART4_ReadByte(void)
 {
     if (input_head == input_tail) return -1;
     uint8_t result = input[input_tail++];
     if (error_during_read) {
-        errors = UART2_RX_ERROR_FRAMING;
+        errors = UART4_RX_ERROR_FRAMING;
         error_during_read = false;
     }
     return result;
 }
-uint8_t UART2_RX_ErrorsGet(void) { return errors; }
-uint8_t UART2_RX_ErrorsGetAndClear(void)
+uint8_t UART4_RX_ErrorsGet(void) { return errors; }
+uint8_t UART4_RX_ErrorsGetAndClear(void)
 {
     uint8_t result = errors;
     errors = 0;
     error_during_read = false;
     return result;
 }
-uint8_t UART2_TakeRealtime(void)
+uint8_t UART4_TakeRealtime(void)
 {
     uint8_t result = realtime;
     realtime = 0;
     return result;
 }
-bool UART2_TryWriteByte(uint8_t byte)
+bool UART4_TryWriteByte(uint8_t byte)
 {
     if (allowance == 0) return false;
     assert(output_length < sizeof(output) - 1U);
@@ -1709,7 +1689,7 @@ int main(void)
     feed("$RST=*\n");
     run(100);
     assert(NVM_MockEraseCount() == 1U);
-    errors = UART2_RX_ERROR_FRAMING;
+    errors = UART4_RX_ERROR_FRAMING;
     run(20);
     assert(cnc_runtime.state == STATE_ALARM);
     allowance = sizeof(output) - 1U;
@@ -1835,7 +1815,7 @@ int main(void)
     assert(UART_Write(full_parser_queue, sizeof(full_parser_queue)));
     feed("$G\nG0X1\n");
     run(50);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_parser_queue, sizeof(full_parser_queue)) == 0);
@@ -1944,7 +1924,7 @@ int main(void)
     assert(UART_Write(full_status_queue, sizeof(full_status_queue)));
     feed("?G0X1\n");
     run(50);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_status_queue, sizeof(full_status_queue)) == 0);
@@ -1979,7 +1959,7 @@ int main(void)
     assert(UART_Write(full_settings_queue, sizeof(full_settings_queue)));
     feed("$$\nG0X1\n");
     run(50);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(memcmp(output, full_settings_queue, sizeof(full_settings_queue)) == 0);
@@ -1990,7 +1970,7 @@ int main(void)
     start();
     feed("$I\n");
     run(3);
-    errors = UART2_RX_ERROR_SOFTWARE_OVERFLOW;
+    errors = UART4_RX_ERROR_SOFTWARE_OVERFLOW;
     run(30);
     assert(strcmp(output, "[MSG:RX error; reset required]\r\n") == 0);
     assert(GCODE_HasAlarm());
@@ -2003,7 +1983,7 @@ int main(void)
     start();
     feed("G0X1");
     run(20);
-    errors = UART2_RX_ERROR_FRAMING;
+    errors = UART4_RX_ERROR_FRAMING;
     feed("0\n");
     run(30);
     assert(GCODE_HasAlarm());
@@ -2025,7 +2005,7 @@ int main(void)
     assert(UART_Write(full, sizeof(full)));
     feed("$I\nG0X1\n");
     run(50);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     allowance = sizeof(output) - 1U;
     run(300);
     assert(output_length == sizeof(full) + strlen(info) + strlen(GRBL_OK));
@@ -2040,7 +2020,7 @@ int main(void)
     feed("$I\n$C\nG0X1\n$C\nG0X2\n$C\nG0X3\n"
          "$C\nG0X4\n$C\nG0X5\n$C\nG0X6\n");
     run(300);
-    assert(UART2_ReadAvailable() > 0);
+    assert(UART4_ReadAvailable() > 0);
     assert(cnc_runtime.state == STATE_IDLE);
     allowance = sizeof(output) - 1U;
     run(500);
@@ -2050,7 +2030,7 @@ int main(void)
              info, command_group, command_group, command_group);
     assert(memcmp(output, full, sizeof(full)) == 0);
     assert(strcmp(output + sizeof(full), expected) == 0);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     assert(cnc_runtime.state == STATE_IDLE);
 
     // Reset while output is blocked discards queued commands and prevents a save.
@@ -2065,7 +2045,7 @@ int main(void)
     assert(UART_Write(full, sizeof(full)));
     feed("$I\n$C\n$100=99\n");
     run(50);
-    assert(UART2_ReadAvailable() == 0);
+    assert(UART4_ReadAvailable() == 0);
     assert(NVM_MockEraseCount() == 0);
     feed("\x18");
     run(20);

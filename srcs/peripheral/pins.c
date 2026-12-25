@@ -1,87 +1,225 @@
+#include <xc.h>
 #include "pins.h"
 
-#define PPS_U2RX_RE9 13U
-#define PPS_U2TX_RE8 2U
-#define PPS_OC2_RD5 11U
-#define PPS_OC3_RF1 11U
-#define PPS_OC5_RD4 11U
-#define PPS_OC6_RG1 12U
-#define PPS_OC7_RF0 12U
-#define PPS_OC8_RE3 12U
 
 void PPS_Setup(void)
 {
+    // Unlock system for PPS
     SYSKEY = 0x00000000;
     SYSKEY = 0xAA996655;
     SYSKEY = 0x556699AA;
 
-    CFGCONbits.IOLOCK = 0;
-    U2RXR = PPS_U2RX_RE9;
-    RPE8R = PPS_U2TX_RE8;
-    RPD4R = PPS_OC5_RD4;
-    RPD5R = PPS_OC2_RD5;
-    RPF0R = PPS_OC7_RF0;
-    RPF1R = PPS_OC3_RF1;
-    RPG1R = PPS_OC6_RG1;
-    RPE3R = PPS_OC8_RE3;
+    // Set RG9 as U4RX (function 6)
+    U4RXR = 0b0001; // RG9 = 0b1010 per datasheet Table 11-2
+    // Set RE3 as U4TX (output function 2)
+    RPE3R = 0b0010; // U4TX = 0100 per Table 11-4
 
-    CFGCONbits.IOLOCK = 1;
+
+    // Lock system
     SYSKEY = 0x33333333;
 }
 
 void PINS_Initialize(void)
 {
-    ANSELA = 0;
-    ANSELB = 0;
-    ANSELC = 0;
-    ANSELD = 0;
-    ANSELE = 0;
-    ANSELG = 0;
+    ANSELA = 0;  // Set all pins of Port A to digital mode
+    ANSELB = 0;  // Set all pins of Port B to digital mode
+    ANSELC = 0;  // Set all pins of Port C to digital mode
+    ANSELD = 0;  // Set all pins of Port D to digital mode
+    ANSELE = 0;  // Set all pins of Port E to digital mode
+    ANSELG = 0;  // Set all pins of Port G to digital mode
 
-    UART2_RX_Dir = 1;
-    UART2_TX_Dir = 0;
+    TRISGbits.TRISG9 = 1;  // Set RG9 as input (U4RX)
+    TRISEbits.TRISE3 = 0;  // Set RE3 as output (U4TX)
 
-    LED1 = 0;
-    LED2 = 0;
-    LED1_Dir = 0;
-    LED2_Dir = 0;
-    SW1_Dir = 1;
-    SW2_Dir = 1;
+    //LED1
+    TRISAbits.TRISA6 = 0;  // Set RA6 as output (example)
+    LATAbits.LATA6 = 0;  // Initial state for RA6
+    //LED2
+    TRISAbits.TRISA7 = 0;  // Set RA7 as output (example)
+    LATAbits.LATA7 = 0;  // Initial state for RA7
+    //LED3
+    TRISEbits.TRISE0 = 0;  // Set RE0 as output (example)
+    LATEbits.LATE0 = 0;  // Initial state for RE0
+    //LED4
+    TRISEbits.TRISE1 = 0;  // Set RE1 as output (example)
+    LATEbits.LATE1 = 0;  // Initial state for RE1
 
-    EN_StepX = 1;
-    EN_StepY = 1;
-    EN_StepZ = 1;
-    EN_StepA = 1;
-    EN_Step_PinDirX = 0;
-    EN_Step_PinDirY = 0;
-    EN_Step_PinDirZ = 0;
-    EN_Step_PinDirA = 0;
+    //SW1
+    TRISDbits.TRISD10 = 1;  // Set RD10 as input (SW1)
+    //SW2
+    TRISDbits.TRISD11 = 1;  // Set RD11 as input (SW2)
 
-    PLS_StepX = 0;
-    PLS_StepY = 0;
-    PLS_StepZ = 0;
-    PLS_StepA = 0;
-    OC6_PinLatch = 0;
-    OC8_PinLatch = 0;
-    PLS_Step_PinDirX = 0;
-    PLS_Step_PinDirY = 0;
-    PLS_Step_PinDirZ = 0;
-    PLS_Step_PinDirA = 0;
-    OC6_PinDir = 0;
-    OC8_PinDir = 0;
+    //X,Y,Z ENABLE
+    TRISFbits.TRISF3 = 0;  // Set RF3 as output (X ENABLE)
+    LATFbits.LATF3 = 0;  // Initial state for RF3
 
-    DIR_StepX = 0;
-    DIR_StepY = 0;
-    DIR_StepZ = 0;
-    DIR_StepA = 0;
-    DIR_Step_PinDirX = 0;
-    DIR_Step_PinDirY = 0;
-    DIR_Step_PinDirZ = 0;
-    DIR_Step_PinDirA = 0;
+    //X STEP
+    TRISDbits.TRISD0 = 0;  // Set RF12 as output (X STEP)
+    LATDbits.LATD0 = 0;  // Initial state for RF12
+    //Y STEP
+    TRISFbits.TRISF13 = 0;  // Set RF13 as output (Y STEP)
+    LATFbits.LATF13 = 0;  // Initial state for RF13
+    //Z STEP
+    TRISFbits.TRISF8 = 0;  // Set RF8 as output (Z STEP)
+    LATFbits.LATF8 = 0;  // Initial state for RF8
+    //A STEP
 
-    X_Min_Limit_Dir = 1;
-    Y_Min_Limit_Dir = 1;
-    Z_Min_Limit_Dir = 1;
+    //X DIR
+    TRISFbits.TRISF12 = 0;  // Set RF12 as output (X DIR)
+    LATFbits.LATF12 = 0;  // Initial state for RF12
+    //Y DIR
+    TRISBbits.TRISB15 = 0;  // Set RF13 as output (Y DIR)
+    LATBbits.LATB15 = 0;  // Initial state for RF13
+    //Z DIR
+    TRISCbits.TRISC13 = 0;  // Set RF8 as output (Z DIR)
+    LATCbits.LATC13 = 0;  // Initial state for RF8
 
-    PPS_Setup();
+    //X LIM
+    TRISFbits.TRISF2 = 1;  // Set RD3 as input (X LIM)
+    //Y LIM
+    TRISBbits.TRISB8 = 1;  // Set RD4 as input (Y LIM)
+    //Z LIM
+    TRISBbits.TRISB10 = 1;  // Set RD5 as input (Z LIM)
+
+
+
+
+    PPS_Setup();  // Configure Peripheral Pin Select for UART4
 }
+
+
+
+/* Function:
+    uint32_t GPIO_PortRead ( GPIO_PORT port )
+
+  Summary:
+    Read all the I/O lines of the selected port.
+
+  Description:
+    This function reads the live data values on all the I/O lines of the
+    selected port.  Bit values returned in each position indicate corresponding
+    pin levels.
+    1 = Pin is high.
+    0 = Pin is low.
+
+    This function reads the value regardless of pin configuration, whether it is
+    set as as an input, driven by the GPIO Controller, or driven by a peripheral.
+
+  Remarks:
+    If the port has less than 32-bits, unimplemented pins will read as
+    low (0).
+    Implemented pins are Right aligned in the 32-bit return value.
+*/
+uint32_t GPIO_PortRead(GPIO_PORT port)
+{
+    return (*(volatile uint32_t *)(&PORTA + (port * 0x40U)));
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortWrite (GPIO_PORT port, uint32_t mask, uint32_t value);
+
+  Summary:
+    Write the value on the masked I/O lines of the selected port.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortWrite(GPIO_PORT port, uint32_t mask, uint32_t value)
+{
+    *(volatile uint32_t *)(&LATA + (port * 0x40U)) = (*(volatile uint32_t *)(&LATA + (port * 0x40U)) & (~mask)) | (mask & value);
+}
+
+// *****************************************************************************
+/* Function:
+    uint32_t GPIO_PortLatchRead ( GPIO_PORT port )
+
+  Summary:
+    Read the latched value on all the I/O lines of the selected port.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+uint32_t GPIO_PortLatchRead(GPIO_PORT port)
+{
+    return (*(volatile uint32_t *)(&LATA + (port * 0x40U)));
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortSet ( GPIO_PORT port, uint32_t mask )
+
+  Summary:
+    Set the selected IO pins of a port.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortSet(GPIO_PORT port, uint32_t mask)
+{
+    *(volatile uint32_t *)(&LATASET + (port * 0x40U)) = mask;
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortClear ( GPIO_PORT port, uint32_t mask )
+
+  Summary:
+    Clear the selected IO pins of a port.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortClear(GPIO_PORT port, uint32_t mask)
+{
+    *(volatile uint32_t *)(&LATACLR + (port * 0x40U)) = mask;
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortToggle ( GPIO_PORT port, uint32_t mask )
+
+  Summary:
+    Toggles the selected IO pins of a port.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortToggle(GPIO_PORT port, uint32_t mask)
+{
+    *(volatile uint32_t *)(&LATAINV + (port * 0x40U))= mask;
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortInputEnable ( GPIO_PORT port, uint32_t mask )
+
+  Summary:
+    Enables selected IO pins of a port as input.
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortInputEnable(GPIO_PORT port, uint32_t mask)
+{
+    *(volatile uint32_t *)(&TRISASET + (port * 0x40U)) = mask;
+}
+
+// *****************************************************************************
+/* Function:
+    void GPIO_PortOutputEnable ( GPIO_PORT port, uint32_t mask )
+
+  Summary:
+    Enables selected IO pins of a port as output(s).
+
+  Remarks:
+    See plib_gpio.h for more details.
+*/
+void GPIO_PortOutputEnable(GPIO_PORT port, uint32_t mask)
+{
+    *(volatile uint32_t *)(&TRISACLR + (port * 0x40U)) = mask;
+}
+
+
+
+

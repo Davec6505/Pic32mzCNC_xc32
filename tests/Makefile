@@ -11,9 +11,9 @@ else \
 fi
 endef
 
-.PHONY: test planner protocol motion_handoff real_planner_handoff settings uart2_receive uart_utils utils kinematics ocr stepper direct_motion
+.PHONY: test planner protocol motion_handoff real_planner_handoff settings uart4_receive uart_utils utils kinematics stepper direct_motion
 
-test: planner protocol motion_handoff real_planner_handoff settings uart2_receive uart_utils utils kinematics ocr stepper direct_motion
+test: planner protocol motion_handoff real_planner_handoff settings uart4_receive uart_utils utils kinematics stepper direct_motion
 
 planner:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "planner_test.c" "..\srcs\motion\planner.c" "..\srcs\motion\kinematics.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
@@ -30,8 +30,8 @@ real_planner_handoff:
 settings:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "settings_test.c" "settings_nvm_mock.c" "..\srcs\motion\settings.c" -o "..\datasheets\.copilot\settings_host_test.exe",..\datasheets\.copilot\settings_host_test.exe,settings)
 
-uart2_receive:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\peripheral" -I"..\incs" "uart2_receive_test.c" -o "..\datasheets\.copilot\uart2_receive_host_test.exe",..\datasheets\.copilot\uart2_receive_host_test.exe,uart2_receive)
+uart4_receive:
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\peripheral" -I"..\incs" "uart4_receive_test.c" -o "..\datasheets\.copilot\uart4_receive_host_test.exe",..\datasheets\.copilot\uart4_receive_host_test.exe,uart4_receive)
 
 uart_utils:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\peripheral" -I"..\incs" "uart_utils_test.c" "..\srcs\peripheral\uart_utils.c" -o "..\datasheets\.copilot\uart_utils_host_test.exe",..\datasheets\.copilot\uart_utils_host_test.exe,uart_utils)
@@ -42,11 +42,8 @@ utils:
 kinematics:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs\motion" -I"..\incs" "kinematics_test.c" "..\srcs\motion\kinematics.c" -o "..\datasheets\.copilot\kinematics_host_test.exe",..\datasheets\.copilot\kinematics_host_test.exe,kinematics)
 
-ocr:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\peripheral" "ocr_test.c" "..\srcs\peripheral\ocr.c" -o "..\datasheets\.copilot\ocr_host_test.exe",..\datasheets\.copilot\ocr_host_test.exe,ocr)
-
 stepper:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "stepper_test.c" "..\srcs\motion\stepper.c" "..\srcs\motion\kinematics.c" "..\srcs\peripheral\ocr.c" -lm -o "..\datasheets\.copilot\stepper_host_test.exe",..\datasheets\.copilot\stepper_host_test.exe,stepper)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "stepper_test.c" "..\srcs\motion\stepper.c" "..\srcs\motion\kinematics.c" -lm -o "..\datasheets\.copilot\stepper_host_test.exe",..\datasheets\.copilot\stepper_host_test.exe,stepper)
 
 direct_motion:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "direct_motion_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\gcode\gcode_coordinator.c" "..\srcs\motion\planner.c" "..\srcs\motion\planner_geometry.c" "..\srcs\motion\settings.c" "..\srcs\motion\stepper.c" "..\srcs\motion\kinematics.c" "..\srcs\peripheral\ocr.c" "..\srcs\peripheral\uart_utils.c" -lm -o "..\datasheets\.copilot\direct_motion_host_test.exe",..\datasheets\.copilot\direct_motion_host_test.exe,direct_motion)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "direct_motion_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\gcode\gcode_coordinator.c" "..\srcs\motion\planner.c" "..\srcs\motion\planner_geometry.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" -lm -o "..\datasheets\.copilot\direct_motion_host_test.exe",..\datasheets\.copilot\direct_motion_host_test.exe,direct_motion)

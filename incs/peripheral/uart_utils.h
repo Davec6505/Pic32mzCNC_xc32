@@ -20,10 +20,10 @@ typedef struct {
     uint32_t last_status_len;
 } UART_TxStats;
 
-/* All functions are called by one foreground owner. Config() initializes UART2. */
+/* All functions are called by one foreground owner. Config() initializes UART4. */
 /** Clear the output queue and transmission statistics. */
 void UART_Initialize(void);
-/** Move queued output bytes to UART2 until the hardware TX ring is full. */
+/** Move queued output bytes to UART4 until the hardware TX ring is full. */
 void UART_Tasks(void);
 /** Queue an entire nonempty byte message, or return false without queuing it. */
 bool UART_Write(const uint8_t* msg, size_t len);

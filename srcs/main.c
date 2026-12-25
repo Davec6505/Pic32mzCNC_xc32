@@ -16,7 +16,6 @@
 #include "globals.h"
 #include "gcode/gcode_parser.h"
 #include "peripheral/tmr1.h"
-#include "motion/stepper.h"
 
 
 // CORETIMER ISR @ 10ms intervals
@@ -69,23 +68,22 @@ int main(void) {
 
     while (1) {
 
-        if(global_clk.m_flags & (1<<2) && !LED2_Input) {
-            LED2_Set = LED2_Mask;
+        if(global_clk.m_flags & (1<<2) && !LED2_Get()) {
+            LED2_Set();
         }
-        else if(!(global_clk.m_flags & (1<<2)) && LED2_Input) {
-            LED2_Clear = LED2_Mask;
+        else if(!(global_clk.m_flags & (1<<2)) && LED2_Get()) {
+            LED2_Clear();
         }
 
  
 
-      STEPPER_ServiceIdle();
       GCODE_Tasks(update_frequency);
-      (void)GCODE_ServiceDirectMotion();
+      (void)GCODE_RejectUnavailableMotion();
 
       if (GCODE_HasAlarm()) {
-        LED1_Set = LED1_Mask;
+        LED1_Set();
       } else {
-        LED1_Clear = LED1_Mask;
+        LED1_Clear();
       }
 
 

@@ -1,127 +1,12 @@
 #include "stepper.h"
 #include "kinematics.h"
-#include "peripheral/ocr.h"
 
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
 
-CNC_RuntimeState cnc_runtime;
-clk global_clk;
-uint32_t IEC0SET, IEC1SET, IEC0CLR, IEC1CLR, IFS0CLR, IFS1CLR;
-test_ipc3 IPC3bits;
-test_ipc4 IPC4bits;
-test_ipc6 IPC6bits;
-test_ipc8 IPC8bits;
-uint32_t OC2CON, OC3CON, OC5CON, OC6CON, OC7CON, OC8CON;
-uint32_t T2CON, T3CON, T4CON, T5CON, T6CON, T7CON;
-uint32_t TMR2, TMR3, TMR4, TMR5, TMR6, TMR7;
-uint32_t PR2, PR3, PR4, PR5, PR6, PR7;
-uint32_t T2CONSET, T2CONCLR, T4CONSET, T4CONCLR;
-uint32_t T5CONSET, T5CONCLR, T6CONSET, T6CONCLR;
-uint32_t OC2R, OC2RS, OC3R, OC3RS, OC5R, OC5RS, OC7R, OC7RS;
-uint32_t LATASET, LATACLR, LATESET, LATECLR, LATGSET, LATGCLR;
-
 int main(void)
 {
-    OCR_Initialize();
-    int32_t direct_steps[AXIS_COUNT] = {1000, -500, 0, 0};
-    assert(STEPPER_StartDirect(direct_steps, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_OK);
-    assert(cnc_runtime.state == STATE_CYCLE);
-    assert(STEPPER_StartDirect(direct_steps, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_BUSY);
-    for (unsigned int i = 0; i < 100U; i++)
-        STEPPER_InterruptHandler(AXIS_X);
-    assert(cnc_runtime.position_steps[AXIS_X] == 100);
-    assert(cnc_runtime.position_steps[AXIS_Y] == -50);
-    STEPPER_RequestHold();
-    for (unsigned int i = 0; i < 100U && cnc_runtime.state == STATE_CYCLE; i++)
-        STEPPER_InterruptHandler(AXIS_X);
-    assert(cnc_runtime.state == STATE_HOLD);
-    assert(cnc_runtime.position_steps[AXIS_X] > 100);
-    assert(cnc_runtime.position_steps[AXIS_X] < 1000);
-    assert(STEPPER_Resume());
-    for (unsigned int i = 0; i < 1000U && cnc_runtime.state == STATE_CYCLE; i++)
-        STEPPER_InterruptHandler(AXIS_X);
-    assert(cnc_runtime.state == STATE_IDLE);
-    assert(cnc_runtime.position_steps[AXIS_X] == 1000);
-    assert(cnc_runtime.position_steps[AXIS_Y] == -500);
-    assert(!STEPPER_TakeFault());
-
-    int32_t invalid_steps[AXIS_COUNT] = {1, 1, 1, 0};
-    assert(STEPPER_StartDirect(invalid_steps, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_INVALID);
-    int32_t single_step[AXIS_COUNT] = {0, 0, -1, 0};
-    assert(STEPPER_StartDirect(single_step, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_OK);
-    STEPPER_InterruptHandler(AXIS_Z);
-    assert(cnc_runtime.state == STATE_IDLE);
-    assert(cnc_runtime.position_steps[AXIS_Z] == -1);
-
-    cnc_runtime.position_referenced = true;
-    assert(STEPPER_StartDirect(direct_steps, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_OK);
-    assert(STEPPER_Abort());
-    assert(!cnc_runtime.position_referenced);
-    cnc_runtime.state = STATE_IDLE;
-
-    for (int32_t length = 1; length <= 120; length++) {
-        cnc_runtime.position_steps[AXIS_X] = 0;
-        int32_t hold_steps[AXIS_COUNT] = {length, 0, 0, 0};
-        assert(STEPPER_StartDirect(hold_steps, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-               STEPPER_START_OK);
-        STEPPER_RequestHold();
-        for (int32_t i = 0; i <= length && cnc_runtime.state == STATE_CYCLE; i++)
-            STEPPER_InterruptHandler(AXIS_X);
-        assert(cnc_runtime.state == STATE_IDLE || cnc_runtime.state == STATE_HOLD);
-        if (cnc_runtime.state == STATE_HOLD) {
-            assert(STEPPER_Resume());
-            for (int32_t i = 0; i <= length && cnc_runtime.state == STATE_CYCLE; i++)
-                STEPPER_InterruptHandler(AXIS_X);
-        }
-        assert(cnc_runtime.state == STATE_IDLE);
-        assert(cnc_runtime.position_steps[AXIS_X] == length);
-        assert(!STEPPER_TakeFault());
-    }
-
-    (void)STEPPER_Abort();
-    int32_t x_step[AXIS_COUNT] = {1, 0, 0, 0};
-    int32_t z_step[AXIS_COUNT] = {0, 0, 1, 0};
-    global_clk.millis = UINT32_MAX - 2U;
-    assert(STEPPER_StartDirect(x_step, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_OK);
-    STEPPER_InterruptHandler(AXIS_X);
-    assert(STEPPER_StartDirect(z_step, 1000.0, 16000.0, 8U, 0U, false, 25U) ==
-           STEPPER_START_OK);
-    STEPPER_InterruptHandler(AXIS_Z);
-    LATGSET = 0U;
-    LATESET = 0U;
-    global_clk.millis += 3U;
-    STEPPER_ServiceIdle();
-    assert(LATGSET == 0U && LATESET == 0U);
-    global_clk.millis++;
-    STEPPER_ServiceIdle();
-    assert(LATGSET == _LATG_LATG14_MASK);
-    assert(LATESET == _LATE_LATE4_MASK);
-
-    LATGSET = 0U;
-    assert(STEPPER_StartDirect(x_step, 1000.0, 16000.0, 8U, 0U, false, 0U) ==
-           STEPPER_START_OK);
-    STEPPER_InterruptHandler(AXIS_X);
-    assert(LATGSET == _LATG_LATG14_MASK);
-
-    LATGCLR = 0U;
-    assert(STEPPER_StartDirect(x_step, 1000.0, 16000.0, 8U, 0U, true, 255U) ==
-           STEPPER_START_OK);
-    STEPPER_InterruptHandler(AXIS_X);
-    LATGCLR = 0U;
-    global_clk.millis += 100U;
-    STEPPER_ServiceIdle();
-    assert(LATGCLR == 0U);
-    (void)STEPPER_Abort();
-    assert(LATGCLR == _LATG_LATG14_MASK);
-
     stepper_interpolation_t interpolation;
     uint8_t axes = 0U;
     assert(STEPPER_InterpolationInitialize(&interpolation, AXIS_X, 10U, AXIS_Y, 5U));

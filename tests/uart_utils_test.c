@@ -8,7 +8,7 @@ static uint8_t transmitted[UART_OUTPUT_BUFFER_SIZE * 2U];
 static size_t transmitted_count;
 static size_t transmit_allowance;
 
-bool UART2_TryWriteByte(uint8_t byte)
+bool UART4_TryWriteByte(uint8_t byte)
 {
     if (transmit_allowance == 0) return false;
     assert(transmitted_count < sizeof(transmitted));

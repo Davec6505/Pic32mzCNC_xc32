@@ -1,6 +1,5 @@
 #include "gcode_parser.h"
 #include "motion/planner.h"
-#include "motion/stepper.h"
 #include <math.h>
 
 
@@ -373,7 +372,7 @@ static const char* format_status_report(void)
 
         length = snprintf(buffer_state, sizeof(buffer_state), "|Bf:%u,%u",
                           PLANNER_BUFFER_SIZE - used,
-                          (unsigned int)UART2_ReadFree());
+                          (unsigned int)UART4_ReadFree());
         if (length < 0 || (size_t)length >= sizeof(buffer_state))
             return GRBL_MSG_STATUS_ERROR;
     }
@@ -407,9 +406,9 @@ bool GCODE_SynchronizePlanner(void)
  */
 static void discard_received(void)
 {
-    int available = UART2_ReadAvailable();
+    int available = UART4_ReadAvailable();
     while (available-- > 0) {
-        if (UART2_ReadByte() < 0)
+        if (UART4_ReadByte() < 0)
             break;
     }
 }
@@ -440,7 +439,6 @@ static void lock_for_reset(void)
 
 void GCODE_EnterCriticalAlarm(void)
 {
-    (void)STEPPER_Abort();
     lock_for_reset();
     reset_command_fifo();
     bit_false(protocol_flags, GCODE_SETTINGS_PENDING | GCODE_RESTORE_RESET_PENDING);
@@ -457,12 +455,6 @@ void GCODE_ReportPlannerFault(void)
     pending_response = GRBL_MSG_PLANNER_ERROR;
 }
 
-void GCODE_ReportMotionFault(void)
-{
-    GCODE_EnterCriticalAlarm();
-    pending_response = GRBL_MSG_MOTION_ERROR;
-}
-
 /**
  * @brief Reset the G-code protocol state to its initial state.
  * @param report_banner Whether to report the GRBL banner after reset.
@@ -477,7 +469,7 @@ static void reset_protocol(bool report_banner)
     cnc_runtime.execute = 0;
     cnc_runtime.alarm_flags = 0;
     reset_parser_state();
-    (void)UART2_RX_ErrorsGetAndClear();
+    (void)UART4_RX_ErrorsGetAndClear();
     discard_received();
     SETTINGS_SetG92Offset(0.0f, 0.0f, 0.0f, 0.0f);
     bit_false(motion_block_flags, GCODE_MOTION_PENDING);
@@ -497,7 +489,7 @@ void GCODE_Initialize(void)
 
 bool GCODE_HasAlarm(void)
 {
-    return cnc_runtime.state == STATE_ALARM || UART2_RX_ErrorsGet() != 0U;
+    return cnc_runtime.state == STATE_ALARM || UART4_RX_ErrorsGet() != 0U;
 }
 
 
@@ -1200,7 +1192,7 @@ static const char* process_line(const gcode_command* command, double update_freq
  */
 static void service_rx_error(void)
 {
-    (void)UART2_RX_ErrorsGetAndClear();
+    (void)UART4_RX_ErrorsGetAndClear();
     GCODE_EnterCriticalAlarm();
     announce_rx_alarm = true;
     pending_response = NULL;
@@ -1213,29 +1205,19 @@ static void service_rx_error(void)
  */
 static bool service_realtime_events(void)
 {
-    bit_true(cnc_runtime.execute, UART2_TakeRealtime());
+    bit_true(cnc_runtime.execute, UART4_TakeRealtime());
     if (bit_istrue(cnc_runtime.execute, EXEC_RESET)) {
-        bool interrupted_motion = STEPPER_Abort();
         reset_protocol(true);
 
         if (!GCODE_SynchronizePlanner())
             GCODE_EnterCriticalAlarm();
-        else if (interrupted_motion) {
-            cnc_runtime.state = STATE_ALARM;
-            pending_response = GRBL_BANNER_ABORT;
-        }
 
         return true;
     }
     if (bit_istrue(cnc_runtime.execute, EXEC_FEED_HOLD)) {
-        STEPPER_RequestHold();
         bit_false(cnc_runtime.execute, EXEC_FEED_HOLD);
     }
     if (bit_istrue(cnc_runtime.execute, EXEC_CYCLE_START)) {
-        if (cnc_runtime.state == STATE_HOLD && !STEPPER_Resume()) {
-            GCODE_ReportMotionFault();
-            return true;
-        }
         bit_false(cnc_runtime.execute, EXEC_CYCLE_START);
     }
     bit_false(cnc_runtime.execute, EXEC_CYCLE_STOP);
@@ -1280,10 +1262,10 @@ static void receive_line_byte(void)
     if (gc.count == GCODE_QUEUE_SIZE)
         return;
 
-    int16_t input = UART2_ReadByte();
+    int16_t input = UART4_ReadByte();
     if (input < 0)
         return;
-    if (UART2_RX_ErrorsGet() != 0U)
+    if (UART4_RX_ErrorsGet() != 0U)
         return;
 
     uint8_t byte = (uint8_t)input;
@@ -1382,7 +1364,7 @@ void GCODE_Tasks(double update_frequency)
 {
     UART_Tasks();
 
-    if (UART2_RX_ErrorsGet() != 0U)
+    if (UART4_RX_ErrorsGet() != 0U)
         service_rx_error();
 
     if (service_realtime_events())

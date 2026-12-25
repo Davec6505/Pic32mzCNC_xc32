@@ -3,7 +3,7 @@
 
 #include <globals.h>
 #include "settings.h"
-#include "peripheral/uart2.h"
+#include "peripheral/uart4.h"
 #include "peripheral/uart_utils.h"
 
 #define GCODE_LINE_SIZE 80U
@@ -57,7 +57,7 @@ typedef struct {
 
 
 /** Initialize protocol state and settings and schedule the GRBL welcome banner.
- * UART2 must already be initialized; planner synchronization is separate.
+ * UART4 must already be initialized; planner synchronization is separate.
  */
 void GCODE_Initialize(void);
 
@@ -76,7 +76,6 @@ void GCODE_EnterCriticalAlarm(void);
  * with a diagnostic and GRBL error:9; no ALARM code is assigned to this fault.
  */
 void GCODE_ReportPlannerFault(void);
-void GCODE_ReportMotionFault(void);
 
 /**
  * Copy the pending, undecided motion block to block.

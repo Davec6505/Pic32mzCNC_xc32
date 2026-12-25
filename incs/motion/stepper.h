@@ -55,25 +55,4 @@ bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation,
 stepper_interpolation_result_t STEPPER_InterpolationNext(
     stepper_interpolation_t* interpolation, uint8_t* axes);
 
-typedef enum {
-    STEPPER_START_OK,
-    STEPPER_START_NO_MOTION,
-    STEPPER_START_BUSY,
-    STEPPER_START_INVALID
-} stepper_start_result_t;
-
-/** Start a direct one- or two-axis move without the planner queue. */
-stepper_start_result_t STEPPER_StartDirect(const int32_t axis_steps[AXIS_COUNT],
-                                          double step_rate, double acceleration,
-                                          uint16_t pulse_ticks,
-                                          uint8_t direction_invert,
-                                          bool enable_invert,
-                                          uint32_t idle_delay_ms);
-void STEPPER_InterruptHandler(E_AXIS axis);
-void STEPPER_RequestHold(void);
-bool STEPPER_Resume(void);
-bool STEPPER_Abort(void);
-bool STEPPER_TakeFault(void);
-void STEPPER_ServiceIdle(void);
-
 #endif // STEPPER_H
