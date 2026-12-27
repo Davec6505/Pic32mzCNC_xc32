@@ -88,10 +88,8 @@ static const CNC_Settings default_settings = {
     // Max travel (mm) - Array-based
     .max_travel = {300.0f, 300.0f, 100.0f, 360.0f},     // [X, Y, Z, A] ($130-$133)
     
-    // Jerk control ($140-$143)
-    // jerk_ramp_steps = acceleration * steps_per_mm / jerk
-    // Lower jerk value → more steps in S-curve ramp → smoother acceleration transitions
-    // Default: 500 for XY/A, 200 for Z (conservative, noticeably smooth)
+    // Maximum rate of change of acceleration in axis units/s^3 ($140-$143).
+    // These existing defaults need verification before use in the new profile.
     .jerk = {500.0f, 500.0f, 200.0f, 500.0f},          // [X, Y, Z, A]
 
     // Spindle
@@ -352,7 +350,7 @@ bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value)
         case 132: settings->max_travel[AXIS_Z] = value; break;
         case 133: settings->max_travel[AXIS_A] = value; break;
         
-        // Jerk ($140-$143) - S-curve ramp aggressiveness
+        // Maximum jerk ($140-$143), in axis units/s^3.
         case 140: settings->jerk[AXIS_X] = value; break;
         case 141: settings->jerk[AXIS_Y] = value; break;
         case 142: settings->jerk[AXIS_Z] = value; break;

@@ -45,12 +45,9 @@ typedef struct {
     float acceleration[4];         // $120-$123 - Acceleration (mm/sec^2) [X, Y, Z, A]
     float max_travel[4];           // $130-$133 - Max travel (mm) [X, Y, Z, A]
 
-    // Jerk control — limits how fast acceleration can change ($140-$143)
-    // Units: mm/s/step (effective jerk aggressiveness; higher = shorter S-curve ramp)
-    // Formula: jerk_ramp_steps = acceleration * steps_per_mm / jerk
-    // Low value  → long S-curve ramp  → very smooth, slightly slower acceleration
-    // High value → short S-curve ramp → snappier, closer to pure trapezoidal
-    float jerk[4];                 // $140-$143 - Jerk [X, Y, Z, A]
+    // Maximum rate of change of acceleration for each axis.
+    // Units: axis units/s^3 (mm/s^3 for linear axes).
+    float jerk[4];  // $140-$143: X, Y, Z, A
 
     // Spindle configuration
     float spindle_max_rpm;         // $30 - Max spindle speed (RPM)

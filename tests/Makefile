@@ -1,6 +1,13 @@
+RD := \033[0;31m
+GR := \033[0;32m
+YE := \033[0;33m
+BL := \033[0;34m
+NC := \033[0m
+
+
 SHELL := sh.exe
 HOST_CC := gcc
-HOST_FLAGS := -std=c99 -Wall -Wextra -Werror
+HOST_FLAGS := -std=c99 -Wall -Wextra -Werror -D'GR="$(GR)"' -D'RD="$(RD)"' -D'YE="$(YE)"' -D'BL="$(BL)"' -D'NC="$(NC)"'
 
 define run_test
 @if $(1) && MSYS_NO_PATHCONV=1 cmd.exe /c "$(2)"; then \

@@ -1,3 +1,9 @@
+RD := \033[0;31m
+GR := \033[0;32m
+YE := \033[0;33m
+BL := \033[0;34m
+NC := \033[0m
+
 # Root Makefile - XC32 Project for 32MZ2048EFH100
 # Simple Makefile for PIC32MZ project
 

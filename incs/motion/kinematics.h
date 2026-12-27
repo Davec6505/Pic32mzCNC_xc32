@@ -3,16 +3,29 @@
 
 #include "globals.h"
 
-/** Return the DDS increment at a completed master-step position in a ramp. */
-uint32_t dds_at_step(uint32_t start_dds, uint32_t end_dds,
-                     uint32_t completed_steps, uint32_t ramp_steps);
+typedef struct {
+    uint32_t total_steps;
+    double start_speed;       // steps/s
+    double end_speed;         // steps/s
+    double max_speed;         // steps/s
+    double max_acceleration;  // steps/s²
+    double max_jerk;          // steps/s³
+} kinematics_input_t;
 
-/** Calculate the initial AVR446 delay in 16-bit timer ticks.
- * Acceleration is expressed in steps per second squared. On failure,
- * initial_delay is unchanged.
- */
-bool KINEMATICS_CalculateInitialDelay(uint32_t timer_frequency,
-                                      double acceleration,
-                                      uint16_t* initial_delay);
+typedef struct {
+    double peak_speed;             // steps/s
+    double acceleration_distance;  // master steps
+    double cruise_distance;        // master steps
+    double deceleration_distance;  // master steps
+
+    double accel_jerk_time;        // seconds
+    double accel_constant_time;
+    double cruise_time;
+    double decel_jerk_time;
+    double decel_constant_time;
+} kinematics_profile_t;
+
+void kinematics_init_profile(kinematics_profile_t* profile);
+bool calculate_kinematics_profile(const kinematics_input_t* input, kinematics_profile_t* profile);
 
 #endif // KINEMATICS_H

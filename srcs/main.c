@@ -55,10 +55,8 @@ int main(void) {
 
 
     CORETIMER_DelayMs(100); // Initial delay to start the core timer clock
-    TMR1_Start();
+   // TMR1_Start();   // not needed going forward
     
-    CORETIMER_DelayMs(1000); // Small delay to ensure UART is ready
-   CORETIMER_DelayMs(1000); // Additional delay to stabilize the core timer before measuring ticks
 
     GCODE_Initialize();
     if (!GCODE_SynchronizePlanner())

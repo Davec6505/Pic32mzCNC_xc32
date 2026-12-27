@@ -2,54 +2,223 @@
 
 #include <math.h>
 
-#define AVR446_INITIAL_DELAY_FACTOR 0.676
-#define DDS_SMOOTHSTEP_LUT_SIZE 256U
+//local function prototypes
+static void calculate_jerk_and_constant_time(double speed_change, double max_acceleration, double max_jerk, double *jerk_time, double *constant_time);
+static double calculate_accel_decel_distance(double start_speed, double max_speed, double jerk_time, double constant_time);
 
-static const uint16_t dds_smoothstep_lut[DDS_SMOOTHSTEP_LUT_SIZE] = {
-    0, 3, 12, 27, 48, 75, 107, 145, 189, 239, 294, 355, 422, 494, 571, 654,
-    742, 835, 934, 1037, 1146, 1260, 1379, 1503, 1632, 1766, 1905, 2049, 2197, 2350, 2508, 2670,
-    2837, 3009, 3185, 3365, 3550, 3739, 3932, 4130, 4332, 4538, 4748, 4962, 5180, 5402, 5628, 5858,
-    6092, 6330, 6571, 6816, 7064, 7316, 7572, 7831, 8094, 8360, 8629, 8901, 9177, 9456, 9739, 10024,
-    10312, 10604, 10898, 11195, 11495, 11798, 12104, 12412, 12724, 13037, 13354, 13673, 13994, 14318, 14644, 14973,
-    15303, 15637, 15972, 16309, 16649, 16991, 17334, 17680, 18027, 18377, 18728, 19081, 19436, 19792, 20150, 20510,
-    20871, 21234, 21598, 21964, 22331, 22699, 23068, 23439, 23811, 24184, 24558, 24933, 25309, 25686, 26064, 26442,
-    26822, 27202, 27583, 27964, 28346, 28729, 29112, 29496, 29880, 30264, 30649, 31033, 31419, 31804, 32189, 32575,
-    32960, 33346, 33731, 34116, 34502, 34886, 35271, 35655, 36039, 36423, 36806, 37189, 37571, 37952, 38333, 38713,
-    39093, 39471, 39849, 40226, 40602, 40977, 41351, 41724, 42096, 42467, 42836, 43204, 43571, 43937, 44301, 44664,
-    45025, 45385, 45743, 46099, 46454, 46807, 47158, 47508, 47855, 48201, 48544, 48886, 49226, 49563, 49898, 50232,
-    50562, 50891, 51217, 51541, 51862, 52181, 52498, 52811, 53123, 53431, 53737, 54040, 54340, 54637, 54931, 55223,
-    55511, 55796, 56079, 56358, 56634, 56906, 57175, 57441, 57704, 57963, 58219, 58471, 58719, 58964, 59205, 59443,
-    59677, 59907, 60133, 60355, 60573, 60787, 60997, 61203, 61405, 61603, 61796, 61985, 62170, 62350, 62526, 62698,
-    62865, 63027, 63185, 63338, 63486, 63630, 63769, 63903, 64032, 64156, 64275, 64389, 64498, 64601, 64700, 64793,
-    64881, 64964, 65041, 65113, 65180, 65241, 65296, 65346, 65390, 65428, 65460, 65487, 65508, 65523, 65532, 65535
-};
+void kinematics_init_profile(kinematics_profile_t* profile) {
 
-uint32_t dds_at_step(uint32_t start_dds, uint32_t end_dds,
-                     uint32_t completed_steps, uint32_t ramp_steps)
-{
-    if (ramp_steps == 0U || completed_steps >= ramp_steps)
-        return end_dds;
+    if(profile == NULL) {
+        return;
+    }
 
-    uint32_t index = (uint32_t)(((uint64_t)completed_steps *
-        (DDS_SMOOTHSTEP_LUT_SIZE - 1U)) / ramp_steps);
-    int64_t delta = (int64_t)end_dds - (int64_t)start_dds;
-    int64_t adjustment = ((int64_t)dds_smoothstep_lut[index] * delta) / 65536LL;
-    return (uint32_t)((int64_t)start_dds + adjustment);
+    profile->peak_speed = 0.0;
+    profile->acceleration_distance = 0.0;
+    profile->cruise_distance = 0.0;
+    profile->deceleration_distance = 0.0;
+
+    profile->accel_jerk_time = 0.0;
+    profile->accel_constant_time = 0.0;
+    profile->cruise_time = 0.0;
+    profile->decel_jerk_time = 0.0;
+    profile->decel_constant_time = 0.0;
 }
 
-bool KINEMATICS_CalculateInitialDelay(uint32_t timer_frequency,
-                                      double acceleration,
-                                      uint16_t* initial_delay)
-{
-    if (initial_delay == NULL || timer_frequency == 0U ||
-        !isfinite(acceleration) || acceleration <= 0.0)
-        return false;
 
-    double delay = AVR446_INITIAL_DELAY_FACTOR * (double)timer_frequency *
-                   sqrt(2.0 / acceleration);
-    if (!isfinite(delay) || delay <= 0.0 || delay > (double)UINT16_MAX)
-        return false;
+bool calculate_kinematics_profile(const kinematics_input_t* input, kinematics_profile_t* profile) {
 
-    *initial_delay = (uint16_t)ceil(delay);
+    if(input == NULL || profile == NULL) {
+        return false;
+    }
+
+    //speeds must be finite and non-negative
+    if(!isfinite(input->start_speed) || input->start_speed < 0.0 ||
+       !isfinite(input->end_speed) || input->end_speed < 0.0 ||
+       !isfinite(input->max_speed) || input->max_speed <= 0.0 ||
+       !isfinite(input->max_acceleration) || input->max_acceleration <= 0.0 ||
+       !isfinite(input->max_jerk) || input->max_jerk <= 0.0) {
+        return false;
+    }
+
+    //start and end speed comparison
+    if(input->start_speed > input->max_speed || input->end_speed > input->max_speed) {
+        return false;
+    }
+
+
+    //calculate speed delta to reach max speed
+    double speed_change = input->max_speed - input->start_speed;
+    double decel_speed_change = input->max_speed - input->end_speed;
+
+
+    //choose between the 2 ramp shapes based on whether the speed change can be achieved with just the jerk phases
+    double accel_jerk_time, accel_constant_time = 0.0;
+    double decel_jerk_time, decel_constant_time = 0.0;
+
+    //calculate jerk and constant times for acceleration and deceleration
+    calculate_jerk_and_constant_time(speed_change, input->max_acceleration, input->max_jerk, &accel_jerk_time, &accel_constant_time);
+    calculate_jerk_and_constant_time(decel_speed_change, input->max_acceleration, input->max_jerk, &decel_jerk_time, &decel_constant_time);
+  
+
+    //calculate the candidate acceleration distance
+    double accel_distance = calculate_accel_decel_distance(input->start_speed, input->max_speed, accel_jerk_time, accel_constant_time);
+    double decel_distance = calculate_accel_decel_distance(input->end_speed, input->max_speed, decel_jerk_time, decel_constant_time);
+
+    double peak_speed = input->max_speed;
+    
+    if(!isfinite(accel_distance + decel_distance)) {
+        return false;
+    }
+    
+    //check if the sum of acceleration and deceleration distances exceeds the total steps
+    if(accel_distance + decel_distance > input->total_steps) {
+        // get the largest speed between start and end that can fit within the total steps
+        double lowest_peak_speed = fmax(input->start_speed, input->end_speed);
+        double high = input->max_speed;
+    
+        // First check whether the lowest possible peak fits.
+        calculate_jerk_and_constant_time(
+            lowest_peak_speed - input->start_speed, input->max_acceleration, input->max_jerk,
+            &accel_jerk_time, &accel_constant_time);
+        calculate_jerk_and_constant_time(
+            lowest_peak_speed - input->end_speed, input->max_acceleration, input->max_jerk,
+            &decel_jerk_time, &decel_constant_time);
+        // calculate the acceleration and deceleration distances for the largest speed that fits
+        accel_distance = calculate_accel_decel_distance(
+            input->start_speed, lowest_peak_speed, accel_jerk_time, accel_constant_time);
+        decel_distance = calculate_accel_decel_distance(
+            input->end_speed, lowest_peak_speed, decel_jerk_time, decel_constant_time);
+    
+        // calculate the initial cruise distance
+        if(!isfinite(accel_distance + decel_distance) ||
+           accel_distance + decel_distance > input->total_steps) {
+            return false;
+        }
+  
+        // low fits; high doesn't. Narrow the gap.
+        for(int i = 0; i < 40; i++) {
+            double trial = lowest_peak_speed + (high - lowest_peak_speed) * 0.5;
+    
+            if(trial == lowest_peak_speed || trial == high) {
+                break;
+            }
+    
+            calculate_jerk_and_constant_time(
+                trial - input->start_speed, input->max_acceleration, input->max_jerk,
+                &accel_jerk_time, &accel_constant_time);
+            calculate_jerk_and_constant_time(
+                trial - input->end_speed, input->max_acceleration, input->max_jerk,
+                &decel_jerk_time, &decel_constant_time);
+    
+            accel_distance = calculate_accel_decel_distance(
+                input->start_speed, trial, accel_jerk_time, accel_constant_time);
+            decel_distance = calculate_accel_decel_distance(
+                input->end_speed, trial, decel_jerk_time, decel_constant_time);
+    
+            if(!isfinite(accel_distance + decel_distance)) {
+                return false;
+            }
+    
+            if(accel_distance + decel_distance <= input->total_steps) {
+                lowest_peak_speed = trial;   // Fits: try a higher speed.
+            } else {
+                high = trial;  // Doesn't fit: try a lower speed.
+            }
+        }
+    
+        peak_speed = lowest_peak_speed;
+    
+        // Recalculate using the final chosen speed.
+        calculate_jerk_and_constant_time(
+            peak_speed - input->start_speed, input->max_acceleration, input->max_jerk,
+            &accel_jerk_time, &accel_constant_time);
+        calculate_jerk_and_constant_time(
+            peak_speed - input->end_speed, input->max_acceleration, input->max_jerk,
+            &decel_jerk_time, &decel_constant_time);
+    
+        accel_distance = calculate_accel_decel_distance(
+            input->start_speed, peak_speed, accel_jerk_time, accel_constant_time);
+        decel_distance = calculate_accel_decel_distance(
+            input->end_speed, peak_speed, decel_jerk_time, decel_constant_time);
+    }
+    
+    double cruise_distance = input->total_steps - (accel_distance + decel_distance);
+    double cruise_time = 0.0;
+
+    //avoid divide by 0
+    if(cruise_distance > 0.0) {
+        if(peak_speed <= 0.0) {
+            return false;
+        }
+
+        cruise_time = cruise_distance / peak_speed;
+
+    }
+
+    // Check for any invalid or negative values before proceeding.
+    if(!isfinite(peak_speed) ||
+           !isfinite(accel_distance) || accel_distance < 0.0 ||
+           !isfinite(decel_distance) || decel_distance < 0.0 ||
+           !isfinite(cruise_distance) || cruise_distance < 0.0 ||
+           !isfinite(accel_jerk_time) || accel_jerk_time < 0.0 ||
+           !isfinite(accel_constant_time) || accel_constant_time < 0.0 ||
+           !isfinite(decel_jerk_time) || decel_jerk_time < 0.0 ||
+           !isfinite(decel_constant_time) || decel_constant_time < 0.0 ||
+           !isfinite(cruise_time) || cruise_time < 0.0) {
+            return false;
+    }
+
+    //copy the calculated profile values into the output structure
+    profile->peak_speed = peak_speed;
+    
+    profile->acceleration_distance = accel_distance;
+    profile->cruise_distance = cruise_distance;
+    profile->deceleration_distance = decel_distance;
+    
+    profile->accel_jerk_time = accel_jerk_time;
+    profile->accel_constant_time = accel_constant_time;
+    profile->cruise_time = cruise_time;
+    profile->decel_jerk_time = decel_jerk_time;
+    profile->decel_constant_time = decel_constant_time;
+    
     return true;
 }
+
+/**Calculate ramp times for distance helper based on speed change, max acceleration, and max jerk
+ * @brief Calculate jerk and constant times for a given speed change.
+ *
+ * @param speed_change The desired change in speed.
+ * @param max_acceleration The maximum allowed acceleration.
+ * @param max_jerk The maximum allowed jerk.
+ * @param jerk_time Pointer to store the calculated jerk time.
+ * @param constant_time Pointer to store the calculated constant time.
+ */
+static void calculate_jerk_and_constant_time(double speed_change, double max_acceleration, double max_jerk, double *jerk_time, double *constant_time) {
+    // calculate how long it takes to reach max acceleration (h)
+    *jerk_time = max_acceleration / max_jerk;
+    //calculate how much speed the 2 jerk stages need if they reach max acceleration
+    double jerk_speed_change = max_acceleration * (*jerk_time);
+    // if the speed change is less than the speed change required by the jerk phases, adjust jerk time accordingly
+    if(speed_change < jerk_speed_change) {
+        *jerk_time = sqrt(speed_change / max_jerk);
+        *constant_time = 0.0;
+    } else {
+        *constant_time = (speed_change - jerk_speed_change) / max_acceleration;
+    }
+}
+
+/**
+ * @brief Calculate the distance covered during acceleration or deceleration.
+ *
+ * @param start_speed The initial speed.
+ * @param max_speed The peak speed.
+ * @param jerk_time The time spent in the jerk phases.
+ * @param constant_time The time spent at constant acceleration.
+ * @return The distance covered during the acceleration or deceleration phase.
+ */
+static double calculate_accel_decel_distance(double start_speed, double max_speed, double jerk_time, double constant_time) {
+    double accel_time = 2.0 * jerk_time + constant_time;
+    return (start_speed + max_speed) * 0.5 * accel_time;
+}
+
+
