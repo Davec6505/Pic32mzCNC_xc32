@@ -12,7 +12,7 @@
  */
 
  #include "uart4.h"
- #include "plib_coretimer.h"
+ #include "coretimer.h"
  #include "pins.h"
 
 #define SYS_CLK_FREQ 200000000UL   // System clock frequency (Hz) - 200MHz

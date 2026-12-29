@@ -5,29 +5,6 @@
 
 
 
-static double planner_dds_increment(double step_rate, double update_frequency)
-{
-    return step_rate * DDS_PHASE_MODULUS / update_frequency;
-}
-
-
-bool planner_step_rate_to_dds(double step_rate, double update_frequency, uint32_t* dds_increment)
-{
-    if (dds_increment == NULL ||
-        !isfinite(step_rate) || step_rate <= 0.0 ||
-        !isfinite(update_frequency) || update_frequency <= 0.0)
-        return false;
-
-    //double calculated =  step_rate * DDS_PHASE_MODULUS / update_frequency;
-    double calculated = planner_dds_increment(step_rate, update_frequency);
-
-    if (!isfinite(calculated) || calculated < DDS_MIN_ROUNDABLE_INCREMENT || calculated > (double)UINT32_MAX)
-        return false;
-
-    *dds_increment = (uint32_t)llround(calculated);
-    return true;
-}
-
 planner_geometry_result_t planner_calculate_geometry(const float start_position[AXIS_COUNT],const float target_position[AXIS_COUNT],const float steps_per_unit[AXIS_COUNT], motion_plan_t* geometry)
 {
 
@@ -72,7 +49,6 @@ planner_geometry_result_t planner_calculate_geometry(const float start_position[
 
     }
 
-
     memcpy(geometry->axis_steps, axis_steps, sizeof(axis_steps));
     geometry->total_steps = total_steps;
     return PLANNER_GEOMETRY_OK;
@@ -115,11 +91,4 @@ bool planner_calculate_feed_step_rate(float feed_rate, double path_length,
 
     *step_rate = calculated;
     return true;
-}
-
-bool planner_feed_below_dds_resolution(double step_rate, double update_frequency)
-{
-    double increment = planner_dds_increment(step_rate, update_frequency);
-
-    return isfinite(increment) && increment < DDS_MIN_ROUNDABLE_INCREMENT;
 }

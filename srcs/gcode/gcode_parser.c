@@ -434,7 +434,7 @@ static void lock_for_reset(void)
 {
     cnc_runtime.state = STATE_ALARM;
     bit_true(cnc_runtime.alarm_flags, ALARM_RESET_REQUIRED);
-    cnc_runtime.execute = 0;
+    CNC_ExecuteTake((uint8_t)~EXEC_ALARM);
 }
 
 void GCODE_EnterCriticalAlarm(void)
@@ -466,7 +466,7 @@ static void reset_protocol(bool report_banner)
     protocol_flags = 0;
     pending_response = report_banner ? GRBL_BANNER : NULL;
     cnc_runtime.state = STATE_IDLE;
-    cnc_runtime.execute = 0;
+    CNC_ExecuteTake((uint8_t)~EXEC_ALARM);
     cnc_runtime.alarm_flags = 0;
     reset_parser_state();
     (void)UART4_RX_ErrorsGetAndClear();
@@ -1205,22 +1205,34 @@ static void service_rx_error(void)
  */
 static bool service_realtime_events(void)
 {
-    bit_true(cnc_runtime.execute, UART4_TakeRealtime());
-    if (bit_istrue(cnc_runtime.execute, EXEC_RESET)) {
-        reset_protocol(true);
 
-        if (!GCODE_SynchronizePlanner())
-            GCODE_EnterCriticalAlarm();
-
+    CNC_ExecuteSet(UART4_TakeRealtime());
+    uint8_t events = CNC_ExecuteTake(EXEC_ALARM | EXEC_RESET);
+    
+    if (bit_istrue(events, EXEC_ALARM)) {
+        GCODE_EnterCriticalAlarm();
         return true;
     }
-    if (bit_istrue(cnc_runtime.execute, EXEC_FEED_HOLD)) {
-        bit_false(cnc_runtime.execute, EXEC_FEED_HOLD);
+    
+    if (bit_istrue(events, EXEC_RESET)) {
+        reset_protocol(true);
+    
+        if (!GCODE_SynchronizePlanner())
+            GCODE_EnterCriticalAlarm();
+    
+        return true;
     }
-    if (bit_istrue(cnc_runtime.execute, EXEC_CYCLE_START)) {
-        bit_false(cnc_runtime.execute, EXEC_CYCLE_START);
+
+    if (CNC_ExecuteTake(EXEC_FEED_HOLD) != 0U) {
+        // Already took the EXEC_FEED_HOLD bit, no need to take it again
+
     }
-    bit_false(cnc_runtime.execute, EXEC_CYCLE_STOP);
+    if (CNC_ExecuteTake(EXEC_CYCLE_START) != 0) {
+        // Already took the EXEC_CYCLE_START bit, no need to take it again
+
+    }
+
+    CNC_ExecuteTake(EXEC_CYCLE_STOP);
     return false;
 }
 
@@ -1246,8 +1258,7 @@ static bool service_pending_output(void)
         return false;
     }
 
-    if (bit_istrue(cnc_runtime.execute, EXEC_STATUS_REPORT)) {
-        bit_false(cnc_runtime.execute, EXEC_STATUS_REPORT);
+    if (CNC_ExecuteTake(EXEC_STATUS_REPORT) != 0U) {
         pending_response = format_status_report();
         return false;
     }

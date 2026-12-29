@@ -11,11 +11,11 @@
 #include "initialize.h"
 #include <sys/attribs.h>
 
-#include "plib_coretimer.h"
+#include "coretimer.h"
 #include "pins.h"
 #include "globals.h"
 #include "gcode/gcode_parser.h"
-#include "peripheral/tmr1.h"
+#include "tmr1.h"
 
 
 // CORETIMER ISR @ 10ms intervals
@@ -55,7 +55,7 @@ int main(void) {
 
 
     CORETIMER_DelayMs(100); // Initial delay to start the core timer clock
-    TMR1_Start();
+   // TMR1_Start();
     
     CORETIMER_DelayMs(1000); // Small delay to ensure UART is ready
    CORETIMER_DelayMs(1000); // Additional delay to stabilize the core timer before measuring ticks

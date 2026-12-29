@@ -3,8 +3,11 @@
 #include "globals.h"
 #include "pins.h"
 #include "uart4.h"
-#include "peripheral/plib_coretimer.h"
-#include "peripheral/tmr1.h"
+#include "coretimer.h"
+#include "tmr1.h"
+#include "tmr23.h"
+#include "tmr4.h"
+
 
 /*** DEVCFG0 ***/
 #pragma config DEBUG =      OFF
@@ -137,8 +140,12 @@ void Config(void) {
 
     configure_peripheral_clocks();
     PINS_Initialize();
+
     CORETIMER_Initialize();
-    TMR1_Initialize();
+   // TMR1_Initialize();
+    TMR23_Initialize();
+    TMR4_Initialize();
+    
     UART4_Initialize();
 
     IEC5CLR = _IEC5_FCEIE_MASK;

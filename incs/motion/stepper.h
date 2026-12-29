@@ -4,10 +4,10 @@
 #include "globals.h"
 
 typedef enum {
-    STEPPER_RAMP_STOP,
-    STEPPER_RAMP_ACCEL,
-    STEPPER_RAMP_RUN,
-    STEPPER_RAMP_DECEL
+    STOP,
+    ACCEL,
+    RUN,
+    DECEL
 } stepper_ramp_state_t;
 
 typedef struct {
@@ -24,12 +24,18 @@ typedef struct {
 
 typedef struct {
     E_AXIS master_axis;
-    E_AXIS follower_axis;
+    E_AXIS follower_axis[AXIS_COUNT -1];
     uint32_t master_steps;
-    uint32_t follower_steps;
+    uint32_t follower_steps[AXIS_COUNT - 1];
     uint32_t completed;
-    int64_t error;
+    int64_t error[AXIS_COUNT - 1];
 } stepper_interpolation_t;
+
+typedef struct stepper_move {
+    stepper_interpolation_t interpolation;
+    stepper_ramp_t ramp;
+    int8_t direction[AXIS_COUNT];
+} stepper_move_t ;
 
 typedef enum {
     STEPPER_INTERPOLATION_ERROR,
@@ -39,20 +45,17 @@ typedef enum {
 
 bool STEPPER_AdvanceRamp(stepper_ramp_t* ramp);
 
-/** Prepare one AVR446 ramp using steps/s and steps/s².
- * The output remains unchanged if the move or timer interval is invalid.
- */
-bool STEPPER_PrepareRamp(uint32_t steps, double step_rate,
-                         double acceleration, uint32_t timer_frequency,
-                         stepper_ramp_t* ramp);
 
-/** Prepare the original two-axis Bresenham interpolation. */
-bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation,
-                                     E_AXIS axis_a, uint32_t steps_a,
-                                     E_AXIS axis_b, uint32_t steps_b);
+/** register the callbacks and any other declerations */
+void STEPPER_Initialize(void);
+
+/** Prepare four-axis Bresenham interpolation. */
+bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation, const E_AXIS axis[AXIS_COUNT],const uint32_t steps[AXIS_COUNT]);
 
 /** Return the axes to pulse for the next master step. */
 stepper_interpolation_result_t STEPPER_InterpolationNext(
     stepper_interpolation_t* interpolation, uint8_t* axes);
+
+
 
 #endif // STEPPER_H

@@ -1,5 +1,8 @@
 # Step-indexed cubic LUT motion planning and DDS execution
 
+> Historical design note: DDS execution and its lookup table were removed.
+> This document describes the former approach, not the current motion implementation.
+
 ## 1. The chosen method
 
 Use a 256-entry table of normalized cubic smoothstep values:

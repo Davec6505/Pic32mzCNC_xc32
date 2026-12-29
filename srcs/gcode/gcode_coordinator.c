@@ -2,8 +2,6 @@
 #include "gcode/gcode_parser.h"
 #include "motion/planner.h"
 
-#include <math.h>
-
 bool GCODE_RejectUnavailableMotion(void)
 {
     if (cnc_runtime.state != STATE_IDLE && cnc_runtime.state != STATE_ALARM)
@@ -50,17 +48,10 @@ bool GCODE_QueuePendingCommand(void)
     return true;
 }
 
-bool GCODE_ServicePendingMotion(double update_frequency)
+bool GCODE_ServicePendingMotion(void)
 {
     if (cnc_runtime.state == STATE_ALARM)
         return false;
-
-    if (!isfinite(update_frequency) || update_frequency <= 0.0) {
-        gcode_motion_block pending;
-        if (GCODE_CurrentMotionBlock(&pending) == 0)
-            GCODE_ReportPlannerFault();
-        return false;
-    }
 
     gcode_motion_block block;
     motion_plan_segment_t plan = {0};
@@ -69,7 +60,7 @@ bool GCODE_ServicePendingMotion(double update_frequency)
         return true;
 
     planner_result_t result =
-        planner_create_plan(&block, &plan, update_frequency);
+        planner_create_plan(&block, &plan);
     bool handled;
 
     switch (result) {
@@ -87,7 +78,6 @@ bool GCODE_ServicePendingMotion(double update_frequency)
             return false;
 
         case PLANNER_RESULT_UNSUPPORTED_MOTION:
-        case PLANNER_RESULT_UNSUPPORTED_FEED:
             handled = GCODE_MotionBlockRejected(GRBL_ERROR_UNSUPPORTED);
             break;
 

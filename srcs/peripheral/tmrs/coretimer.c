@@ -9,7 +9,7 @@
  * SYSCLK: 200000000 Hz
  */
 
-#include "plib_coretimer.h"
+#include "coretimer.h"
 
 static volatile CORETIMER_OBJECT coreTmr;
 

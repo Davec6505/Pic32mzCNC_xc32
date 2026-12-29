@@ -1,12 +1,19 @@
+RD := \033[31m
+GR := \033[32m
+YL := \033[33m
+BL := \033[34m
+CY := \033[36m
+NC := \033[0m
+
 SHELL := sh.exe
 HOST_CC := gcc
 HOST_FLAGS := -std=c99 -Wall -Wextra -Werror
 
 define run_test
 @if $(1) && MSYS_NO_PATHCONV=1 cmd.exe /c "$(2)"; then \
-	printf '\033[32mPASS: %s\033[0m\n' "$(3)"; \
+	printf '$(GR)PASS: %s$(NC)\n' "$(3)"; \
 else \
-	printf '\033[31mFAIL: %s\033[0m\n' "$(3)" >&2; \
+	printf '$(RD)FAIL: %s$(NC)\n' "$(3)" >&2; \
 	exit 1; \
 fi
 endef
@@ -16,7 +23,7 @@ endef
 test: planner protocol motion_handoff real_planner_handoff settings uart4_receive uart_utils utils kinematics stepper direct_motion
 
 planner:
-	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "planner_test.c" "..\srcs\motion\planner.c" "..\srcs\motion\kinematics.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
+	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"..\incs" -I"..\incs\motion" -I"..\incs\peripheral" "planner_test.c" "..\srcs\motion\planner.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\planner_host_test.exe",..\datasheets\.copilot\planner_host_test.exe,planner)
 
 protocol:
 	$(call run_test,$(HOST_CC) $(HOST_FLAGS) -I"..\tests\mocks" -I"." -I"..\incs" -I"..\incs\gcode" -I"..\incs\motion" -I"..\incs\peripheral" "gcode_protocol_test.c" "settings_nvm_mock.c" "..\srcs\gcode\gcode_parser.c" "..\srcs\motion\settings.c" "..\srcs\peripheral\uart_utils.c" "..\srcs\motion\planner_geometry.c" -o "..\datasheets\.copilot\protocol_host_test.exe",..\datasheets\.copilot\protocol_host_test.exe,protocol)

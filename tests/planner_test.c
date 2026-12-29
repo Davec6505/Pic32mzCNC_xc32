@@ -1,11 +1,9 @@
 #include "planner.h"
-#include "kinematics.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <math.h>
-#include <tmr1.h>
 
 
 static float captured_start[AXIS_COUNT];
@@ -41,36 +39,6 @@ CNC_Settings* SETTINGS_GetCurrent(void)
 
 int main(void)
 {
-    // Ramp endpoints, completed ramps, and zero-length ramps.
-    assert(dds_at_step(10U, 100U, 0U, 20U) == 10U);
-    assert(dds_at_step(10U, 100U, 20U, 20U) == 100U);
-    assert(dds_at_step(10U, 100U, 21U, 20U) == 100U);
-    assert(dds_at_step(10U, 100U, 0U, 0U) == 100U);
-    assert(dds_at_step(7U, 7U, 15U, 20U) == 7U);
-
-    // Intermediate values remain accurate for increasing and decreasing ramps.
-    assert(dds_at_step(0U, 65536U, 128U, 255U) == 32960U);
-    assert(dds_at_step(65536U, 0U, 128U, 255U) == 32576U);
-    assert(dds_at_step(0U, 65536U, UINT32_MAX / 2U,
-                               UINT32_MAX) == 32575U);
-    assert(dds_at_step(0U, 65536U, UINT32_MAX - 1U,
-                               UINT32_MAX) == 65532U);
-
-    // Both ramp directions remain monotonic across the full DDS range.
-    uint32_t ascending = 0U;
-    uint32_t descending = UINT32_MAX;
-    for (uint32_t step = 0; step <= 255U; step++) {
-        uint32_t next_up = dds_at_step(0U, UINT32_MAX, step, 255U);
-        uint32_t next_down = dds_at_step(UINT32_MAX, 0U, step, 255U);
-        assert(next_up >= ascending);
-        assert(next_down <= descending);
-        ascending = next_up;
-        descending = next_down;
-    }
-    assert(ascending == UINT32_MAX);
-    assert(descending == 0U);
-
-
     // A target calculation failure leaves the output and queue untouched.
     float position[AXIS_COUNT] = {1.0f, 2.0f, 3.0f, 4.0f};
     motion_plan_segment_t plan = {0};
@@ -81,7 +49,7 @@ int main(void)
     result.cruise.total_steps = 123U;
     block.modal.feed_rate = 600.0f;
 
-    assert(!planner_create_plan(&block, &result, 100000.0));
+    assert(!planner_create_plan(&block, &result));
     assert(result.cruise.total_steps == 123U);
 
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++)
@@ -93,13 +61,13 @@ int main(void)
     gcode_motion_block dwell_block = {0};
     dwell_block.flags = GCODE_DWELL_ACTION;
     dwell_block.dwell_seconds = NAN;
-    assert(planner_create_plan(&dwell_block, &result, 100000.0) ==
+    assert(planner_create_plan(&dwell_block, &result) ==
            PLANNER_RESULT_ERROR);
     dwell_block.dwell_seconds = INFINITY;
-    assert(planner_create_plan(&dwell_block, &result, 100000.0) ==
+    assert(planner_create_plan(&dwell_block, &result) ==
            PLANNER_RESULT_ERROR);
     dwell_block.dwell_seconds = -1.0f;
-    assert(planner_create_plan(&dwell_block, &result, 100000.0) ==
+    assert(planner_create_plan(&dwell_block, &result) ==
            PLANNER_RESULT_ERROR);
     assert(result.cruise.total_steps == 123U);
     assert(planner_buffer_count() == 0U);
@@ -107,7 +75,7 @@ int main(void)
     // A standalone dwell needs no feed even if G1 is the active mode.
     dwell_block.dwell_seconds = 0.125f;
     dwell_block.modal.motion = G1;
-    assert(planner_create_plan(&dwell_block, &result, 100000.0) ==
+    assert(planner_create_plan(&dwell_block, &result) ==
            PLANNER_RESULT_PLANNED);
     assert(result.type == PLANNER_BLOCK_DWELL);
     assert(result.dwell_seconds == 0.125f);
@@ -119,12 +87,20 @@ int main(void)
     target_should_succeed = true;
     target_x_delta = 10.0f;
     block.modal.motion = G0;
-    assert(planner_create_plan(&block, &result, 100000.0) ==
+    assert(planner_create_plan(&block, &result) ==
            PLANNER_RESULT_PLANNED);
     assert(result.cruise.total_steps == 800U);
     assert(result.cruise.cruise_steps == 800U);
+    assert(fabs(result.cruise.nominal_step_rate - (20000.0 / 3.0)) < 0.0001);
     assert(planner_buffer_count() == 1U);
     assert(fabsf(captured_start[AXIS_X] - position[AXIS_X]) < 0.00001f);
+
+    // A feed move retains its requested master-step rate.
+    assert(planner_buffer_init(position));
+    block.modal.motion = G1;
+    block.modal.feed_rate = 600.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(fabs(result.cruise.nominal_step_rate - 800.0) < 0.0001);
 
     assert(planner_buffer_init(position));
     result = (motion_plan_segment_t){0};
@@ -134,24 +110,24 @@ int main(void)
     block.modal.motion = G1; /* for modal gcodes use defined constants */
     block.modal.feed_rate = 0.0f;
     target_x_delta = 10.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==  PLANNER_RESULT_INVALID_FEED);
+    assert(planner_create_plan(&block, &result) ==  PLANNER_RESULT_INVALID_FEED);
     assert(result.cruise.total_steps == 123U);
     assert(planner_buffer_count() == 0U);
  
     block.modal.motion = G4;
-    assert(planner_create_plan(&block, &result, 100000.0) ==
+    assert(planner_create_plan(&block, &result) ==
         PLANNER_RESULT_UNSUPPORTED_MOTION);
     assert(planner_buffer_count() == 0U);
 
     // A zero-step move advances the planned position for the next move.
     block.modal.motion = G0; /* for modal gcodes use defined constants */
     target_x_delta = 0.001f;
-    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_NO_MOTION);
     assert(planner_buffer_count() == 0U);
     assert(fabsf(captured_start[AXIS_X] - position[AXIS_X]) < 0.00001f);
 
     target_x_delta = 10.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) ==
+    assert(planner_create_plan(&block, &result) ==
            PLANNER_RESULT_PLANNED);
     assert(result.cruise.total_steps == 800U);
     assert(planner_buffer_count() == 1U);
@@ -163,10 +139,10 @@ int main(void)
 
     target_x_delta = 0.001f;
     for (unsigned int i = 0; i < 6U; i++)
-        assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_NO_MOTION);
 
     target_x_delta = 0.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_NO_MOTION);
     assert(fabsf(captured_start[AXIS_X] - 1.006f) < 0.00001f);
 
     float step_target[AXIS_COUNT];
@@ -213,12 +189,12 @@ int main(void)
     block.modal.motion = G1;
     block.modal.feed_rate = 0.0f;
     target_x_delta = 0.001f;
-    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_INVALID_FEED);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_INVALID_FEED);
     assert(planner_buffer_count() == 0U);
 
     block.modal.motion = G0;
     target_x_delta = 0.0f;
-    assert(planner_create_plan(&block, &result, 100000.0) == PLANNER_RESULT_NO_MOTION);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_NO_MOTION);
     assert(fabsf(captured_start[AXIS_X] - 1.006f) < 0.00001f);
 
     // Failed queue initialization preserves existing entries; valid input clears them.
@@ -341,26 +317,6 @@ int main(void)
     assert(planner_limit_step_rate(NAN, 100.0) == 0.0);
     assert(planner_limit_step_rate(100.0, INFINITY) == 0.0);
 
-    // DDS conversion checks the configured update rate and representable boundaries.
-        uint32_t dds_increment = 0U;
-    double update_frequency = (double)PBCLK3_FREQ / T1_USE_PRE_SCALER_1 / (TMR1_PR1 + 1U);
-    
-    assert(planner_step_rate_to_dds(800.0, update_frequency, &dds_increment));
-    assert(dds_increment == 34359738U);
-
-    dds_increment = 123U;
-    assert(!planner_step_rate_to_dds(1.0, 17179869184.0, &dds_increment));
-    assert(dds_increment == 123U);
-
-    assert(planner_step_rate_to_dds(0.5, 4294967296.0, &dds_increment));
-    assert(dds_increment == 1U);
-    
-    dds_increment = 123U;
-    assert(!planner_step_rate_to_dds(update_frequency, update_frequency, &dds_increment));
-    assert(dds_increment == 123U);
-    
-    assert(!planner_step_rate_to_dds(800.0, update_frequency, NULL));
-    
     puts("Planner ramp tests passed");
     return 0;
 }

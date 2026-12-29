@@ -34,8 +34,8 @@ bool planner_buffer_init(const float machine_position[AXIS_COUNT])
 
 
 
-planner_result_t planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan, double update_frequency){
-    if (block == NULL || plan == NULL || !isfinite(update_frequency) || update_frequency <= 0.0)
+planner_result_t planner_create_plan(const gcode_motion_block* block, motion_plan_segment_t *plan){
+    if (block == NULL || plan == NULL)
         return PLANNER_RESULT_ERROR;
 
     bool has_accessory = bit_istrue(block->flags, GCODE_SPINDLE_ACTION | GCODE_COOLANT_ACTION);
@@ -116,18 +116,12 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
                                                           candidate.cruise.total_steps, &feed_step_rate))
                         return PLANNER_RESULT_ERROR;
                 }
-                if (planner_feed_below_dds_resolution(feed_step_rate, update_frequency))
-                    return PLANNER_RESULT_UNSUPPORTED_FEED;
                 nominal_step_rate = planner_limit_step_rate(feed_step_rate, max_step_rate);
                 if (nominal_step_rate <= 0.0)
                     return PLANNER_RESULT_ERROR;
             }
 
-            nominal_step_rate = planner_limit_step_rate(nominal_step_rate,
-                                                         update_frequency / DDS_MIN_TICKS_PER_STEP);
-            if (!planner_step_rate_to_dds(nominal_step_rate, update_frequency,
-                                          &candidate.cruise.nominal_step_rate_dds))
-                return PLANNER_RESULT_ERROR;
+            candidate.cruise.nominal_step_rate = nominal_step_rate;
             if (!isfinite(max_step_acceleration) || max_step_acceleration < 1.0 ||
                 max_step_acceleration > (double)UINT32_MAX)
                 return PLANNER_RESULT_ERROR;

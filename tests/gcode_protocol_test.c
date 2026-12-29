@@ -45,7 +45,6 @@ static bool error_during_read;
 #ifndef GCODE_REAL_PLANNER_TEST
 static planner_result_t mock_planner_result;
 static unsigned int mock_planner_calls;
-static double mock_update_frequency;
 static gcode_motion_block mock_accepted_blocks[PLANNER_BUFFER_SIZE];
 #endif
 #endif
@@ -80,13 +79,10 @@ bool planner_buffer_enqueue(const motion_plan_segment_t* plan)
 #ifdef GCODE_MOTION_HANDOFF_TEST
 #ifndef GCODE_REAL_PLANNER_TEST
 planner_result_t planner_create_plan(const gcode_motion_block* block,
-                                     motion_plan_segment_t* plan,
-                                     double update_frequency)
+                                     motion_plan_segment_t* plan)
 {
-    mock_update_frequency = update_frequency;
     assert(block != NULL);
     assert(plan != NULL);
-    assert(update_frequency > 0.0);
     mock_planner_calls++;
     if (mock_planner_result == PLANNER_RESULT_PLANNED) {
         assert(planner_used < PLANNER_BUFFER_SIZE);
@@ -101,7 +97,7 @@ planner_result_t planner_create_plan(const gcode_motion_block* block,
 static void service_pending_motion(void)
 {
      
-    bool serviced = GCODE_ServicePendingMotion(100000.0);
+    bool serviced = GCODE_ServicePendingMotion();
     assert(serviced);
     
 }
@@ -474,7 +470,7 @@ int main(void)
     feed("G0X20000000\n");
     run(100);
 
-    bool handled = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    bool handled = GCODE_ServicePendingMotion();
     run(100);
 
     assert(handled);
@@ -490,7 +486,7 @@ int main(void)
     feed("G0X1\n");
     run(100);
 
-    handled = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    handled = GCODE_ServicePendingMotion();
     run(100);
 
     assert(!handled);
@@ -512,19 +508,21 @@ int main(void)
     assert(planner_buffer_count() == 0U);
     assert(strcmp(output, GRBL_MSG_UNLOCKED) == 0);
 
-    // A positive feed below DDS resolution is rejected without enqueueing.
+    // Positive feed rates are retained without DDS resolution limits.
     start();
     assert(GCODE_SynchronizePlanner());
 
     feed("G1X1F0.000001\n");
     run(100);
 
-    handled = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    handled = GCODE_ServicePendingMotion();
     run(100);
 
     assert(handled);
-    assert(strcmp(output, GRBL_ERROR_UNSUPPORTED) == 0);
-    assert(planner_buffer_count() == 0U);
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(planner_buffer_count() == 1U);
+    assert(planner_buffer_peek(0U, &plan));
+    assert(fabs(plan->cruise.nominal_step_rate - (80.0e-6 / 60.0)) < 1e-12);
 
     // Program end follows motion and must not report completion when only queued.
     start();
@@ -548,7 +546,7 @@ int main(void)
     assert(strcmp(output, GRBL_OK
         "[GC:G1 G54 G17 G21 G90 G94 M5 M9 T0 F0.000 S0.000]\r\n" GRBL_OK) == 0);
 
-    // The real planner also accepts the feed just above the DDS limit.
+    // Another small positive feed is retained by the real planner.
     start();
     assert(GCODE_SynchronizePlanner());
 
@@ -618,10 +616,7 @@ int main(void)
     assert(strcmp(output, GRBL_OK) == 0);
     assert(planner_buffer_count() == 1U);
     assert(planner_buffer_peek(0U, &plan));
-    uint32_t inverse_dds;
-    assert(planner_step_rate_to_dds(80.0 * 2.0 / 60.0,
-                                    TEST_UPDATE_FREQUENCY_HZ, &inverse_dds));
-    assert(plan->cruise.nominal_step_rate_dds == inverse_dds);
+    assert(fabs(plan->cruise.nominal_step_rate - (80.0 * 2.0 / 60.0)) < 1e-12);
     feed("G93G0X1\n");
     run(100);
     service_pending_motion();
@@ -740,11 +735,11 @@ int main(void)
     // Invalid accompanying motion does not queue the dwell.
     start();
     assert(GCODE_SynchronizePlanner());
-    feed("G4P1G93G1X1F0.000001\n");
+    feed("G4P1G93G1X30000000F2\n");
     run(100);
     service_pending_motion();
     run(100);
-    assert(strcmp(output, GRBL_ERROR_UNSUPPORTED) == 0);
+    assert(strcmp(output, GRBL_ERROR_INVALID_TARGET) == 0);
     assert(planner_buffer_count() == 0U);
 
     // Accessory actions precede motion and retain their modal values.
@@ -875,7 +870,7 @@ int main(void)
     start();
 
     // test calling coordinator when no command is waiting is safe
-    bool idle_service = GCODE_ServicePendingMotion(100000.0);
+    bool idle_service = GCODE_ServicePendingMotion();
     assert(idle_service);
     assert(mock_planner_calls == 0U);
     assert(output_length == 0U);
@@ -885,7 +880,7 @@ int main(void)
     run(100);
     cnc_runtime.state = STATE_ALARM;
     mock_planner_result = PLANNER_RESULT_PLANNED;
-    bool alarm_service = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    bool alarm_service = GCODE_ServicePendingMotion();
     assert(!alarm_service);
     assert(mock_planner_calls == 0U);
     gcode_motion_block alarm_block;
@@ -896,7 +891,7 @@ int main(void)
     run(100);
     assert(cnc_runtime.state == STATE_IDLE);
     assert(GCODE_CurrentMotionBlock(&alarm_block) == -1);
-    assert(GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ));
+    assert(GCODE_ServicePendingMotion());
     assert(mock_planner_calls == 0U);
     assert(strcmp(output, banner) == 0);
 
@@ -912,23 +907,7 @@ int main(void)
     assert(block.axis_words == bit(AXIS_X));
     assert(block.axis_values[AXIS_X] == 1.0f);
 
-    // Invalid update frequencies cannot leave a streamed command hanging.
-    const double invalid_frequencies[] = {0.0, -1.0, NAN};
     bool serviced;
-    for (size_t i = 0; i < sizeof(invalid_frequencies) / sizeof(invalid_frequencies[0]); i++) {
-        start();
-        feed("G0X1\n");
-        run(100);
-        serviced = GCODE_ServicePendingMotion(invalid_frequencies[i]);
-        run(100);
-        assert(!serviced);
-        assert(mock_planner_calls == 0U);
-        assert(cnc_runtime.state == STATE_ALARM);
-        assert(bit_istrue(cnc_runtime.alarm_flags, ALARM_RESET_REQUIRED));
-        assert(GCODE_CurrentMotionBlock(&block) == -1);
-        assert(strcmp(output, GRBL_MSG_PLANNER_ERROR) == 0);
-    }
-
     // A full planner defers acknowledgment; a later acceptance sends ok.
     start();
     feed("G0X1\n");
@@ -1022,20 +1001,6 @@ int main(void)
     assert(bit_istrue(mock_accepted_blocks[0].flags, GCODE_DWELL_ACTION));
     assert(mock_accepted_blocks[0].dwell_seconds == 2.5f);
 
-    // The coordinator forwards the supplied update frequency to the planner.
-    start();
-    feed("G0X1\n");
-    run(100);
-
-    mock_planner_result = PLANNER_RESULT_FULL;
-    serviced = GCODE_ServicePendingMotion(50000.0);
-
-    assert(serviced);
-    assert(mock_planner_calls == 1U);
-    assert(mock_update_frequency == 50000.0);
-    assert(GCODE_CurrentMotionBlock(&block) == 0);
-    assert(output_length == 0U);
-
     // Unsupported motion maps to the GRBL unsupported-command response.
     start();
     feed("G0X1\n");
@@ -1064,7 +1029,7 @@ int main(void)
     run(100);
 
     mock_planner_result = PLANNER_RESULT_ERROR;
-    serviced = GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ);
+    serviced = GCODE_ServicePendingMotion();
     run(100);
 
     assert(!serviced);
@@ -1094,7 +1059,7 @@ int main(void)
     memset(full_alarm_queue, 'x', sizeof(full_alarm_queue));
     assert(UART_Write(full_alarm_queue, sizeof(full_alarm_queue)));
     mock_planner_result = PLANNER_RESULT_ERROR;
-    assert(!GCODE_ServicePendingMotion(TEST_UPDATE_FREQUENCY_HZ));
+    assert(!GCODE_ServicePendingMotion());
     feed("$X\n");
     run(100);
     assert(output_length == 0U);

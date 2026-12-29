@@ -1,6 +1,7 @@
 #include "kinematics.h"
 
 #include <assert.h>
+#include <math.h>
 
 
 /**
@@ -12,7 +13,7 @@
  * Unit tests for the kinematics module
  * 5: What does one speed profile need?
  *  5.1: Maximum speed
- *  5.2: Acceleration & S-Curve (LUT) speed/distance
+ *  5.2: Acceleration speed/distance
  *  5.3: Cruise speed/distance
  *  5.4: Direction (optional)
  *  5.5: Time (optional)
@@ -20,19 +21,16 @@
  */
 
  int main(void) {
-    // check the starting values of the speed profile
-    assert(dds_at_step(0U, 65536U, 0U, 255U) == 0U);
-    // check the mid-point value of the speed profile
-    assert(dds_at_step(0U, 65536U, 128U, 255U) == 32960U);
-    // check return after 1 step
-    assert(dds_at_step(0U, 65536U, 1U, 255U) == 3U);
-
-    // check 255ramp length in steps after 1 step returns 393U at 100000 updates/sec approx 0.009 sps 109sec per step
-    assert(dds_at_step(0U, 8589935U, 1U, 255U) == 393U);
-
-    // Check that, for a 510-step ramp, the function still returns zero after one completed step, then returns 393 after two.
-   assert(dds_at_step(0U, 8589935U, 1U, 510U) == 0U);
-   assert(dds_at_step(0U, 8589935U, 2U, 510U) == 393U);
+    uint16_t initial_delay = 0;
+    assert(KINEMATICS_CalculateInitialDelay(781250U, 16000.0, &initial_delay));
+    assert(initial_delay == 5905U);
+    initial_delay = 123U;
+    assert(!KINEMATICS_CalculateInitialDelay(781250U, 1.0, &initial_delay));
+    assert(!KINEMATICS_CalculateInitialDelay(781250U, 0.0, &initial_delay));
+    assert(!KINEMATICS_CalculateInitialDelay(781250U, NAN, &initial_delay));
+    assert(!KINEMATICS_CalculateInitialDelay(0U, 16000.0, &initial_delay));
+    assert(!KINEMATICS_CalculateInitialDelay(781250U, 16000.0, NULL));
+    assert(initial_delay == 123U);
 
     return 0;
  }

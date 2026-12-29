@@ -1,7 +1,7 @@
 #include "settings.h"
 #include "peripheral/uart_utils.h"
 #include "peripheral/plib_nvm.h"
-#include "peripheral/plib_coretimer.h"
+#include "coretimer.h"
 
 
 #define SETTINGS_FLASH_ADDRESS 0x9d1e8000U

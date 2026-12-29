@@ -132,7 +132,6 @@
  * @brief Define whether the A axis is rotary or linear
  */
 #define A_AXIS_ROTARY  0  // 0 = linear, 1 = rotary
-#define DDS_MIN_TICKS_PER_STEP 2U  //pulse timing constraint
 
 typedef enum {
     AXIS_X = 0,
@@ -152,8 +151,7 @@ typedef enum {
     PLANNER_RESULT_PENDING,
     PLANNER_RESULT_INVALID_TARGET,
     PLANNER_RESULT_UNSUPPORTED_MOTION,
-    PLANNER_RESULT_INVALID_FEED,
-    PLANNER_RESULT_UNSUPPORTED_FEED
+    PLANNER_RESULT_INVALID_FEED
 } planner_result_t;
 
 typedef enum {
@@ -169,6 +167,10 @@ typedef enum {
     PLANNER_GEOMETRY_INVALID_MOVE,
     PLANNER_GEOMETRY_ERROR
 } planner_geometry_result_t;
+
+
+struct stepper_move;
+extern struct stepper_move stepper_move;
 
 /**
  * @brief Core frequency of the system
@@ -289,7 +291,7 @@ typedef struct {
     volatile int32_t position_steps[AXIS_COUNT];
     bool position_referenced;
     volatile CNC_State state;
-    uint8_t execute;
+    volatile uint8_t execute;
     uint8_t alarm_flags;
 } CNC_RuntimeState;
 extern CNC_RuntimeState cnc_runtime;
@@ -307,14 +309,15 @@ bool GCODE_RejectUnavailableMotion(void);
 
 /**
  * @brief Service a pending parser-to-planner handoff.
- * @param update_frequency Step-generation update frequency in Hz.
  * @return true for normal handling, including no pending block or a full queue;
- * false in Alarm, for an invalid frequency, or for an internal handoff failure.
+ * false in Alarm or for an internal handoff failure.
  * A false result requires recovery; retrying blindly may duplicate an already
- * queued move. Internal handoff failures and invalid frequencies with a
- * pending block raise a reset-required alarm.
+ * queued move. Internal handoff failures raise a reset-required alarm.
  */
-bool GCODE_ServicePendingMotion(double update_frequency);
+bool GCODE_ServicePendingMotion(void);
 
+//runtime.c declerations
+void CNC_ExecuteSet(uint8_t);
+uint8_t CNC_ExecuteTake(uint8_t);
 
 #endif // GLOBALS_H

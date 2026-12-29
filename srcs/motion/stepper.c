@@ -2,54 +2,54 @@
 #include "kinematics.h"
 
 #include <math.h>
+#include "pins.h"
+#include "tmr23.h"
+#include "tmr4.h"
 
-bool STEPPER_PrepareRamp(uint32_t steps, double step_rate,
-                         double acceleration, uint32_t timer_frequency,
-                         stepper_ramp_t* ramp)
-{
-    if (ramp == NULL || steps == 0U || timer_frequency == 0U ||
-        !isfinite(step_rate) || step_rate <= 0.0 ||
-        !isfinite(acceleration) || acceleration <= 0.0)
-        return false;
+stepper_move_t stepper_move;
 
-    double minimum_delay = ceil((double)timer_frequency / step_rate);
-    uint16_t initial_delay;
-    if (!isfinite(minimum_delay) || minimum_delay < 1.0 ||
-        minimum_delay > UINT16_MAX ||
-        !KINEMATICS_CalculateInitialDelay(timer_frequency, acceleration,
-                                          &initial_delay))
-        return false;
 
-    double speed_limit = floor(step_rate * step_rate / (2.0 * acceleration));
-    if (!isfinite(speed_limit))
-        return false;
+static void STEPPER_Timer3Callback(uint32_t status, uintptr_t context){
+stepper_move_t* move = (stepper_move_t*)context;
+uint8_t axes = 0U;
+       switch(STEPPER_InterpolationNext(&move->interpolation, &axes)) {
+           case STEPPER_INTERPOLATION_ERROR:
+               // Handle error
+               TMR23_Stop();
+               CNC_ExecuteSet(EXEC_ALARM);
+               break;
+           case STEPPER_INTERPOLATION_COMPLETE:
+               // Handle completion
+               TMR23_Stop();
+               break;
+           case STEPPER_INTERPOLATION_STEP:
+               // Handle step
+                if (bit_istrue(axes, bit(AXIS_X))) StepX_Set();
+                if (bit_istrue(axes, bit(AXIS_Y))) StepY_Set();
+                if (bit_istrue(axes, bit(AXIS_Z))) StepZ_Set();
+                if (bit_istrue(axes, bit(AXIS_A))) StepA_Set();
+                TMR4_Start();  
+                  move->ramp.step_count++;        
+               break;
+       }
 
-    uint32_t max_step_limit;
-    if (speed_limit < 1.0)
-        max_step_limit = 1U;
-    else if (speed_limit >= (double)steps)
-        max_step_limit = steps;
-    else
-        max_step_limit = (uint32_t)speed_limit;
-
-    uint32_t decel_steps = min(steps / 2U, max_step_limit);
-    if (decel_steps > INT32_MAX)
-        return false;
-
-    stepper_ramp_t next = {0};
-    next.min_delay = (int32_t)minimum_delay;
-    next.step_delay = max((int32_t)initial_delay, next.min_delay);
-    next.state = next.step_delay == next.min_delay ?
-        STEPPER_RAMP_RUN : STEPPER_RAMP_ACCEL;
-    next.accel_count = 1;
-    next.max_step_limit = max_step_limit;
-    next.decel_start = steps - decel_steps;
-    next.decel_val = -(int32_t)decel_steps;
-    *ramp = next;
-    return true;
+  
 }
 
-static bool stepper_calculate_delay(stepper_ramp_t* ramp)
+static void STEPPER_Timer4Callback(uint32_t status, uintptr_t context){
+    TMR4_Stop();
+    StepX_Clear();
+    StepY_Clear();
+    StepZ_Clear();
+    StepA_Clear();
+}
+
+void STEPPER_Initialize(void){
+    TMR23_CallbackRegister(STEPPER_Timer3Callback, (uintptr_t)&stepper_move);
+    TMR4_CallbackRegister(STEPPER_Timer4Callback, 0);
+}
+
+static bool STEPPER_CalculateDelay(stepper_ramp_t* ramp)
 {
     if (ramp->accel_count == INT32_MAX || ramp->step_delay <= 0)
         return false;
@@ -70,6 +70,51 @@ static bool stepper_calculate_delay(stepper_ramp_t* ramp)
     return true;
 }
 
+bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation, const E_AXIS axis[AXIS_COUNT],const uint32_t steps[AXIS_COUNT])
+{
+    if (interpolation == NULL || axis == NULL || steps == NULL)
+        return false;
+    
+    stepper_interpolation_t next;
+    next.master_steps = 0U;
+    
+    for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
+        if ((unsigned int)axis[i] >= AXIS_COUNT)
+            return false;
+    
+        for (unsigned int j = 0U; j < i; j++) {
+            if (axis[i] == axis[j])
+                return false;
+        }
+    
+        if (steps[i] > next.master_steps) {
+            next.master_steps = steps[i];
+            next.master_axis = axis[i];
+        }
+    }
+    
+    if (next.master_steps == 0U)
+        return false;
+
+    next.completed = 0U;
+
+    unsigned int j = 0U;
+
+    for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
+        if (axis[i] != next.master_axis) {
+            next.follower_axis[j] = axis[i];
+            next.follower_steps[j] = steps[i];
+            next.error[j] = 2 * ((int64_t)steps[i] - next.master_steps);
+            j++;
+        }
+    }       
+
+    *interpolation = next;
+    return true;
+}
+
+
+
 bool STEPPER_AdvanceRamp(stepper_ramp_t* ramp)
 {
     if (ramp == NULL)
@@ -77,36 +122,36 @@ bool STEPPER_AdvanceRamp(stepper_ramp_t* ramp)
 
     stepper_ramp_t next = *ramp;
     switch (next.state) {
-        case STEPPER_RAMP_STOP:
+        case STOP:
             break;
-        case STEPPER_RAMP_ACCEL:
-            if (next.min_delay <= 0 || !stepper_calculate_delay(&next))
+        case  ACCEL:
+            if (next.min_delay <= 0 || !STEPPER_CalculateDelay(&next))
                 return false;
             if (next.step_delay <= next.min_delay)
                 next.step_delay = next.min_delay;
             if (next.step_count > next.max_step_limit)
-                next.state = STEPPER_RAMP_RUN;
+                next.state =  RUN;
             if (next.step_count >= next.decel_start) {
                 next.accel_count = next.decel_val;
                 next.remainder = 0;
-                next.state = STEPPER_RAMP_DECEL;
+                next.state =  DECEL;
             }
             break;
-        case STEPPER_RAMP_RUN:
+        case  RUN:
             if (next.min_delay <= 0)
                 return false;
             next.step_delay = next.min_delay;
             if (next.step_count >= next.decel_start) {
                 next.accel_count = next.decel_val;
                 next.remainder = 0;
-                next.state = STEPPER_RAMP_DECEL;
+                next.state =  DECEL;
             }
             break;
-        case STEPPER_RAMP_DECEL:
-            if (!stepper_calculate_delay(&next))
+        case  DECEL:
+            if (!STEPPER_CalculateDelay(&next))
                 return false;
             if (next.accel_count >= -1)
-                next.state = STEPPER_RAMP_STOP;
+                next.state =  STOP;
             break;
         default:
             return false;
@@ -116,60 +161,47 @@ bool STEPPER_AdvanceRamp(stepper_ramp_t* ramp)
     return true;
 }
 
-bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation,
-                                     E_AXIS axis_a, uint32_t steps_a,
-                                     E_AXIS axis_b, uint32_t steps_b)
-{
-    if (interpolation == NULL ||
-        (unsigned int)axis_a >= AXIS_COUNT ||
-        (unsigned int)axis_b >= AXIS_COUNT ||
-        axis_a == axis_b || (steps_a == 0U && steps_b == 0U))
-        return false;
 
-    stepper_interpolation_t next;
-    if (steps_a >= steps_b) {
-        next.master_axis = axis_a;
-        next.follower_axis = axis_b;
-        next.master_steps = steps_a;
-        next.follower_steps = steps_b;
-    } else {
-        next.master_axis = axis_b;
-        next.follower_axis = axis_a;
-        next.master_steps = steps_b;
-        next.follower_steps = steps_a;
-    }
-    next.completed = 0U;
-    next.error = 2 * ((int64_t)next.follower_steps - next.master_steps);
-    *interpolation = next;
-    return true;
-}
 
-stepper_interpolation_result_t STEPPER_InterpolationNext(
-    stepper_interpolation_t* interpolation, uint8_t* axes)
+stepper_interpolation_result_t STEPPER_InterpolationNext( stepper_interpolation_t* interpolation, uint8_t* axes)
 {
     if (interpolation == NULL || axes == NULL ||
         (unsigned int)interpolation->master_axis >= AXIS_COUNT ||
-        (unsigned int)interpolation->follower_axis >= AXIS_COUNT ||
-        interpolation->master_axis == interpolation->follower_axis ||
         interpolation->master_steps == 0U ||
-        interpolation->follower_steps > interpolation->master_steps ||
-        interpolation->completed > interpolation->master_steps ||
-        interpolation->error < -2 * (int64_t)interpolation->master_steps ||
-        interpolation->error >= 2 * (int64_t)interpolation->master_steps)
+        interpolation->completed > interpolation->master_steps)
         return STEPPER_INTERPOLATION_ERROR;
+
+    for (unsigned int i = 0; i < AXIS_COUNT - 1U; i++) {
+        if ((unsigned int)interpolation->follower_axis[i] >= AXIS_COUNT ||
+            interpolation->master_axis == interpolation->follower_axis[i] ||
+            interpolation->follower_steps[i] > interpolation->master_steps ||
+            interpolation->error[i] < -2 * (int64_t)interpolation->master_steps ||
+            interpolation->error[i] >= 2 * (int64_t)interpolation->master_steps)
+            return STEPPER_INTERPOLATION_ERROR;
+
+        for (unsigned int j = 0; j < i; j++) {
+            if (interpolation->follower_axis[i] == interpolation->follower_axis[j])
+                return STEPPER_INTERPOLATION_ERROR;
+        }
+    }
 
     if (interpolation->completed == interpolation->master_steps)
         return STEPPER_INTERPOLATION_COMPLETE;
 
     uint8_t next_axes = (uint8_t)bit(interpolation->master_axis);
-    if (interpolation->error < 0) {
-        interpolation->error += 2 * (int64_t)interpolation->follower_steps;
-    } else {
-        bit_true(next_axes, bit(interpolation->follower_axis));
-        interpolation->error += 2 * ((int64_t)interpolation->follower_steps -
-                                     interpolation->master_steps);
+    for (unsigned int i = 0; i < AXIS_COUNT - 1U; i++) {
+        if (interpolation->error[i] < 0) {
+            interpolation->error[i] += 2 * (int64_t)interpolation->follower_steps[i];
+        } else {
+            bit_true(next_axes, bit(interpolation->follower_axis[i]));
+            interpolation->error[i] += 2 * ((int64_t)interpolation->follower_steps[i] -
+                                           interpolation->master_steps);
+        }
     }
     interpolation->completed++;
     *axes = next_axes;
     return STEPPER_INTERPOLATION_STEP;
 }
+
+
+

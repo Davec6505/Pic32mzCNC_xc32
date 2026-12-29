@@ -9,10 +9,6 @@
  
  #include "globals.h"
 #include "gcode/gcode_parser.h"
-#include "kinematics.h"
-
-#define DDS_PHASE_MODULUS 4294967296.0
-#define DDS_MIN_ROUNDABLE_INCREMENT 0.5
 
 #define PLANNER_BUFFER_SIZE 64U
 #define PLANNER_DEFER_KINEMATICS bit(0)
@@ -30,7 +26,7 @@ typedef struct {
     uint32_t cruise_steps;
 
     /* Constraints needed for lookahead */
-    uint32_t nominal_step_rate_dds;
+    double nominal_step_rate;       /* master steps per second */
     uint32_t max_acceleration_steps_per_s2;
 
 } motion_plan_t;
@@ -73,9 +69,6 @@ typedef struct {
  */
 bool planner_buffer_init(const float machine_position[AXIS_COUNT]);
 
-/** Check a positive, finite feed step rate against DDS resolution. */
-bool planner_feed_below_dds_resolution(double step_rate, double update_frequency);
-
 /** Prepare and enqueue a G0/G1/G2/G3 block and its ordered actions.
  * On PLANNER_RESULT_PLANNED, plan receives the motion segment if present,
  * otherwise the first action. A zero-step move without actions returns
@@ -83,8 +76,9 @@ bool planner_feed_below_dds_resolution(double step_rate, double update_frequency
  * A full queue or error leaves the queue and planned position unchanged.
  * Arcs and later commands are retained as uncalculated blocks until the queue
  * is reset; their kinematics and action execution are not implemented.
+ * Nominal step rates are not yet checked against timer hardware limits.
  */
-planner_result_t planner_create_plan(const gcode_motion_block* block,motion_plan_segment_t* plan, double update_frequency);
+planner_result_t planner_create_plan(const gcode_motion_block* block,motion_plan_segment_t* plan);
 /** Calculate signed X/Y/Z/A step differences and the master-step count.
  * Invalid moves and invalid inputs have distinct results; geometry is changed
  * only on PLANNER_GEOMETRY_OK.
@@ -100,11 +94,6 @@ bool planner_calculate_axis_limits(const motion_plan_t* geometry,const CNC_Setti
 bool planner_calculate_feed_step_rate(float feed_rate, double path_length,uint32_t total_steps, double* step_rate);
 /** Return the lower positive finite step rate, or zero for invalid inputs. */
 double planner_limit_step_rate(double requested_step_rate,double axis_limit);
-/** Convert steps/second to a 32-bit DDS increment for update_frequency in Hz.
- * Returns false without changing dds_increment if the value is invalid or
- * cannot be represented.
- */
-bool planner_step_rate_to_dds(double step_rate,double update_frequency, uint32_t* dds_increment);
 /** Calculate the Euclidean path length from the four-axis step geometry.
  * Returns false without changing path_length for invalid or zero-length paths.
  */
