@@ -1,6 +1,7 @@
 #include "settings.h"
 #include "uart_utils.h"
 #include "settings_nvm_mock.h"
+#include "tmr4_mock.h"
 
 #include <assert.h>
 #include <math.h>
@@ -9,6 +10,7 @@
 
 static char output[2048];
 static bool accepts_output = true;
+CNC_RuntimeState cnc_runtime;
 
 bool UART_Write(const uint8_t* message, size_t length)
 {
@@ -29,6 +31,7 @@ int main(void)
     // Blank flash loads defaults; invalid setting values are rejected in RAM.
     NVM_MockReset();
     assert(SETTINGS_Initialize() == SETTINGS_DEFAULTS);
+    assert(cnc_runtime.pulse_period == 62U);
     CNC_Settings* settings = SETTINGS_GetCurrent();
     CNC_Settings original = *settings;
     const float position[4] = {1, 2, 3, 4};
@@ -85,7 +88,9 @@ int main(void)
     assert(!SETTINGS_SaveToFlash(settings));
     NVM_MockReset();
     NVM_MockBusy(true);
+    cnc_runtime.pulse_period = 12U;
     assert(SETTINGS_Initialize() == SETTINGS_STORAGE_ERROR);
+    assert(cnc_runtime.pulse_period == 62U);
     NVM_MockReset();
     assert(SETTINGS_Initialize() == SETTINGS_DEFAULTS);
 
@@ -93,6 +98,31 @@ int main(void)
     assert(!SETTINGS_PrintAll(NULL));
     assert(SETTINGS_PrintAll(settings));
     assert(strstr(output, "$0=10\r\n") != NULL);
+    assert(PULSE_PERIOD_FROM_US(2U, 6250000U) == 12U);
+    assert(PULSE_PERIOD_FROM_US(10U, 6250000U) == 62U);
+    assert(PULSE_PERIOD_FROM_US(255U, 6250000U) == 1593U);
+    assert(!SETTINGS_SetValue(settings, 0, 1.0f));
+    assert(SETTINGS_SetValue(settings, 0, 2.0f));
+    assert(SETTINGS_UpdatePulsePeriod(6250000U));
+    assert(cnc_runtime.pulse_period == 12U);
+    settings->step_pulse_time = 1U;
+    assert(SETTINGS_UpdatePulsePeriod(6250000U));
+    assert(settings->step_pulse_time == 10U);
+    assert(cnc_runtime.pulse_period == 62U);
+    assert(bit_istrue(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED));
+    accepts_output = false;
+    assert(!SETTINGS_PrintAll(settings));
+    assert(bit_istrue(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED));
+
+    accepts_output = true;
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, GRBL_MSG_PULSE_DEFAULTED) != NULL);
+    assert(bit_isfalse(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED));
+
+    settings->step_pulse_time = 2U;
+    assert(!SETTINGS_UpdatePulsePeriod(0U));
+    assert(!SETTINGS_UpdatePulsePeriod(1U));
+    assert(cnc_runtime.pulse_period == 62U);
     assert(strstr(output, "$103=80.000\r\n") != NULL);
     assert(strstr(output, "$143=500.000\r\n") != NULL);
     assert(strstr(output, "$203=1\r\n") != NULL);
@@ -105,6 +135,44 @@ int main(void)
     assert(SETTINGS_PrintBuildInfo());
     assert(strstr(output, "[VER:1.1h.20261213:Pic32mzCNC]") != NULL);
     assert(strstr(output, "[OPT:,64,1023]") != NULL);
+
+    // A legacy saved pulse value is corrected in RAM and reported on request.
+    NVM_MockReset();
+    assert(SETTINGS_Initialize() == SETTINGS_DEFAULTS);
+    settings->step_pulse_time = 1U;
+    assert(SETTINGS_SaveToFlash(settings));
+    assert(SETTINGS_Initialize() == SETTINGS_LOADED);
+    assert(settings->step_pulse_time == 10U);
+    assert(cnc_runtime.pulse_period == 62U);
+    CNC_Settings persisted;
+    assert(SETTINGS_LoadFromFlash(&persisted));
+    assert(persisted.step_pulse_time == 1U);
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, GRBL_MSG_PULSE_DEFAULTED) != NULL);
+    assert(strstr(output, "$0=10\r\n") != NULL);
+    assert(bit_isfalse(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED));
+
+    // Saving a different pulse value cancels the pending fallback message.
+    settings->step_pulse_time = 1U;
+    assert(SETTINGS_UpdatePulsePeriod(6250000U));
+    memcpy(&persisted, settings, sizeof(persisted));
+    assert(SETTINGS_SetValue(&persisted, 0, 2.0f));
+    assert(SETTINGS_Commit(&persisted));
+    assert(bit_isfalse(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED));
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, GRBL_MSG_PULSE_DEFAULTED) == NULL);
+    assert(strstr(output, "$0=2\r\n") != NULL);
+
+    // A timer-frequency failure is retained for settings reporting.
+    NVM_MockReset();
+    TMR4_MockSetFrequency(0U);
+    assert(SETTINGS_Initialize() == SETTINGS_TIMER_ERROR);
+    assert(bit_istrue(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT));
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, GRBL_MSG_TIMER_ERROR) != NULL);
+    TMR4_MockSetFrequency(6250000U);
+    assert(SETTINGS_Initialize() == SETTINGS_DEFAULTS);
+    assert(bit_isfalse(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT));
 
     // Restoring settings preserves saved parameters and unsaved RAM-only offsets.
     NVM_MockReset();
@@ -121,7 +189,6 @@ int main(void)
     assert(SETTINGS_RestoreGroup(SETTINGS_RESTORE_SETTINGS));
     assert(settings->steps_per_mm[AXIS_X] == original.steps_per_mm[AXIS_X]);
     assert(settings->wcs[0][AXIS_X] == 9);
-    CNC_Settings persisted;
     assert(SETTINGS_LoadFromFlash(&persisted));
     assert(persisted.wcs[0][AXIS_X] == 1);
     assert(persisted.g28_position[AXIS_A] == 5);
@@ -152,6 +219,33 @@ int main(void)
     assert(SETTINGS_LoadFromFlash(&persisted));
     assert(persisted.wcs[0][AXIS_X] == 0);
 
+    // A committed pulse change updates the cache only after a successful save.
+    memcpy(&persisted, settings, sizeof(persisted));
+    assert(SETTINGS_SetValue(&persisted, 0, 2.0f));
+    assert(SETTINGS_Commit(&persisted));
+    assert(settings->step_pulse_time == 2U);
+    assert(cnc_runtime.pulse_period == 12U);
+    assert(SETTINGS_Initialize() == SETTINGS_LOADED);
+    assert(cnc_runtime.pulse_period == 12U);
+    assert(SETTINGS_RestoreGroup(SETTINGS_RESTORE_SETTINGS));
+    assert(settings->step_pulse_time == 10U);
+    assert(cnc_runtime.pulse_period == 62U);
+
+    // A timer error is reported without replacing the saved setting.
+    memcpy(&persisted, settings, sizeof(persisted));
+    assert(SETTINGS_SetValue(&persisted, 0, 2.0f));
+    TMR4_MockSetFrequency(0U);
+    assert(!SETTINGS_Commit(&persisted));
+    assert(settings->step_pulse_time == 10U);
+    assert(cnc_runtime.pulse_period == 62U);
+    assert(bit_istrue(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT));
+    assert(SETTINGS_PrintAll(settings));
+    assert(strstr(output, GRBL_MSG_TIMER_ERROR) != NULL);
+    TMR4_MockSetFrequency(6250000U);
+    assert(SETTINGS_Commit(&persisted));
+    assert(cnc_runtime.pulse_period == 12U);
+    assert(bit_isfalse(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT));
+
     // Failed or invalid restore operations do not commit a new RAM record.
     assert(SETTINGS_SetValue(settings, 100, 123.0f));
     unsigned int previous_erases = NVM_MockEraseCount();
@@ -160,6 +254,8 @@ int main(void)
     NVM_MockFailErase(true);
     assert(!SETTINGS_RestoreGroup(SETTINGS_RESTORE_ALL));
     assert(settings->steps_per_mm[AXIS_X] == 123.0f);
+    assert(settings->step_pulse_time == 2U);
+    assert(cnc_runtime.pulse_period == 12U);
 
     puts("Settings tests passed");
     return 0;

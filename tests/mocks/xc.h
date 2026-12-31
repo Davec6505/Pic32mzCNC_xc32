@@ -20,6 +20,11 @@ extern uint32_t IEC5, IEC5CLR, IEC5SET, IFS5CLR, IFS5SET, U4MODESET, U4TXREG;
 uint8_t test_uart_read(void);
 #define U4RXREG test_uart_read()
 
+extern uint32_t LATDSET, LATDCLR, LATFSET, LATFCLR, LATGSET, LATGCLR;
+extern uint32_t LATBSET, LATBCLR, LATCSET, LATCCLR;
+
+
+
 #define _U4MODE_ON_MASK       0x8000U
 #define _U4MODE_LPBACK_MASK   0x0040U
 #define _U4MODE_PDSEL_MASK    0x0006U
@@ -35,5 +40,8 @@ uint8_t test_uart_read(void);
 #define _IFS5_U4RXIF_MASK     0x0800U
 #define _IFS5_U4TXIF_MASK     0x1000U
 #define _IFS5_U4EIF_MASK      0x0400U
+
+
+
 
 #endif

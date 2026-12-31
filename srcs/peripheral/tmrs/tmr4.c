@@ -59,6 +59,11 @@ void TMR4_Stop (void)
     T4CONCLR = _T4CON_ON_MASK;
 }
 
+bool TMR4_IsRunning(void)
+{
+    return bit_istrue(T4CON, _T4CON_ON_MASK);
+}
+
 void TMR4_PeriodSet(uint16_t period)
 {
     PR4  = period;

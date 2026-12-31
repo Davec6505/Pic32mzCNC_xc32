@@ -46,6 +46,10 @@ void TMR23_Initialize(void)
 
 void TMR23_Start(void)
 {
+    TMR23_Stop();
+    TMR2 = 0U;
+    TMR3 = 0U;
+    IFS0CLR = _IFS0_T3IF_MASK;
     T2CONSET = _T2CON_ON_MASK;
 }
 
@@ -53,6 +57,11 @@ void TMR23_Start(void)
 void TMR23_Stop (void)
 {
     T2CONCLR = _T2CON_ON_MASK;
+}
+
+bool TMR23_IsRunning(void)
+{
+    return bit_istrue(T2CON, _T2CON_ON_MASK);
 }
 
 void TMR23_PeriodSet(uint32_t period)

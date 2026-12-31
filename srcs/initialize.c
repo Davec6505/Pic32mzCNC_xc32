@@ -7,6 +7,7 @@
 #include "tmr1.h"
 #include "tmr23.h"
 #include "tmr4.h"
+#include "stepper.h"
 
 
 /*** DEVCFG0 ***/
@@ -145,6 +146,8 @@ void Config(void) {
    // TMR1_Initialize();
     TMR23_Initialize();
     TMR4_Initialize();
+    STEPPER_Initialize();
+
     
     UART4_Initialize();
 

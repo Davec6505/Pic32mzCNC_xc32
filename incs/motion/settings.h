@@ -18,7 +18,7 @@ typedef struct {
     uint16_t padding;    // Alignment padding
     
     // Step configuration ($0-$5)
-    uint32_t step_pulse_time;      // $0 - microseconds (1-255)
+    uint32_t step_pulse_time;      // $0 - microseconds (2-255)
     uint32_t step_idle_delay;      // $1 - milliseconds (0-255)
     uint8_t step_pulse_invert;     // $2 - step port invert mask (0-255)
     uint8_t step_direction_invert; // $3 - direction port invert mask (0-255)
@@ -118,7 +118,8 @@ typedef struct {
 typedef enum {
     SETTINGS_LOADED,
     SETTINGS_DEFAULTS,
-    SETTINGS_STORAGE_ERROR
+    SETTINGS_STORAGE_ERROR,
+    SETTINGS_TIMER_ERROR
 } SETTINGS_INIT_STATUS;
 
 typedef enum {
@@ -128,7 +129,7 @@ typedef enum {
 } SETTINGS_RESTORE_GROUP;
 
 /** Initialize NVM access and load valid settings, or retain defaults on failure.
- * The return value distinguishes loaded settings, defaults, and storage errors.
+ * The return value distinguishes loaded settings, defaults, storage errors, and timer errors.
  */
 SETTINGS_INIT_STATUS SETTINGS_Initialize(void);
 
@@ -137,6 +138,9 @@ bool SETTINGS_LoadFromFlash(CNC_Settings* settings);
 
 /** Erase, write, and verify settings in flash; return false on storage failure. */
 bool SETTINGS_SaveToFlash(const CNC_Settings* settings);
+
+/** Persist settings and update the in-memory settings and cached pulse period. */
+bool SETTINGS_Commit(const CNC_Settings* settings);
 
 /** Copy the default settings and their checksum into a non-null destination. */
 void SETTINGS_RestoreDefaults(CNC_Settings* settings);
@@ -196,5 +200,9 @@ void SETTINGS_GetG30Position(float out[4]);               // Get stored G30 mach
 
 /** Persist a G30 position and update RAM only after a successful save. */
 bool SETTINGS_SetG30Position(const float pos[4]);         // Save current pos as G30 (persists to NVM)
+
+/** Update the pulse period based on the current step pulse time and timer frequency; return false if the calculated period is out of range. */
+bool SETTINGS_UpdatePulsePeriod(uint32_t timer_frequency);
+
 
 #endif // SETTINGS_H

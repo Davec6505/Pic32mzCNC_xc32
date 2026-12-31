@@ -2,6 +2,7 @@
 #include "peripheral/uart_utils.h"
 #include "peripheral/plib_nvm.h"
 #include "coretimer.h"
+#include "tmr4.h"
 
 
 #define SETTINGS_FLASH_ADDRESS 0x9d1e8000U
@@ -50,6 +51,20 @@ enum {
 
 // Global settings instance (loaded at startup)
 static CNC_Settings current_settings;
+
+static bool SETTINGS_CalculatePulsePeriod(uint32_t pulse_us, uint32_t timer_frequency,
+                                          uint16_t* pulse_period)
+{
+    if (pulse_period == NULL || pulse_us < 2U || pulse_us > 255U || timer_frequency == 0U)
+        return false;
+
+    uint64_t period = PULSE_PERIOD_FROM_US(pulse_us, timer_frequency);
+    if (period == 0U || period > UINT16_MAX)
+        return false;
+
+    *pulse_period = (uint16_t)period;
+    return true;
+}
 
 // Default settings values
 static const CNC_Settings default_settings = {
@@ -170,16 +185,27 @@ uint32_t SETTINGS_CalculateCRC32(const CNC_Settings* settings)
 
 SETTINGS_INIT_STATUS SETTINGS_Initialize(void)
 {
+    SETTINGS_INIT_STATUS status = SETTINGS_STORAGE_ERROR;
     SETTINGS_RestoreDefaults(&current_settings);
     nvm_ready = false;
     NVM_CallbackRegister(settings_nvm_callback, 0);
-    if (NVM_IsBusy()) return SETTINGS_STORAGE_ERROR;
-    nvm_done = false;
-    NVM_Initialize();
-    if (!wait_for_nvm(false)) return SETTINGS_STORAGE_ERROR;
-    nvm_ready = true;
-    if (SETTINGS_LoadFromFlash(&current_settings)) return SETTINGS_LOADED;
-    return nvm_ready ? SETTINGS_DEFAULTS : SETTINGS_STORAGE_ERROR;
+    if (!NVM_IsBusy()) {
+        nvm_done = false;
+        NVM_Initialize();
+        if (wait_for_nvm(false)) {
+            nvm_ready = true;
+            bool loaded = SETTINGS_LoadFromFlash(&current_settings);
+            if (loaded)
+                status = SETTINGS_LOADED;
+            else if (nvm_ready)
+                status = SETTINGS_DEFAULTS;
+        }
+    }
+
+    if (!SETTINGS_UpdatePulsePeriod(TMR4_FrequencyGet()))
+        return SETTINGS_TIMER_ERROR;
+
+    return status;
 }
 
 bool SETTINGS_LoadFromFlash(CNC_Settings* settings)
@@ -224,6 +250,35 @@ bool SETTINGS_SaveToFlash(const CNC_Settings* settings)
         nvm_ready = false;
         return false;
     }
+    return true;
+}
+
+bool SETTINGS_Commit(const CNC_Settings* settings)
+{
+    if (settings == NULL || settings->step_pulse_time < 2U ||
+        settings->step_pulse_time > 255U)
+        return false;
+
+    CNC_Settings candidate;
+    uint16_t pulse_period;
+    memcpy(&candidate, settings, sizeof(candidate));
+    candidate.signature = SETTINGS_SIGNATURE;
+    candidate.version = SETTINGS_VERSION;
+    if (!SETTINGS_CalculatePulsePeriod(candidate.step_pulse_time, TMR4_FrequencyGet(),
+                                       &pulse_period)) {
+        bit_true(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT);
+        return false;
+    }
+    bit_false(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT);
+
+    if (!SETTINGS_SaveToFlash(&candidate))
+        return false;
+
+    candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
+    memcpy(&current_settings, &candidate, sizeof(candidate));
+    cnc_runtime.pulse_period = pulse_period;
+    if (candidate.step_pulse_time != default_settings.step_pulse_time)
+        bit_false(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED);
     return true;
 }
 
@@ -272,10 +327,8 @@ bool SETTINGS_RestoreGroup(SETTINGS_RESTORE_GROUP group)
             return false;
     }
 
-    candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
-    if (!SETTINGS_SaveToFlash(&candidate))
+    if (!SETTINGS_Commit(&candidate))
         return false;
-    memcpy(&current_settings, &candidate, sizeof(candidate));
     if (preserve_ram_wcs)
         memcpy(current_settings.wcs, ram_wcs, sizeof(ram_wcs));
     return true;
@@ -298,7 +351,7 @@ bool SETTINGS_SetValue(CNC_Settings* settings, uint32_t parameter, float value)
         if ((parameter == 4U || parameter == 5U || parameter == 6U ||
              parameter == 13U || parameter == 20U || parameter == 21U ||
              parameter == 32U) && value > 1.0f) return false;
-        if (parameter == 0U && value < 1.0f) return false;
+        if (parameter == 0U && value < 2.0f) return false;
         if (parameter == 22U && value > 15.0f) return false;
         if (parameter >= 200U && parameter <= 203U && (value < 1.0f || value > 4.0f))
             return false;
@@ -561,6 +614,10 @@ bool SETTINGS_PrintAll(const CNC_Settings* settings)
     static char buffer[3072];
     size_t used = 0;
 #define APPEND(...) do { if (!append_setting(buffer, sizeof(buffer), &used, __VA_ARGS__)) return false; } while (0)
+    if (bit_istrue(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED))
+        APPEND("%s", GRBL_MSG_PULSE_DEFAULTED);
+    if (bit_istrue(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT))
+        APPEND("%s", GRBL_MSG_TIMER_ERROR);
     APPEND("$0=%u\r\n", (unsigned int)settings->step_pulse_time);
     APPEND("$1=%u\r\n", (unsigned int)settings->step_idle_delay);
     APPEND("$2=%u\r\n", (unsigned int)settings->step_pulse_invert);
@@ -613,7 +670,13 @@ bool SETTINGS_PrintAll(const CNC_Settings* settings)
         APPEND("$%u=%u\r\n", 260U + axis, (unsigned int)settings->axis_driver_type[axis]);
     APPEND("\r\nok\r\n");
 #undef APPEND
-    return UART_Write((const uint8_t*)buffer, used);
+
+    if (!UART_Write((const uint8_t*)buffer, used))
+        return false;
+
+    bit_false(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED);
+    return true;
+
 }
 
 bool SETTINGS_PrintBuildInfo(void)
@@ -734,5 +797,28 @@ bool SETTINGS_SetG30Position(const float pos[4]) {
     candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
     if (!SETTINGS_SaveToFlash(&candidate)) return false;
     memcpy(&current_settings, &candidate, sizeof(candidate));
+    return true;
+}
+
+bool SETTINGS_UpdatePulsePeriod(uint32_t timer_frequency)
+{
+    uint32_t pulse_us = current_settings.step_pulse_time;
+
+    if (pulse_us < 2U || pulse_us > 255U)
+        pulse_us = default_settings.step_pulse_time;
+
+    uint16_t pulse_period;
+    if (!SETTINGS_CalculatePulsePeriod(pulse_us, timer_frequency, &pulse_period)) {
+        bit_true(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT);
+        return false;
+    }
+
+    if (pulse_us != current_settings.step_pulse_time) {
+        current_settings.step_pulse_time = pulse_us;
+        bit_true(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED);
+    }
+
+    cnc_runtime.pulse_period = pulse_period;
+    bit_false(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT);
     return true;
 }

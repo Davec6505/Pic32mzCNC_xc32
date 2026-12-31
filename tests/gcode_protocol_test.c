@@ -2,6 +2,7 @@
 #include "uart4.h"
 #include "uart_utils.h"
 #include "settings_nvm_mock.h"
+#include "tmr4_mock.h"
 #include "planner.h"
 
 #include <assert.h>
@@ -79,7 +80,7 @@ bool planner_buffer_enqueue(const motion_plan_segment_t* plan)
 #ifdef GCODE_MOTION_HANDOFF_TEST
 #ifndef GCODE_REAL_PLANNER_TEST
 planner_result_t planner_create_plan(const gcode_motion_block* block,
-                                     motion_plan_segment_t* plan)
+                                motion_plan_segment_t* plan)
 {
     assert(block != NULL);
     assert(plan != NULL);
@@ -96,7 +97,7 @@ planner_result_t planner_create_plan(const gcode_motion_block* block,
 // shared function to service pending motion from actual code
 static void service_pending_motion(void)
 {
-     
+
     bool serviced = GCODE_ServicePendingMotion();
     assert(serviced);
     
@@ -1803,6 +1804,77 @@ int main(void)
     feed("$$\n");
     run(100);
     assert(strstr(output, "$12=0.015\r\n") != NULL);
+
+    // Pulse settings update the cached timer period only on successful saves.
+    start();
+    feed("$0=2\n");
+    run(100);
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(cnc_runtime.pulse_period == 12U);
+    output_length = 0;
+    output[0] = '\0';
+    NVM_MockFailErase(true);
+    feed("$0=10\n");
+    run(100);
+    assert(strcmp(output, GRBL_MSG_SETTINGS_ERROR) == 0);
+    assert(SETTINGS_GetCurrent()->step_pulse_time == 2U);
+    assert(cnc_runtime.pulse_period == 12U);
+
+    // An invalid timer frequency reports the error and does not save.
+    start();
+    TMR4_MockSetFrequency(0U);
+    feed("$0=2\n");
+    run(100);
+    assert(strcmp(output, GRBL_MSG_TIMER_ERROR GRBL_ERROR_INVALID) == 0);
+    assert(SETTINGS_GetCurrent()->step_pulse_time == 10U);
+    assert(cnc_runtime.pulse_period == 62U);
+    assert(NVM_MockEraseCount() == 0U);
+    TMR4_MockSetFrequency(6250000U);
+
+    // A legacy saved pulse value is reported with $$, not the startup banner.
+    start();
+    SETTINGS_GetCurrent()->step_pulse_time = 1U;
+    assert(SETTINGS_SaveToFlash(SETTINGS_GetCurrent()));
+    output_length = 0;
+    output[0] = '\0';
+    GCODE_Initialize();
+    run(20);
+    assert(strcmp(output, banner) == 0);
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(cnc_runtime.pulse_period == 62U);
+    output_length = 0;
+    output[0] = '\0';
+    feed("$$\n");
+    run(100);
+    assert(strstr(output, GRBL_MSG_PULSE_DEFAULTED) == output);
+    assert(strstr(output, "$0=10\r\n") != NULL);
+
+    // A timer-frequency fault is reported on request without a startup alarm.
+    start();
+    TMR4_MockSetFrequency(0U);
+    GCODE_Initialize();
+    run(20);
+    assert(strcmp(output, banner) == 0);
+    assert(cnc_runtime.state == STATE_IDLE);
+    output_length = 0;
+    output[0] = '\0';
+    feed("$$\n");
+    run(100);
+    assert(strstr(output, GRBL_MSG_TIMER_ERROR) == output);
+    TMR4_MockSetFrequency(6250000U);
+
+    // A restored setting is reflected in the cached pulse period.
+    start();
+    feed("$0=2\n");
+    run(100);
+    assert(strcmp(output, GRBL_OK) == 0);
+    assert(cnc_runtime.pulse_period == 12U);
+    output_length = 0;
+    output[0] = '\0';
+    feed("$RST=$\n");
+    run(100);
+    assert(strstr(output, GRBL_MSG_RESTORE) == output);
+    assert(cnc_runtime.pulse_period == 62U);
 
     // Invalid setting writes are rejected and do not replace the saved value.
     start();

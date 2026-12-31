@@ -12,7 +12,7 @@ bool KINEMATICS_CalculateInitialDelay(uint32_t timer_frequency, double accelerat
         return false;
 
     double delay = AVR446_INITIAL_DELAY_FACTOR * (double)timer_frequency *
-                   sqrt(2.0 / acceleration);
+                    sqrt(2.0 / acceleration);
     if (!isfinite(delay) || delay <= 0.0 || delay > (double)INT32_MAX)
         return false;
 
@@ -32,7 +32,7 @@ bool KINEMATICS_PrepareRamp(uint32_t steps, double step_rate, double acceleratio
     if (!isfinite(minimum_delay) || minimum_delay < 1.0 ||
         minimum_delay > INT32_MAX ||
         !KINEMATICS_CalculateInitialDelay(timer_frequency, acceleration,
-                                          &initial_delay) || initial_delay > INT32_MAX)
+                                            &initial_delay) || initial_delay > INT32_MAX)
         return false;
 
     double speed_limit = floor(step_rate * step_rate / (2.0 * acceleration));
@@ -54,12 +54,20 @@ bool KINEMATICS_PrepareRamp(uint32_t steps, double step_rate, double acceleratio
     stepper_ramp_t next = {0};
     next.min_delay = (int32_t)minimum_delay;
     next.step_delay = max((int32_t)initial_delay, next.min_delay);
-    next.state = next.step_delay == next.min_delay ?
-          RUN :   ACCEL;
-    next.accel_count = 1;
+    next.state = next.step_delay == next.min_delay ? RUN :   ACCEL;
+    next.accel_count = 0;
     next.max_step_limit = max_step_limit;
     next.decel_start = steps - decel_steps;
     next.decel_val = -(int32_t)decel_steps;
+
+    /** Handle the special case where there is only one step */
+    if (steps == 1U) {
+        next.state = DECEL;
+        next.accel_count = -1;
+        next.decel_start = 0U;
+        next.decel_val = -1;
+    }
+
     *ramp = next;
     return true;
 }

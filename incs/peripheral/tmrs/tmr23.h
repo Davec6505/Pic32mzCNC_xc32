@@ -37,6 +37,8 @@ void TMR23_Start(void);
 
 void TMR23_Stop(void);
 
+bool TMR23_IsRunning(void);
+
 void TMR23_PeriodSet(uint32_t period);
 
 uint32_t TMR23_PeriodGet(void);

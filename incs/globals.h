@@ -67,6 +67,8 @@
 #define GRBL_MSG_PROGRAM_END     "[MSG:Pgm End]\r\n" GRBL_OK
 #define GRBL_MSG_MOTION_VALIDATION_ERROR "[MSG:Motion validation failed]\r\n" GRBL_ERROR_UNSUPPORTED
 #define GRBL_HELP               "[HLP:$$ $# $n=value $I $G $C $X $H $J=line]\r\n" GRBL_OK
+#define GRBL_MSG_PULSE_DEFAULTED "[MSG:$0 invalid; using 10us]\r\n"
+#define GRBL_MSG_TIMER_ERROR "[MSG:Timer4 frequency invalid; pulse timing unavailable]\r\n"
 #define GCODE_MAX_LINE_NUMBER 10000000U
 #define GCODE_MAX_TOOL_NUMBER UINT8_MAX
 
@@ -225,6 +227,9 @@ extern struct stepper_move stepper_move;
 
 /* Alarm properties, separate from realtime events and the machine state. */
 #define ALARM_RESET_REQUIRED bit(0)
+/** @brief Indicates that the step pulse period has been defaulted */
+#define SETTINGS_PULSE_DEFAULTED bit(0)
+#define SETTINGS_TIMER_FAULT bit(1)
 
 /* Independent coolant modes. */
 #define GCODE_COOLANT_MIST  bit(0)
@@ -293,6 +298,8 @@ typedef struct {
     volatile CNC_State state;
     volatile uint8_t execute;
     uint8_t alarm_flags;
+    uint16_t pulse_period;
+    uint8_t settings_flags;
 } CNC_RuntimeState;
 extern CNC_RuntimeState cnc_runtime;
 
@@ -303,7 +310,9 @@ bool GCODE_RejectUnavailableMotion(void);
 /** 
  * Macro to update a clock counter and toggle a flag when a certain number of ticks is reached
  */
-   
+ #define PULSE_PERIOD_FROM_US(pulse_us, frequency_hz) \
+    ((((uint64_t)(pulse_us) * (uint64_t)(frequency_hz) + 999999ULL) \
+      / 1000000ULL) - 1ULL)
 
 
 

@@ -527,13 +527,12 @@ static bool parse_setting(const char* command, const char** response)
         *response = GRBL_ERROR_INVALID;
         return true;
     }
-    if (!SETTINGS_SaveToFlash(&candidate)) {
-        *response = GRBL_MSG_SETTINGS_ERROR;
+    if (!SETTINGS_Commit(&candidate)) {
+        *response = bit_istrue(cnc_runtime.settings_flags, SETTINGS_TIMER_FAULT)
+            ? GRBL_MSG_TIMER_ERROR GRBL_ERROR_INVALID : GRBL_MSG_SETTINGS_ERROR;
         return true;
     }
 
-    candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
-    memcpy(SETTINGS_GetCurrent(), &candidate, sizeof(candidate));
     *response = GRBL_OK;
     return true;
 }

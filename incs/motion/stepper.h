@@ -43,7 +43,7 @@ typedef enum {
     STEPPER_INTERPOLATION_STEP
 } stepper_interpolation_result_t;
 
-bool STEPPER_AdvanceRamp(stepper_ramp_t* ramp);
+bool  STEPPER_AdvanceRamp(stepper_ramp_t* ramp);
 
 
 /** register the callbacks and any other declerations */
@@ -53,9 +53,16 @@ void STEPPER_Initialize(void);
 bool STEPPER_InterpolationInitialize(stepper_interpolation_t* interpolation, const E_AXIS axis[AXIS_COUNT],const uint32_t steps[AXIS_COUNT]);
 
 /** Return the axes to pulse for the next master step. */
-stepper_interpolation_result_t STEPPER_InterpolationNext(
-    stepper_interpolation_t* interpolation, uint8_t* axes);
+stepper_interpolation_result_t STEPPER_InterpolationNext(stepper_interpolation_t* interpolation, uint8_t* axes);
 
+/** Prepare a stepper move with the specified axis steps, step rate, acceleration, and timer frequency. */
+bool STEPPER_PrepareMove(const E_AXIS axis[AXIS_COUNT], const int32_t axis_steps[AXIS_COUNT], double step_rate, double acceleration, uint32_t timer_frequency, stepper_move_t* move);
+
+/** Set the stepper motor directions based on the specified move and step direction invert mask. */
+bool STEPPER_SetDirections(const stepper_move_t* move, uint8_t step_direction_invert);
+
+/** Start the prepared stepper move. Returns true if the move was successfully started. */
+bool STEPPER_StartMove(void);
 
 
 #endif // STEPPER_H

@@ -37,6 +37,8 @@ void TMR4_Start(void);
 
 void TMR4_Stop(void);
 
+bool TMR4_IsRunning(void);
+
 void TMR4_PeriodSet(uint16_t period);
 
 uint16_t TMR4_PeriodGet(void);

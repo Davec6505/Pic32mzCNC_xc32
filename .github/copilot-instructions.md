@@ -1,5 +1,8 @@
 # Pic32mzCNC XC32 coding requirements
 
+Read `.vscode/copilot.md` for project context, the current motion direction, and the user's working preferences.
+If `.vscode/copilot.md` is absent or unreadable, state that explicitly and proceed using only this document. If it conflicts with this document, the rules here take precedence and the conflict must be called out before making changes.
+
 ## Coding requirements
 
 - Follow the existing project conventions for naming, formatting, and structure.
@@ -10,14 +13,14 @@
 - Preserve GRBL v1.1 protocol compliance in all command responses and status reporting.
 - Make code reuse and modularity a priority, avoiding duplication and leveraging existing functions and interfaces wherever possible.
 - Document any deviations from the established conventions and justify their necessity.
-- Ensure bit macros are used to condition setting. bit variables directly representing flags should not be used.
+- Represent flags as bits in a shared mask variable and read or write them only through the existing `bit_true`, `bit_false`, `bit_toggle`, `bit_istrue`, and `bit_isfalse` macros with named mask constants. Do not declare a separate Boolean variable per flag or use raw `&`, `|`, or shift expressions on flag words.
 - Avoid using raw numeric literals for bit positions; always use the defined macros.
 
 ## Repository structure
 
 - `incs/globals.h` is the single central declarations file.
 - Do not reintroduce `axis.h`.
-- Project work and generated artifacts must stay under `datasheets/.copilot`.
+- Keep project-related notes, plans, logs, scratch files, and generated artifacts under `datasheets/.copilot`; edit firmware source files in their normal locations.
 - The controller is designed for Universal Gcode Sender (UGS) and must preserve the GRBL v1.1 protocol shape.
 
 ## Runtime state architecture
@@ -61,6 +64,7 @@
 - `$C` is an exclusive state transition.
 - `$C` may enter check mode only while idle.
 - `$C` while already in check mode disables check mode, resets parser state, and returns idle.
+- In Alarm, reject `$C` with `error:9`; in any other state besides Idle or Check, reject it with `error:8`. Leave `CNC_RuntimeState.state` unchanged.
 - In check mode, G-code blocks are parsed and validated but do not update position or enter the motion planner.
 - Check mode must return normal `ok` or `error:x` results and report `<Check>` through status reporting.
 
