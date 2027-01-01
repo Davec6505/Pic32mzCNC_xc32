@@ -33,8 +33,17 @@ void NVM_MockBusy(bool value) { busy = value; }
 void NVM_MockSuppressCompletion(bool suppress) { suppress_completion = suppress; }
 unsigned int NVM_MockEraseCount(void) { return erase_count; }
 
+static unsigned int (*core_timer_source)(void);
+
+void NVM_MockSetCoreTimer(unsigned int (*counter)(void))
+{
+    core_timer_source = counter;
+}
+
 uint32_t CORETIMER_CounterGet(void)
 {
+    if (core_timer_source != NULL)
+        return core_timer_source();
     ticks += 100000U;
     return ticks;
 }

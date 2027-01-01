@@ -21,5 +21,8 @@ void NVM_MockBusy(bool busy);
 void NVM_MockSuppressCompletion(bool suppress);
 /** Return the number of simulated erase attempts since reset. */
 unsigned int NVM_MockEraseCount(void);
+/** Supply the core timer count instead of the mock's own free-running counter.
+ * Pass NULL to restore the default. */
+void NVM_MockSetCoreTimer(unsigned int (*counter)(void));
 
 #endif

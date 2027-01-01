@@ -99,16 +99,18 @@
 #define Coolant_PIN                  GPIO_PIN_RB0
 
 
+/*** Macros for ESTOP pin ***/
+#define ESTOP_Get()               ((PORTF >> 4) & 0x1U)
+#define ESTOP_GetLatch()          ((LATF >> 4) & 0x1U)
+#define ESTOP_PIN                  GPIO_PIN_RF4
+
 #if defined(_EXTRA_PINS)
 /*** Macros for PROBE_PIN pin ***/
 #define PROBE_PIN_Get()               ((PORTF >> 3) & 0x1U)
 #define PROBE_PIN_GetLatch()          ((LATF >> 3) & 0x1U)
 #define PROBE_PIN_PIN                  GPIO_PIN_RF3
 
-/*** Macros for ESTOP pin ***/
-#define ESTOP_Get()               ((PORTF >> 4) & 0x1U)
-#define ESTOP_GetLatch()          ((LATF >> 4) & 0x1U)
-#define ESTOP_PIN                  GPIO_PIN_RF4
+
 
 /*** Macros for Spindle pin ***/
 #define Spindle_Get()               ((PORTE >> 3) & 0x1U)
@@ -311,6 +313,8 @@
 #define A_Max_PIN                  GPIO_PIN_RG12
 
 #endif // defined(_MAX_PINS)
+
+
 
 
 #if defined(__TMC5160)

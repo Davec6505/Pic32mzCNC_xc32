@@ -1,35 +1,231 @@
 #include "planner.h"
 
+#include <float.h>
 #include <math.h>
-
-
-#define PLANNER_MAX_BLOCK_ENTRIES 4U
-
 
 
 static planner_buffer_t planner_buffer;
 static bool planner_buffer_enqueue_entries(const motion_plan_segment_t* entries,
-                                           uint32_t count);
+                                            uint32_t count);
 
 bool planner_buffer_init(const float machine_position[AXIS_COUNT])
 {
     if(machine_position == NULL)
         return false; 
-    
+
     for (unsigned int axis = 0; axis < AXIS_COUNT; axis++){
         if(!isfinite(machine_position[axis]))
-          return false;
+            return false;
     }
 
     memcpy(planner_buffer.planned_position, machine_position, sizeof(planner_buffer.planned_position));
 
     planner_buffer.read_index = 0U;
+    planner_buffer.claim_index = 0U;
     planner_buffer.write_index = 0U;
+    planner_buffer.exit_speed = 0.0;
     planner_buffer.flags = 0U;
 
     return true;
 }
 
+static bool planner_recalculate(motion_plan_segment_t* added)
+{
+    uint32_t total = planner_buffer.write_index - planner_buffer.read_index;
+    uint32_t used = planner_buffer.write_index - planner_buffer.claim_index;
+    if (added == NULL || total >= PLANNER_BUFFER_SIZE || used > total)
+        return false;
+
+    double maximum[PLANNER_BUFFER_SIZE] = {0};
+    double entry[PLANNER_BUFFER_SIZE] = {0};
+    double exit_speed[PLANNER_BUFFER_SIZE] = {0};
+    motion_plan_segment_t* previous = NULL;
+
+    for (uint32_t i = 0U; i <= used; i++) {
+        motion_plan_segment_t* current = i == used ? added :
+            &planner_buffer.blocks[(planner_buffer.claim_index + i) &
+                                   (PLANNER_BUFFER_SIZE - 1U)];
+        motion_plan_t* motion = &current->cruise;
+        if ((unsigned int)current->type > (unsigned int)PLANNER_BLOCK_PROGRAM_FLOW)
+            return false;
+        if (current->type != PLANNER_BLOCK_MOTION) {
+            previous = NULL;
+            continue;
+        }
+        if (motion->total_steps == 0U ||
+            !isfinite(motion->nominal_step_rate) || motion->nominal_step_rate <= 0.0 ||
+            motion->max_acceleration_steps_per_s2 == 0U ||
+            !isfinite(motion->path_length) || motion->path_length <= 0.0 ||
+            !isfinite(motion->nominal_speed) || motion->nominal_speed <= 0.0 ||
+            !isfinite(motion->acceleration) || motion->acceleration <= 0.0 ||
+            !isfinite(motion->junction_deviation) || motion->junction_deviation < 0.0f)
+            return false;
+        double magnitude = 0.0;
+        uint32_t largest_axis_steps = 0U;
+        for (unsigned int axis = 0U; axis < AXIS_COUNT; axis++) {
+            int32_t axis_steps = motion->axis_steps[axis];
+            uint32_t steps = axis_steps < 0 ?
+                (uint32_t)(-(int64_t)axis_steps) : (uint32_t)axis_steps;
+            if (steps > largest_axis_steps)
+                largest_axis_steps = steps;
+            if (!isfinite(motion->unit_vector[axis]) ||
+                (axis_steps == 0 && motion->unit_vector[axis] != 0.0) ||
+                (axis_steps > 0 && motion->unit_vector[axis] <= 0.0) ||
+                (axis_steps < 0 && motion->unit_vector[axis] >= 0.0))
+                return false;
+            if (motion->unit_vector[axis] != 0.0 &&
+                (!isfinite(motion->axis_acceleration[axis]) ||
+                 motion->axis_acceleration[axis] <= 0.0f))
+                return false;
+            magnitude = hypot(magnitude, motion->unit_vector[axis]);
+        }
+        if (largest_axis_steps != motion->total_steps ||
+            !isfinite(magnitude) || fabs(magnitude - 1.0) > 0.000001)
+            return false;
+
+        if (i == 0U && planner_buffer.exit_speed > motion->nominal_speed)
+            return false;
+        if (i == 0U)
+            maximum[i] = planner_buffer.exit_speed;
+        if (previous != NULL &&
+            bit_isfalse(current->flags, GCODE_SPINDLE_ACTION |
+                                       GCODE_COOLANT_ACTION |
+                                       GCODE_DWELL_ACTION) &&
+            bit_isfalse(previous->flags, GCODE_PROGRAM_FLOW_ACTION)) {
+            motion_plan_t* prior = &previous->cruise;
+            double dot = 0.0;
+            double difference = 0.0;
+            for (unsigned int axis = 0U; axis < AXIS_COUNT; axis++) {
+                dot += prior->unit_vector[axis] * motion->unit_vector[axis];
+                difference = hypot(difference, motion->unit_vector[axis] -
+                                               prior->unit_vector[axis]);
+            }
+            dot = fmax(-1.0, fmin(1.0, dot));
+            double limit = fmin(prior->nominal_speed, motion->nominal_speed);
+            if (dot >= 0.999999) {
+                maximum[i] = limit;
+            } else if (dot > -0.999999 && difference > 0.0) {
+                double junction_acceleration = INFINITY;
+                for (unsigned int axis = 0U; axis < AXIS_COUNT; axis++) {
+                    double component = fabs(motion->unit_vector[axis] -
+                                            prior->unit_vector[axis]) / difference;
+                    if (component > 0.0) {
+                        double axis_limit = INFINITY;
+                        if (isfinite(prior->axis_acceleration[axis]) &&
+                            prior->axis_acceleration[axis] > 0.0f)
+                            axis_limit = prior->axis_acceleration[axis];
+                        if (isfinite(motion->axis_acceleration[axis]) &&
+                            motion->axis_acceleration[axis] > 0.0f)
+                            axis_limit = fmin(axis_limit, motion->axis_acceleration[axis]);
+                        junction_acceleration = fmin(junction_acceleration,
+                                                     axis_limit / component);
+                    }
+                }
+                double half_angle = sqrt((1.0 + dot) * 0.5);
+                double deviation = fmin(prior->junction_deviation,
+                                        motion->junction_deviation);
+                double junction_speed = sqrt(junction_acceleration * deviation *
+                                             half_angle / (1.0 - half_angle));
+                if (!isfinite(junction_speed))
+                    return false;
+                maximum[i] = fmin(limit, junction_speed);
+            }
+        }
+        previous = current;
+    }
+
+    double next_speed = 0.0;
+    for (uint32_t i = used + 1U; i > 0U; i--) {
+        uint32_t index = i - 1U;
+        motion_plan_segment_t* current = index == used ? added :
+            &planner_buffer.blocks[(planner_buffer.claim_index + index) &
+                                   (PLANNER_BUFFER_SIZE - 1U)];
+        if (current->type != PLANNER_BLOCK_MOTION) {
+            next_speed = 0.0;
+            continue;
+        }
+        double reachable = hypot(next_speed, sqrt(2.0 * current->cruise.acceleration *
+                                                   current->cruise.path_length));
+        if (!isfinite(reachable))
+            return false;
+        entry[index] = fmin(maximum[index], reachable);
+        next_speed = entry[index];
+    }
+
+    if (planner_buffer.exit_speed > 0.0 &&
+        (entry[0] != planner_buffer.exit_speed ||
+         (used == 0U ? added : &planner_buffer.blocks[planner_buffer.claim_index &
+                                                      (PLANNER_BUFFER_SIZE - 1U)])->type !=
+             PLANNER_BLOCK_MOTION))
+        return false;
+
+    double reachable = planner_buffer.exit_speed;
+    uint32_t previous_index = 0U;
+    previous = NULL;
+    for (uint32_t i = 0U; i <= used; i++) {
+        motion_plan_segment_t* current = i == used ? added :
+            &planner_buffer.blocks[(planner_buffer.claim_index + i) &
+                                   (PLANNER_BUFFER_SIZE - 1U)];
+        if (current->type != PLANNER_BLOCK_MOTION) {
+            previous = NULL;
+            reachable = 0.0;
+            continue;
+        }
+        entry[i] = fmin(entry[i], reachable);
+        if (previous != NULL)
+            exit_speed[previous_index] = entry[i];
+        reachable = hypot(entry[i], sqrt(2.0 * current->cruise.acceleration *
+                                            current->cruise.path_length));
+        if (!isfinite(reachable))
+            return false;
+        previous = current;
+        previous_index = i;
+    }
+
+    /* Validate every conversion before publishing any recalculated profiles. */
+    for (uint32_t i = 0U; i <= used; i++) {
+        motion_plan_segment_t* current = i == used ? added :
+            &planner_buffer.blocks[(planner_buffer.claim_index + i) &
+                                    (PLANNER_BUFFER_SIZE - 1U)];
+        if (current->type == PLANNER_BLOCK_MOTION) {
+            double scale = (double)current->cruise.total_steps /
+                            current->cruise.path_length;
+            double entry_step_rate = entry[i] * scale;
+            double exit_step_rate = exit_speed[i] * scale;
+            double nominal_step_rate = current->cruise.nominal_speed * scale;
+            double acceleration = current->cruise.acceleration * scale;
+            if (!isfinite(scale) || scale <= 0.0 ||
+                !isfinite(entry_step_rate) || !isfinite(exit_step_rate) ||
+                !isfinite(nominal_step_rate) || nominal_step_rate <= 0.0 ||
+                !isfinite(acceleration) || acceleration <= 0.0 ||
+                fabs(nominal_step_rate - current->cruise.nominal_step_rate) >
+                    16.0 * DBL_EPSILON *
+                    fmax(nominal_step_rate, current->cruise.nominal_step_rate) ||
+                fabs(acceleration - current->cruise.max_acceleration_steps_per_s2) >
+                    16.0 * DBL_EPSILON *
+                    fmax(acceleration, current->cruise.max_acceleration_steps_per_s2) ||
+                (entry[i] > 0.0 && entry_step_rate == 0.0) ||
+                (exit_speed[i] > 0.0 && exit_step_rate == 0.0))
+                return false;
+        }
+    }
+
+    for (uint32_t i = 0U; i <= used; i++) {
+        motion_plan_segment_t* current = i == used ? added :
+            &planner_buffer.blocks[(planner_buffer.claim_index + i) &
+                                   (PLANNER_BUFFER_SIZE - 1U)];
+        if (current->type == PLANNER_BLOCK_MOTION) {
+            double scale = (double)current->cruise.total_steps /
+                           current->cruise.path_length;
+            current->cruise.max_entry_speed = maximum[i];
+            current->cruise.entry_speed = entry[i];
+            current->cruise.exit_speed = exit_speed[i];
+            current->cruise.entry_step_rate = entry[i] * scale;
+            current->cruise.exit_step_rate = exit_speed[i] * scale;
+        }
+    }
+    return true;
+}
 
 
 
@@ -97,8 +293,12 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
         if (has_motion) {
             double max_step_rate;
             double max_step_acceleration;
+            double path_length;
             if (!planner_calculate_axis_limits(&candidate.cruise, settings,
-                                               &max_step_rate, &max_step_acceleration))
+                                                &max_step_rate, &max_step_acceleration) ||
+                !planner_calculate_path_length(&candidate.cruise, settings->steps_per_mm,
+                                                &path_length) ||
+                !isfinite(settings->junction_deviation) || settings->junction_deviation < 0.0f)
                 return PLANNER_RESULT_ERROR;
 
             double nominal_step_rate = max_step_rate;
@@ -106,14 +306,12 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
                 double feed_step_rate;
                 if (block->modal.feed_mode == G93) {
                     feed_step_rate = (double)block->modal.feed_rate *
-                                     candidate.cruise.total_steps / 60.0;
+                                        candidate.cruise.total_steps / 60.0;
                     if (!isfinite(feed_step_rate) || feed_step_rate <= 0.0)
                         return PLANNER_RESULT_ERROR;
                 } else {
-                    double path_length;
-                    if (!planner_calculate_path_length(&candidate.cruise, settings->steps_per_mm, &path_length) ||
-                        !planner_calculate_feed_step_rate(block->modal.feed_rate, path_length,
-                                                          candidate.cruise.total_steps, &feed_step_rate))
+                    if (!planner_calculate_feed_step_rate(block->modal.feed_rate, path_length,
+                                                            candidate.cruise.total_steps, &feed_step_rate))
                         return PLANNER_RESULT_ERROR;
                 }
                 nominal_step_rate = planner_limit_step_rate(feed_step_rate, max_step_rate);
@@ -127,45 +325,80 @@ planner_result_t planner_create_plan(const gcode_motion_block* block, motion_pla
                 return PLANNER_RESULT_ERROR;
             candidate.cruise.max_acceleration_steps_per_s2 = (uint32_t)max_step_acceleration;
             candidate.cruise.cruise_steps = candidate.cruise.total_steps;
+            candidate.cruise.path_length = path_length;
+            candidate.cruise.nominal_speed = nominal_step_rate * path_length /
+                                             candidate.cruise.total_steps;
+            candidate.cruise.acceleration =
+                (double)candidate.cruise.max_acceleration_steps_per_s2 * path_length /
+                candidate.cruise.total_steps;
+            candidate.cruise.junction_deviation = settings->junction_deviation;
+            if (!isfinite(candidate.cruise.nominal_speed) ||
+                candidate.cruise.nominal_speed <= 0.0 ||
+                !isfinite(candidate.cruise.acceleration) ||
+                candidate.cruise.acceleration <= 0.0)
+                return PLANNER_RESULT_ERROR;
+            for (unsigned int axis = 0U; axis < AXIS_COUNT; axis++) {
+                if (candidate.cruise.axis_steps[axis] != 0 &&
+                    (!isfinite(settings->acceleration[axis]) ||
+                     settings->acceleration[axis] <= 0.0f))
+                    return PLANNER_RESULT_ERROR;
+                candidate.cruise.axis_acceleration[axis] = settings->acceleration[axis];
+                candidate.cruise.unit_vector[axis] =
+                    ((double)candidate.cruise.axis_steps[axis] /
+                     settings->steps_per_mm[axis]) / path_length;
+            }
         }
     }
 
-    motion_plan_segment_t entries[PLANNER_MAX_BLOCK_ENTRIES] = {0};
-    uint32_t count = 0U;
+    if (!has_motion && !has_actions) {
+        if (calculate_motion)
+            memcpy(planner_buffer.planned_position, target_position,
+                   sizeof(planner_buffer.planned_position));
+        return PLANNER_RESULT_NO_MOTION;
+    }
+
+    if (has_motion)
+        candidate.type = PLANNER_BLOCK_MOTION;
+    else if (has_accessory)
+        candidate.type = PLANNER_BLOCK_ACCESSORY;
+    else if (has_dwell)
+        candidate.type = PLANNER_BLOCK_DWELL;
+    else
+        candidate.type = PLANNER_BLOCK_PROGRAM_FLOW;
+
     if (has_accessory) {
-        entries[count].type = PLANNER_BLOCK_ACCESSORY;
-        entries[count].flags = block->flags & (GCODE_SPINDLE_ACTION | GCODE_COOLANT_ACTION);
-        entries[count].spindle = block->modal.spindle;
-        entries[count].coolant = block->modal.coolant;
-        entries[count].spindle_speed = block->modal.spindle_speed;
-        count++;
+        if (bit_istrue(block->flags, GCODE_SPINDLE_ACTION))
+            bit_true(candidate.flags, GCODE_SPINDLE_ACTION);
+        if (bit_istrue(block->flags, GCODE_COOLANT_ACTION))
+            bit_true(candidate.flags, GCODE_COOLANT_ACTION);
+        candidate.spindle = block->modal.spindle;
+        candidate.coolant = block->modal.coolant;
+        candidate.spindle_speed = block->modal.spindle_speed;
     }
     if (has_dwell) {
-        entries[count].type = PLANNER_BLOCK_DWELL;
-        entries[count].dwell_seconds = block->dwell_seconds;
-        count++;
+        bit_true(candidate.flags, GCODE_DWELL_ACTION);
+        candidate.dwell_seconds = block->dwell_seconds;
     }
-    uint32_t motion_index = count;
-    if (has_motion)
-        entries[count++] = candidate;
     if (has_program_flow) {
-        entries[count].type = PLANNER_BLOCK_PROGRAM_FLOW;
-        entries[count].program_flow = block->program_flow;
-        count++;
+        bit_true(candidate.flags, GCODE_PROGRAM_FLOW_ACTION);
+        candidate.program_flow = block->program_flow;
     }
-    for (uint32_t i = 0U; i < count; i++) {
-        entries[i].line_number = block->line_number;
-        if (bit_istrue(block->flags, GCODE_LINE_NUMBER_PRESENT))
-            bit_true(entries[i].flags, GCODE_LINE_NUMBER_PRESENT);
-    }
-    if (count != 0U && !planner_buffer_enqueue_entries(entries, count))
+    candidate.line_number = block->line_number;
+    if (bit_istrue(block->flags, GCODE_LINE_NUMBER_PRESENT))
+        bit_true(candidate.flags, GCODE_LINE_NUMBER_PRESENT);
+    if (bit_istrue(block->flags, GCODE_JOG_ACTION))
+        bit_true(candidate.flags, GCODE_JOG_ACTION);
+    if (planner_buffer.write_index - planner_buffer.read_index >= PLANNER_BUFFER_SIZE)
+        return PLANNER_RESULT_FULL;
+    if (!planner_recalculate(&candidate))
+        return PLANNER_RESULT_ERROR;
+    if (!planner_buffer_enqueue_entries(&candidate, 1U))
         return PLANNER_RESULT_FULL;
 
-    if (count != 0U)
-        *plan = entries[has_motion ? motion_index : 0U];
+    *plan = candidate;
     if (calculate_motion)
         memcpy(planner_buffer.planned_position, target_position, sizeof(planner_buffer.planned_position));
-    return count != 0U ? PLANNER_RESULT_PLANNED : PLANNER_RESULT_NO_MOTION;
+    return PLANNER_RESULT_PLANNED;
 }
 
 
@@ -232,7 +465,7 @@ double planner_limit_step_rate(double requested_step_rate,double axis_limit)
 }
 
 static bool planner_buffer_enqueue_entries(const motion_plan_segment_t* entries,
-                                           uint32_t count)
+                                        uint32_t count)
 {
     if (entries == NULL || count == 0U || count > PLANNER_BUFFER_SIZE)
         return false;
@@ -249,7 +482,14 @@ static bool planner_buffer_enqueue_entries(const motion_plan_segment_t* entries,
 }
 
 bool planner_buffer_enqueue(const motion_plan_segment_t *plan){
-    return planner_buffer_enqueue_entries(plan, 1U);
+    if (plan == NULL ||
+        planner_buffer.write_index - planner_buffer.read_index >= PLANNER_BUFFER_SIZE)
+        return false;
+
+    motion_plan_segment_t candidate = *plan;
+    if (!planner_recalculate(&candidate))
+        return false;
+    return planner_buffer_enqueue_entries(&candidate, 1U);
 }
 
 bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
@@ -267,9 +507,17 @@ bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t **plan){
 
 
 bool planner_buffer_dequeue(motion_plan_segment_t *destination){
-    if (destination == NULL ||
-        planner_buffer.read_index == planner_buffer.write_index) {
-        return false; // Buffer is empty
+    uint32_t total = planner_buffer.write_index - planner_buffer.read_index;
+    uint32_t claimed = planner_buffer.claim_index - planner_buffer.read_index;
+    if (destination == NULL || total == 0U || total > PLANNER_BUFFER_SIZE ||
+        claimed > total) {
+        return false;
+    }
+
+    if (claimed == 0U) {
+        if (planner_buffer.exit_speed != 0.0)
+            return false;
+        planner_buffer.claim_index++;
     }
 
     uint32_t slot = planner_buffer.read_index & (PLANNER_BUFFER_SIZE - 1U);
@@ -279,8 +527,85 @@ bool planner_buffer_dequeue(motion_plan_segment_t *destination){
     return true;
 }
 
+bool planner_buffer_claim(motion_plan_segment_t *destination)
+{
+    uint32_t total = planner_buffer.write_index - planner_buffer.read_index;
+    uint32_t used = planner_buffer.write_index - planner_buffer.claim_index;
+    if (destination == NULL || used == 0U || used > total ||
+        total > PLANNER_BUFFER_SIZE)
+        return false;
+
+    uint32_t slot = planner_buffer.claim_index & (PLANNER_BUFFER_SIZE - 1U);
+    motion_plan_segment_t* current = &planner_buffer.blocks[slot];
+    if ((unsigned int)current->type > (unsigned int)PLANNER_BLOCK_PROGRAM_FLOW)
+        return false;
+    double exit_speed = 0.0;
+    if (current->type == PLANNER_BLOCK_MOTION) {
+        if (!isfinite(current->cruise.entry_speed) ||
+            current->cruise.entry_speed != planner_buffer.exit_speed ||
+            !isfinite(current->cruise.exit_speed) || current->cruise.exit_speed < 0.0 ||
+            !isfinite(current->cruise.nominal_speed) ||
+            current->cruise.nominal_speed <= 0.0 ||
+            current->cruise.entry_speed > current->cruise.nominal_speed ||
+            current->cruise.exit_speed > current->cruise.nominal_speed)
+            return false;
+        exit_speed = current->cruise.exit_speed;
+    } else if (planner_buffer.exit_speed != 0.0) {
+        return false;
+    }
+
+    if (used > 1U) {
+        motion_plan_segment_t* next =
+            &planner_buffer.blocks[(planner_buffer.claim_index + 1U) &
+                                (PLANNER_BUFFER_SIZE - 1U)];
+        if ((unsigned int)next->type > (unsigned int)PLANNER_BLOCK_PROGRAM_FLOW ||
+            (next->type == PLANNER_BLOCK_MOTION &&
+            next->cruise.entry_speed != exit_speed) ||
+            (next->type != PLANNER_BLOCK_MOTION && exit_speed != 0.0))
+            return false;
+    } else if (exit_speed != 0.0)
+        return false;
+
+    *destination = *current;
+    planner_buffer.exit_speed = exit_speed;
+    planner_buffer.claim_index++;
+    return true;
+}
+
 uint8_t planner_buffer_count(void){
     uint32_t used = planner_buffer.write_index - planner_buffer.read_index;
     return (uint8_t)used;
+}
+
+bool planner_buffer_position(float position[AXIS_COUNT])
+{
+    if (position == NULL)
+        return false;
+    memcpy(position, planner_buffer.planned_position, sizeof(planner_buffer.planned_position));
+    return true;
+}
+
+bool planner_buffer_restart(void)
+{
+    uint32_t used = planner_buffer.write_index - planner_buffer.claim_index;
+    uint32_t total = planner_buffer.write_index - planner_buffer.read_index;
+
+    if (used > total || total > PLANNER_BUFFER_SIZE)
+        return false;
+
+    planner_buffer.exit_speed = 0.0;
+    if (used == 0U)
+        return true;
+
+    /* Re-run look-ahead over the unclaimed blocks with the last one as the addition. */
+    uint32_t last_slot = (planner_buffer.write_index - 1U) & (PLANNER_BUFFER_SIZE - 1U);
+    motion_plan_segment_t last = planner_buffer.blocks[last_slot];
+
+    planner_buffer.write_index--;
+    bool ok = planner_recalculate(&last);
+    planner_buffer.write_index++;
+    if (ok)
+        planner_buffer.blocks[last_slot] = last;
+    return ok;
 }
 

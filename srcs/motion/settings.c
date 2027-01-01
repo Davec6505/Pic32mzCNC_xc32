@@ -52,6 +52,16 @@ enum {
 // Global settings instance (loaded at startup)
 static CNC_Settings current_settings;
 
+static void SETTINGS_PublishLimitConfig(void)
+{
+    uint32_t config = 0U;
+    if (current_settings.limit_pins_invert != 0U)
+        bit_true(config, LIMIT_CONFIG_INVERT);
+    if (current_settings.hard_limits_enable != 0U)
+        bit_true(config, LIMIT_CONFIG_HARD);
+    __atomic_store_n(&cnc_runtime.limit_config, config, __ATOMIC_RELEASE);
+}
+
 static bool SETTINGS_CalculatePulsePeriod(uint32_t pulse_us, uint32_t timer_frequency,
                                           uint16_t* pulse_period)
 {
@@ -202,6 +212,7 @@ SETTINGS_INIT_STATUS SETTINGS_Initialize(void)
         }
     }
 
+    SETTINGS_PublishLimitConfig();
     if (!SETTINGS_UpdatePulsePeriod(TMR4_FrequencyGet()))
         return SETTINGS_TIMER_ERROR;
 
@@ -276,6 +287,7 @@ bool SETTINGS_Commit(const CNC_Settings* settings)
 
     candidate.checksum = SETTINGS_CalculateCRC32(&candidate);
     memcpy(&current_settings, &candidate, sizeof(candidate));
+    SETTINGS_PublishLimitConfig();
     cnc_runtime.pulse_period = pulse_period;
     if (candidate.step_pulse_time != default_settings.step_pulse_time)
         bit_false(cnc_runtime.settings_flags, SETTINGS_PULSE_DEFAULTED);

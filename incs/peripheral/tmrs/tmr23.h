@@ -39,7 +39,8 @@ void TMR23_Stop(void);
 
 bool TMR23_IsRunning(void);
 
-void TMR23_PeriodSet(uint32_t period);
+/* Returns false if a running timer has reached or missed the new period. */
+bool TMR23_PeriodSet(uint32_t period);
 
 uint32_t TMR23_PeriodGet(void);
 
@@ -52,6 +53,8 @@ void TMR23_InterruptEnable(void);
 void TMR23_InterruptDisable(void);
 
 void TMR23_CallbackRegister( TMR_CALLBACK callback_fn, uintptr_t context );
+
+void TIMER_23_InterruptHandler(void);
 
 
 

@@ -30,6 +30,18 @@ void coretimer_clk(uint32_t status, uintptr_t context)
 {
     static const uint32_t m10_count[8] = {1,10,25,50,100,200,250,500};
     static uint32_t count[8] = {0};
+    uint32_t high_inputs = 0U;
+    if (X_Min_Get() != 0U)
+        bit_true(high_inputs, bit(AXIS_X));
+    if (Y_Min_Get() != 0U)
+        bit_true(high_inputs, bit(AXIS_Y));
+    if (Z_Min_Get() != 0U)
+        bit_true(high_inputs, bit(AXIS_Z));
+    #if defined(_A_PIN)
+    if (A_Min_Get() != 0U)
+        bit_true(high_inputs, bit(AXIS_A));
+    #endif
+    CNC_SampleLimits(high_inputs);
     global_clk.millis++;
 
     //10ms isr so millis is every 10ms increment
@@ -37,7 +49,7 @@ void coretimer_clk(uint32_t status, uintptr_t context)
       count[i]++;
 
         if((count[i] >= m10_count[i]))  {
-             count[i] = 0;
+            count[i] = 0;
             global_clk.m_flags ^= (1<<i);
            // bit_toggle(global_clk.m_flags, (1<<i));
         }
@@ -50,7 +62,7 @@ int main(void) {
 //static bool led_state = false;
     Config();  // Initialize system and peripheral clocks
     
-   CORETIMER_CallbackSet(coretimer_clk, 0);
+    CORETIMER_CallbackSet(coretimer_clk, 0);
     CORETIMER_Start();
 
 
@@ -78,7 +90,7 @@ int main(void) {
  
 
       GCODE_Tasks(update_frequency);
-      (void)GCODE_RejectUnavailableMotion();
+      GCODE_ServiceMotion();
 
       if (GCODE_HasAlarm()) {
         LED1_Set();

@@ -133,7 +133,7 @@ int main(void)
     assert(!SETTINGS_PrintBuildInfo());
     accepts_output = true;
     assert(SETTINGS_PrintBuildInfo());
-    assert(strstr(output, "[VER:1.1h.20261213:Pic32mzCNC]") != NULL);
+    assert(strstr(output, "[VER:1.1h.20261213:Pic32mzCNC ") != NULL);
     assert(strstr(output, "[OPT:,64,1023]") != NULL);
 
     // A legacy saved pulse value is corrected in RAM and reported on request.
@@ -230,6 +230,20 @@ int main(void)
     assert(SETTINGS_RestoreGroup(SETTINGS_RESTORE_SETTINGS));
     assert(settings->step_pulse_time == 10U);
     assert(cnc_runtime.pulse_period == 62U);
+
+    /* Limit settings are published only after a successful commit. */
+    memcpy(&persisted, settings, sizeof(persisted));
+    assert(SETTINGS_SetValue(&persisted, 5U, 1.0f));
+    assert(SETTINGS_SetValue(&persisted, 21U, 1.0f));
+    assert(SETTINGS_Commit(&persisted));
+    assert(bit_istrue(cnc_runtime.limit_config, LIMIT_CONFIG_INVERT));
+    assert(bit_istrue(cnc_runtime.limit_config, LIMIT_CONFIG_HARD));
+    assert(SETTINGS_Initialize() == SETTINGS_LOADED);
+    assert(bit_istrue(cnc_runtime.limit_config, LIMIT_CONFIG_INVERT));
+    assert(bit_istrue(cnc_runtime.limit_config, LIMIT_CONFIG_HARD));
+    assert(SETTINGS_RestoreGroup(SETTINGS_RESTORE_SETTINGS));
+    assert(bit_isfalse(cnc_runtime.limit_config,
+                       LIMIT_CONFIG_INVERT | LIMIT_CONFIG_HARD));
 
     // A timer error is reported without replacing the saved setting.
     memcpy(&persisted, settings, sizeof(persisted));

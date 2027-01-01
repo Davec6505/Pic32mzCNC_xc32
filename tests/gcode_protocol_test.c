@@ -4,6 +4,10 @@
 #include "settings_nvm_mock.h"
 #include "tmr4_mock.h"
 #include "planner.h"
+#ifdef GCODE_MOTION_HANDOFF_TEST
+#include "stepper.h"
+#include "tmr_common.h"
+#endif
 
 #include <assert.h>
 #include <float.h>
@@ -27,6 +31,56 @@ static const char alarm_status[] =
 #endif
 CNC_RuntimeState cnc_runtime;
 
+static uint32_t tmr23_stop_count;
+static CNC_State state_at_stop;
+static uint8_t execute_at_stop;
+
+#ifdef GCODE_MOTION_HANDOFF_TEST
+/* The real coordinator and stepper run here; only the timers are simulated. */
+uint32_t LATDSET, LATDCLR, LATFSET, LATFCLR, LATGSET, LATGCLR;
+uint32_t LATBSET, LATBCLR, LATCSET, LATCCLR;
+
+uint32_t TMR23_FrequencyGet(void) { return 6250000U; }
+void TMR23_CallbackRegister(TMR_CALLBACK callback, uintptr_t context)
+{ (void)callback; (void)context; }
+void TMR23_Start(void) {}
+bool TMR23_IsRunning(void) { return false; }
+bool TMR23_PeriodSet(uint32_t period) { (void)period; return true; }
+uint32_t TMR23_CounterGet(void) { return 0U; }
+void TMR23_Stop(void)
+{
+    state_at_stop = cnc_runtime.state;
+    execute_at_stop = cnc_runtime.execute;
+    tmr23_stop_count++;
+}
+void TMR4_Start(void) {}
+void TMR4_Stop(void) {}
+bool TMR4_IsRunning(void) { return false; }
+void TMR4_PeriodSet(uint16_t period) { (void)period; }
+uint16_t TMR4_CounterGet(void) { return 0U; }
+void TMR4_CallbackRegister(TMR_CALLBACK callback, uintptr_t context)
+{ (void)callback; (void)context; }
+#else
+void GCODE_StopMotion(void)
+{
+    state_at_stop = cnc_runtime.state;
+    execute_at_stop = cnc_runtime.execute;
+    tmr23_stop_count++;
+}
+
+bool GCODE_HandleCycleStop(void)
+{
+    (void)CNC_ExecuteTake(EXEC_CYCLE_STOP);
+    return true;
+}
+
+bool GCODE_HandleCycleStart(void)
+{
+    (void)CNC_ExecuteTake(EXEC_CYCLE_START);
+    return true;
+}
+#endif
+
 #ifndef GCODE_REAL_PLANNER_TEST
 static uint8_t planner_used;
 static float planner_initial_position[AXIS_COUNT];
@@ -39,8 +93,8 @@ static size_t input_head, input_tail;
 static char output[16384];
 static size_t output_length, allowance;
 static uint8_t errors;
-static uint8_t realtime;
 static bool error_during_read;
+
 
 #ifdef GCODE_MOTION_HANDOFF_TEST
 #ifndef GCODE_REAL_PLANNER_TEST
@@ -71,6 +125,20 @@ bool planner_buffer_enqueue(const motion_plan_segment_t* plan)
     if (plan == NULL || planner_used == PLANNER_BUFFER_SIZE)
         return false;
     mock_accepted_blocks[planner_used++] = plan->command;
+    return true;
+}
+
+/* The coordinator links against these; the mock queue never hands out blocks. */
+bool planner_buffer_claim(motion_plan_segment_t* destination)
+{ (void)destination; return false; }
+bool planner_buffer_peek(uint32_t offset, motion_plan_segment_t** plan)
+{ (void)offset; (void)plan; return false; }
+bool planner_buffer_dequeue(motion_plan_segment_t* destination)
+{ (void)destination; return false; }
+bool planner_buffer_restart(void) { return false; }
+bool planner_buffer_position(float position[AXIS_COUNT])
+{
+    memset(position, 0, sizeof(float) * AXIS_COUNT);
     return true;
 }
 #endif
@@ -122,12 +190,7 @@ uint8_t UART4_RX_ErrorsGetAndClear(void)
     error_during_read = false;
     return result;
 }
-uint8_t UART4_TakeRealtime(void)
-{
-    uint8_t result = realtime;
-    realtime = 0;
-    return result;
-}
+
 bool UART4_TryWriteByte(uint8_t byte)
 {
     if (allowance == 0) return false;
@@ -142,10 +205,10 @@ static void feed(const char* text)
     while (*text != '\0') {
         uint8_t byte = (uint8_t)*text++;
         switch (byte) {
-            case CMD_STATUS_REPORT: bit_true(realtime, EXEC_STATUS_REPORT); break;
-            case CMD_CYCLE_START: bit_true(realtime, EXEC_CYCLE_START); break;
-            case CMD_FEED_HOLD: bit_true(realtime, EXEC_FEED_HOLD); break;
-            case CMD_RESET: bit_true(realtime, EXEC_RESET); break;
+            case CMD_STATUS_REPORT: CNC_ExecuteSet(EXEC_STATUS_REPORT); break;
+            case CMD_CYCLE_START: CNC_ExecuteSet(EXEC_CYCLE_START); break;
+            case CMD_FEED_HOLD: CNC_ExecuteSet(EXEC_FEED_HOLD); break;
+            case CMD_RESET: CNC_ExecuteSet(EXEC_RESET); break;
             default:
                 assert(input_head < sizeof(input));
                 input[input_head++] = byte;
@@ -170,7 +233,6 @@ static void start(void)
     output[0] = '\0';
     allowance = sizeof(output) - 1U;
     errors = 0;
-    realtime = 0;
 #ifndef GCODE_REAL_PLANNER_TEST
     planner_used = 0;
 #ifdef GCODE_MOTION_HANDOFF_TEST
@@ -179,6 +241,9 @@ static void start(void)
 #endif
 #endif
     memset(&cnc_runtime, 0, sizeof(cnc_runtime));
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    memset(&stepper_move, 0, sizeof(stepper_move));
+#endif
     NVM_MockReset();
     GCODE_Initialize();
     run(10);
@@ -189,6 +254,257 @@ static void start(void)
 
 int main(void)
 {
+    /* A hold request during a cycle must not be discarded. */
+    start();
+    cnc_runtime.state = STATE_CYCLE;
+
+    feed("!");
+    run(1);
+
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    /* With nothing stepping, a hold pauses in place at once, without a response. */
+    assert(cnc_runtime.state == STATE_HOLD);
+    assert(bit_istrue(cnc_runtime.suspend, SUSPEND_HOLD_COMPLETE));
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_FEED_HOLD));
+    assert(output_length == 0U);
+    feed("?");
+    run(50);
+    assert(strcmp(output,
+                  "<Hold:0|MPos:0.000,0.000,0.000,0.000|"
+                  "WCO:0.000,0.000,0.000,0.000|Bf:64,1023>\r\n") == 0);
+    output_length = 0U;
+    output[0] = '\0';
+
+    /* A second hold while held is discarded; a start then resumes the cycle. */
+    feed("!");
+    run(1);
+    assert(cnc_runtime.state == STATE_HOLD);
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_FEED_HOLD));
+    feed("~");
+    run(1);
+    assert(cnc_runtime.state == STATE_CYCLE);
+    assert(bit_isfalse(cnc_runtime.suspend, SUSPEND_HOLD_COMPLETE));
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_CYCLE_START));
+    assert(output_length == 0U);
+#else
+    assert(cnc_runtime.state == STATE_CYCLE);
+    assert(bit_istrue(cnc_runtime.execute, EXEC_FEED_HOLD));
+#endif
+
+#ifdef GCODE_MOTION_HANDOFF_TEST
+    /* A start when nothing is held is discarded. */
+    start();
+    cnc_runtime.state = STATE_CYCLE;
+    feed("~");
+    run(1);
+    assert(cnc_runtime.state == STATE_CYCLE);
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_CYCLE_START));
+    assert(output_length == 0U);
+
+    /* A hold in Idle or Alarm changes nothing. */
+    start();
+    feed("!");
+    run(1);
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_FEED_HOLD));
+    cnc_runtime.state = STATE_ALARM;
+    feed("!");
+    run(1);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_FEED_HOLD));
+
+    /* Reset and alarm take priority over a pending hold or start. */
+    start();
+    cnc_runtime.state = STATE_CYCLE;
+    CNC_ExecuteSet(EXEC_RESET | EXEC_FEED_HOLD);
+    assert(!GCODE_HandleCycleStop());
+    assert(cnc_runtime.state == STATE_CYCLE);
+    assert(bit_istrue(cnc_runtime.execute, EXEC_FEED_HOLD));
+    run(1);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(state_at_stop == STATE_CYCLE);
+
+    start();
+    cnc_runtime.state = STATE_HOLD;
+    bit_true(cnc_runtime.suspend, SUSPEND_HOLD_COMPLETE);
+    CNC_ExecuteSet(EXEC_CYCLE_START | EXEC_RESET);
+    assert(!GCODE_HandleCycleStart());
+    assert(cnc_runtime.state == STATE_HOLD);
+    assert(bit_istrue(cnc_runtime.execute, EXEC_CYCLE_START));
+    (void)CNC_ExecuteTake(EXEC_RESET | EXEC_CYCLE_START);
+    CNC_ExecuteSet(EXEC_CYCLE_START | EXEC_ALARM);
+    assert(!GCODE_HandleCycleStart());
+    assert(cnc_runtime.state == STATE_HOLD);
+    assert(bit_istrue(cnc_runtime.execute, EXEC_CYCLE_START));
+#endif
+
+    /* Reset during motion stops steps and reports uncertain position. */
+    start();
+    tmr23_stop_count = 0U;
+    cnc_runtime.state = STATE_CYCLE;
+    cnc_runtime.position_referenced = true;
+
+    feed("\x18");
+    run(1);
+
+    assert(tmr23_stop_count == 1U);
+    assert(state_at_stop == STATE_CYCLE);
+    assert(bit_istrue(execute_at_stop, EXEC_RESET));
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(!cnc_runtime.position_referenced);
+
+    run(20);
+    assert(strcmp(output, GRBL_BANNER_ABORT) == 0);
+
+    /* $X unlocks without claiming that the machine was homed. */
+    feed("$X\n");
+    run(30);
+
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(!cnc_runtime.position_referenced);
+    assert(strcmp(output, GRBL_BANNER_ABORT GRBL_MSG_UNLOCKED) == 0);
+
+
+    /* A critical alarm must also request a motion stop. */
+    start();
+    tmr23_stop_count = 0U;
+    cnc_runtime.state = STATE_CYCLE;
+
+    CNC_ExecuteSet(EXEC_ALARM);
+    run(1);
+
+    assert(tmr23_stop_count == 1U);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(bit_istrue(execute_at_stop, EXEC_ALARM));
+    assert(state_at_stop == STATE_CYCLE);
+
+    /* A hard limit stops motion, loses position reference, and reports ALARM:1. */
+    start();
+    tmr23_stop_count = 0U;
+    cnc_runtime.state = STATE_CYCLE;
+    cnc_runtime.position_referenced = true;
+    CNC_ExecuteSet(EXEC_ALARM | EXEC_HARD_LIMIT);
+    run(1);
+    assert(tmr23_stop_count == 1U);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(!cnc_runtime.position_referenced);
+    run(20);
+    assert(strcmp(output, GRBL_ALARM_HARD_LIMIT) == 0);
+
+    /* A pending welcome is not lost when a limit is active at startup. */
+    start();
+    GCODE_Initialize();
+    CNC_ExecuteSet(EXEC_ALARM | EXEC_HARD_LIMIT);
+    run(30);
+    assert(strcmp(output, GRBL_BANNER GRBL_ALARM_HARD_LIMIT) == 0);
+
+    /* A response already queued for transmission precedes the alarm. */
+    start();
+    allowance = 0U;
+    feed("$G\n");
+    run(30);
+    CNC_ExecuteSet(EXEC_ALARM | EXEC_HARD_LIMIT);
+    run(30);
+    allowance = sizeof(output) - 1U;
+    run(30);
+    assert(strcmp(output, "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0.000 S0.000]\r\n"
+                          "ok\r\n" GRBL_ALARM_HARD_LIMIT) == 0);
+
+    /* Reset and unlock cannot clear an active hard limit. */
+    start();
+    bit_atomic_true(cnc_runtime.limit_config, LIMIT_CONFIG_HARD);
+    CNC_SampleLimits(LIMIT_AXIS_MASK & ~bit(AXIS_X));
+    run(30);
+    assert(strcmp(output, GRBL_ALARM_HARD_LIMIT) == 0);
+    output_length = 0;
+    output[0] = '\0';
+    CNC_ExecuteSet(EXEC_RESET);
+    run(30);
+    assert(strcmp(output, GRBL_BANNER_HARD_LIMIT) == 0);
+    assert(cnc_runtime.state == STATE_ALARM);
+    output_length = 0;
+    output[0] = '\0';
+    feed("$X\n");
+    run(30);
+    assert(strcmp(output, GRBL_ERROR_ALARM) == 0);
+    assert(cnc_runtime.state == STATE_ALARM);
+    CNC_SampleLimits(LIMIT_AXIS_MASK);
+    output_length = 0;
+    output[0] = '\0';
+    CNC_ExecuteSet(EXEC_RESET);
+    run(30);
+    assert(strcmp(output, GRBL_BANNER) == 0);
+    assert(cnc_runtime.state == STATE_IDLE);
+
+    /* Reset in Hold is treated as potentially interrupting motion. */
+    start();
+    tmr23_stop_count = 0U;
+    cnc_runtime.state = STATE_HOLD;
+    cnc_runtime.position_referenced = true;
+
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+
+    assert(tmr23_stop_count == 1U);
+    assert(state_at_stop == STATE_HOLD);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(!cnc_runtime.position_referenced);
+
+    run(20);
+    assert(strcmp(output, GRBL_BANNER_ABORT) == 0);
+
+    /* Reset while idle does not invalidate a referenced position. */
+    start();
+    cnc_runtime.position_referenced = true;
+
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(cnc_runtime.position_referenced);
+
+    run(20);
+    assert(strcmp(output, GRBL_BANNER) == 0);
+
+    /* Reset during Jog invalidates position. */
+    start();
+    cnc_runtime.state = STATE_JOG;
+    cnc_runtime.position_referenced = true;
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(!cnc_runtime.position_referenced);
+
+    /* Reset during Homing also invalidates position. */
+    start();
+    cnc_runtime.state = STATE_HOMING;
+    cnc_runtime.position_referenced = true;
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(!cnc_runtime.position_referenced);
+
+    /* Alarm and reset together require a new reset after entering Alarm. */
+    start();
+    tmr23_stop_count = 0U;
+    cnc_runtime.state = STATE_CYCLE;
+
+    CNC_ExecuteSet(EXEC_ALARM);
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+
+    assert(cnc_runtime.state == STATE_ALARM);
+    assert(tmr23_stop_count == 1U);
+    assert(bit_istrue(execute_at_stop, EXEC_ALARM));
+    assert(bit_istrue(execute_at_stop, EXEC_RESET));
+    assert(bit_isfalse(cnc_runtime.execute, EXEC_RESET));
+
+    CNC_ExecuteSet(EXEC_RESET);
+    run(1);
+
+    assert(cnc_runtime.state == STATE_IDLE);
+    assert(tmr23_stop_count == 2U);
+
 #if defined(GCODE_REAL_PLANNER_TEST)
     // The production queue retains commands without preparing step geometry.
     start();
@@ -230,7 +546,7 @@ int main(void)
 
     start();
     assert(GCODE_SynchronizePlanner());
-    motion_plan_segment_t filler = {0};
+    motion_plan_segment_t filler = {.type = PLANNER_BLOCK_COMMAND};
     for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE; i++)
         assert(planner_buffer_enqueue(&filler));
     feed("G1X7F100\n");
@@ -293,7 +609,7 @@ int main(void)
     start();
     assert(GCODE_SynchronizePlanner());
 
-    motion_plan_segment_t dummy = {0};
+    motion_plan_segment_t dummy = {.type = PLANNER_BLOCK_COMMAND};
     for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE; i++)
         assert(planner_buffer_enqueue(&dummy));
 
@@ -500,7 +816,7 @@ int main(void)
     // Unlocking a recoverable alarm clears any queued planner segments.
     start();
     assert(GCODE_SynchronizePlanner());
-    motion_plan_segment_t queued = {0};
+    motion_plan_segment_t queued = {.type = PLANNER_BLOCK_COMMAND};
     assert(planner_buffer_enqueue(&queued));
     cnc_runtime.state = STATE_ALARM;
     feed("$X\n");
@@ -536,11 +852,10 @@ int main(void)
     service_pending_motion();
     run(100);
     assert(strcmp(output, GRBL_OK) == 0);
-    assert(planner_buffer_count() == 2U);
+    assert(planner_buffer_count() == 1U);
     assert(planner_buffer_peek(0U, &plan));
     assert(plan->type == PLANNER_BLOCK_MOTION);
-    assert(planner_buffer_peek(1U, &plan));
-    assert(plan->type == PLANNER_BLOCK_PROGRAM_FLOW);
+    assert(bit_istrue(plan->flags, GCODE_PROGRAM_FLOW_ACTION));
     assert(plan->program_flow == M2);
     feed("$G\n");
     run(100);
@@ -655,17 +970,16 @@ int main(void)
     service_pending_motion();
     run(100);
     assert(strcmp(output, GRBL_OK GRBL_OK GRBL_OK) == 0);
-    assert(planner_buffer_count() == 4U);
+    assert(planner_buffer_count() == 3U);
     assert(planner_buffer_peek(0U, &plan));
     assert(plan->type == PLANNER_BLOCK_MOTION);
     assert(plan->cruise.axis_steps[AXIS_X] == 80);
     assert(planner_buffer_peek(1U, &plan));
-    assert(plan->type == PLANNER_BLOCK_DWELL);
-    assert(plan->dwell_seconds == 2.5f);
-    assert(planner_buffer_peek(2U, &plan));
     assert(plan->type == PLANNER_BLOCK_MOTION);
+    assert(bit_istrue(plan->flags, GCODE_DWELL_ACTION));
+    assert(plan->dwell_seconds == 2.5f);
     assert(plan->cruise.axis_steps[AXIS_X] == 80);
-    assert(planner_buffer_peek(3U, &plan));
+    assert(planner_buffer_peek(2U, &plan));
     assert(plan->type == PLANNER_BLOCK_MOTION);
     assert(plan->cruise.axis_steps[AXIS_X] == 80);
     assert(cnc_runtime.position_steps[AXIS_X] == 0);
@@ -685,7 +999,7 @@ int main(void)
     assert(plan->type == PLANNER_BLOCK_DWELL);
     assert(plan->dwell_seconds == 0.0f);
 
-    // A block requiring two slots waits without partially queueing or responding.
+    // A combined dwell and move requires only one queue slot.
     start();
     assert(GCODE_SynchronizePlanner());
     for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE - 1U; i++)
@@ -694,19 +1008,12 @@ int main(void)
     run(100);
     service_pending_motion();
     run(100);
-    assert(output_length == 0U);
-    assert(planner_buffer_count() == PLANNER_BUFFER_SIZE - 1U);
-    assert(GCODE_CurrentMotionBlock(&block) == 0);
-    assert(planner_buffer_dequeue(&dummy));
-    service_pending_motion();
-    run(100);
     assert(strcmp(output, GRBL_OK) == 0);
     assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
-    assert(planner_buffer_peek(PLANNER_BUFFER_SIZE - 2U, &plan));
-    assert(plan->type == PLANNER_BLOCK_DWELL);
-    assert(plan->dwell_seconds == 1.0f);
     assert(planner_buffer_peek(PLANNER_BUFFER_SIZE - 1U, &plan));
     assert(plan->type == PLANNER_BLOCK_MOTION);
+    assert(bit_istrue(plan->flags, GCODE_DWELL_ACTION));
+    assert(plan->dwell_seconds == 1.0f);
     assert(plan->cruise.axis_steps[AXIS_X] == 80);
 
     // A full queue must not advance the position of a sub-step dwell block.
@@ -754,16 +1061,14 @@ int main(void)
     service_pending_motion();
     run(100);
     assert(strcmp(output, GRBL_OK) == 0);
-    assert(planner_buffer_count() == 2U);
+    assert(planner_buffer_count() == 1U);
     assert(planner_buffer_peek(0U, &plan));
-    assert(plan->type == PLANNER_BLOCK_ACCESSORY);
+    assert(plan->type == PLANNER_BLOCK_MOTION);
     assert(bit_istrue(plan->flags, GCODE_SPINDLE_ACTION));
     assert(bit_istrue(plan->flags, GCODE_COOLANT_ACTION));
     assert(plan->spindle == M3);
     assert(plan->spindle_speed == 12000.0f);
     assert(bit_istrue(plan->coolant, GCODE_COOLANT_FLOOD));
-    assert(planner_buffer_peek(1U, &plan));
-    assert(plan->type == PLANNER_BLOCK_MOTION);
     assert(plan->cruise.axis_steps[AXIS_X] == 80);
     feed("$G\n");
     run(100);
@@ -773,30 +1078,27 @@ int main(void)
     // A mixed block is published atomically in execution order.
     start();
     assert(GCODE_SynchronizePlanner());
-    for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE - 3U; i++)
+    for (unsigned int i = 0; i < PLANNER_BUFFER_SIZE - 1U; i++)
         assert(planner_buffer_enqueue(&dummy));
     feed("N42M3S500M8G4P2G1X1F100M2\n");
     run(100);
     service_pending_motion();
     run(100);
-    assert(output_length == 0U);
-    assert(planner_buffer_count() == PLANNER_BUFFER_SIZE - 3U);
-    assert(GCODE_CurrentMotionBlock(&block) == 0);
-    assert(planner_buffer_dequeue(&dummy));
-    service_pending_motion();
-    run(100);
     assert(strcmp(output, GRBL_OK) == 0);
     assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
-    const planner_block_type_t ordered_types[] = {
-        PLANNER_BLOCK_ACCESSORY, PLANNER_BLOCK_DWELL,
-        PLANNER_BLOCK_MOTION, PLANNER_BLOCK_PROGRAM_FLOW
-    };
-    for (unsigned int i = 0; i < 4U; i++) {
-        assert(planner_buffer_peek(PLANNER_BUFFER_SIZE - 4U + i, &plan));
-        assert(plan->type == ordered_types[i]);
-        assert(bit_istrue(plan->flags, GCODE_LINE_NUMBER_PRESENT));
-        assert(plan->line_number == 42U);
-    }
+    assert(planner_buffer_peek(PLANNER_BUFFER_SIZE - 1U, &plan));
+    assert(plan->type == PLANNER_BLOCK_MOTION);
+    assert(bit_istrue(plan->flags, GCODE_LINE_NUMBER_PRESENT));
+    assert(bit_istrue(plan->flags, GCODE_SPINDLE_ACTION));
+    assert(bit_istrue(plan->flags, GCODE_COOLANT_ACTION));
+    assert(bit_istrue(plan->flags, GCODE_DWELL_ACTION));
+    assert(bit_istrue(plan->flags, GCODE_PROGRAM_FLOW_ACTION));
+    assert(plan->line_number == 42U);
+    assert(plan->spindle == M3 && plan->spindle_speed == 500.0f);
+    assert(bit_istrue(plan->coolant, GCODE_COOLANT_FLOOD));
+    assert(plan->dwell_seconds == 2.0f);
+    assert(plan->cruise.axis_steps[AXIS_X] == 80);
+    assert(plan->program_flow == M2);
 
     // Arc words and subsequent commands remain raw data in queue order.
     start();
@@ -1666,7 +1968,7 @@ int main(void)
     feed("$X\n");
     run(50);
     assert(strcmp(output + sizeof(full_restore_queue),
-                  GRBL_MSG_RX_ERROR GRBL_ERROR_ALARM) == 0);
+                GRBL_MSG_RX_ERROR GRBL_ERROR_ALARM) == 0);
 
     // Planner synchronization failure after restoring requires a reset.
     start();
@@ -1683,7 +1985,7 @@ int main(void)
     feed("!~");
     run(20);
     assert(bit_isfalse(cnc_runtime.execute,
-                       EXEC_FEED_HOLD | EXEC_CYCLE_START | EXEC_CYCLE_STOP));
+                    EXEC_FEED_HOLD | EXEC_CYCLE_START | EXEC_CYCLE_STOP));
     assert(output_length == 0U);
 
     // Entering and leaving check mode changes the reported exclusive state.
@@ -2027,7 +2329,7 @@ int main(void)
     feed("?\nG0X1\n");
     run(100);
     snprintf(expected, sizeof(expected), "[MSG:RX error; reset required]\r\n"
-             "%sok\r\nerror:9\r\n", alarm_status);
+            "%sok\r\nerror:9\r\n", alarm_status);
     assert(strcmp(output, expected) == 0);
     feed("\x18");
     run(30);
@@ -2055,7 +2357,7 @@ int main(void)
     allowance = 0;
     assert(UART_Write(full, sizeof(full)));
     feed("$I\n$C\nG0X1\n$C\nG0X2\n$C\nG0X3\n"
-         "$C\nG0X4\n$C\nG0X5\n$C\nG0X6\n");
+        "$C\nG0X4\n$C\nG0X5\n$C\nG0X6\n");
     run(300);
     assert(UART4_ReadAvailable() > 0);
     assert(cnc_runtime.state == STATE_IDLE);
@@ -2064,7 +2366,7 @@ int main(void)
     const char* command_group = "[MSG:Enabled]\r\nok\r\nok\r\n"
                                 "[MSG:Disabled]\r\nok\r\nok\r\n";
     snprintf(expected, sizeof(expected), "%s%s%s%s",
-             info, command_group, command_group, command_group);
+            info, command_group, command_group, command_group);
     assert(memcmp(output, full, sizeof(full)) == 0);
     assert(strcmp(output + sizeof(full), expected) == 0);
     assert(UART4_ReadAvailable() == 0);
@@ -2111,7 +2413,6 @@ int main(void)
     input_head = input_tail = output_length = 0;
     output[0] = '\0';
     allowance = 3;
-    realtime = 0;
     NVM_MockReset();
     GCODE_Initialize();
     run(10);

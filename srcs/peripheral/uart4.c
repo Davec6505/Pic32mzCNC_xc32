@@ -23,7 +23,6 @@ static volatile uint8_t uart4_tx_buffer[UART4_TX_BUFFER_SIZE];
 static volatile uint8_t uart4_rx_buffer[UART4_RX_BUFFER_SIZE];
 
 static volatile uint8_t uart4_rx_errors = 0;
-static volatile uint8_t uart4_realtime = 0;
 
 
 static void UART4_WriteByte(uint8_t byte);
@@ -230,16 +229,6 @@ uint8_t UART4_RX_ErrorsGetAndClear(void) {
     return errors;
 }
 
-uint8_t UART4_TakeRealtime(void) {
-    uint32_t rx_enabled = IEC5 & _IEC5_U4RXIE_MASK;
-    IEC5CLR = _IEC5_U4RXIE_MASK;
-    uint8_t events = uart4_realtime;
-    uart4_realtime = 0;
-    if (rx_enabled != 0) {
-        IEC5SET = _IEC5_U4RXIE_MASK;
-    }
-    return events;
-}
 
 /**
  * @brief UART4 RX interrupt handler
@@ -262,16 +251,21 @@ void __attribute__((used))UART4_RX_InterruptHandler(void)
         if (!framing_error && !parity_error && !U4STAbits.OERR) {
             switch (ch) {
                 case CMD_STATUS_REPORT:
-                    bit_true(uart4_realtime, EXEC_STATUS_REPORT);
+                    CNC_ExecuteSet(EXEC_STATUS_REPORT);
                     continue;
                 case CMD_CYCLE_START:
-                    bit_true(uart4_realtime, EXEC_CYCLE_START);
+                    CNC_ExecuteSet(EXEC_CYCLE_START);
                     continue;
                 case CMD_FEED_HOLD:
-                    bit_true(uart4_realtime, EXEC_FEED_HOLD);
+                    CNC_ExecuteSet(EXEC_FEED_HOLD);
+                    continue;
+                case CMD_JOG_CANCEL:
+                    /* A jog cancel only acts on a jog; it stops it like a feed hold. */
+                    if (cnc_runtime.state == STATE_JOG)
+                        CNC_ExecuteSet(EXEC_FEED_HOLD);
                     continue;
                 case CMD_RESET:
-                    bit_true(uart4_realtime, EXEC_RESET);
+                    CNC_ExecuteSet(EXEC_RESET);
                     continue;
                 default:
                     break;

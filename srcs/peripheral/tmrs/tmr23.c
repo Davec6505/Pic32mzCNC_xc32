@@ -54,9 +54,16 @@ void TMR23_Start(void)
 }
 
 
-void TMR23_Stop (void)
+void TMR23_Stop(void)
 {
+    bool interrupt_enabled = bit_istrue(IEC0, _IEC0_T3IE_MASK);
+
+    IEC0CLR = _IEC0_T3IE_MASK;
     T2CONCLR = _T2CON_ON_MASK;
+    IFS0CLR = _IFS0_T3IF_MASK;
+
+    if (interrupt_enabled)
+        IEC0SET = _IEC0_T3IE_MASK;
 }
 
 bool TMR23_IsRunning(void)
@@ -64,9 +71,13 @@ bool TMR23_IsRunning(void)
     return bit_istrue(T2CON, _T2CON_ON_MASK);
 }
 
-void TMR23_PeriodSet(uint32_t period)
+bool TMR23_PeriodSet(uint32_t period)
 {
     PR2  = period;
+    if (!TMR23_IsRunning())
+        return true;
+
+    return TMR23_CounterGet() < period && IFS0bits.T3IF == 0U;
 }
 
 uint32_t TMR23_PeriodGet(void)

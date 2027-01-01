@@ -93,9 +93,6 @@ int16_t UART4_ReadByte(void);
 /* Copies at most len bytes from the initial availability snapshot. */
 uint16_t UART4_ReadBuffer(uint8_t *data,uint16_t len);
 
-/* Atomically take realtime events intercepted by the RX interrupt. */
-uint8_t UART4_TakeRealtime(void);
-
 /* Sticky status: bytes may have been lost or corrupted; flags are not
  * associated with individual bytes. The foreground decides how to recover.
  * Only the foreground consumer may acknowledge these flags. */

@@ -25,7 +25,14 @@
 
 /* GRBL protocol messages. */
 #define GRBL_BANNER             "Grbl 1.1h ['$' for help]\r\n"
-#define GRBL_BUILD_INFO         "[VER:1.1h.20261213:Pic32mzCNC]\r\n" \
+/* The firmware reports when it was built so you can tell which image is running;
+ * host tests use a fixed string because each file is compiled at its own time. */
+#if defined(__XC32)
+#define GRBL_BUILD_STAMP        __DATE__ " " __TIME__
+#else
+#define GRBL_BUILD_STAMP        "host"
+#endif
+#define GRBL_BUILD_INFO         "[VER:1.1h.20261213:Pic32mzCNC " GRBL_BUILD_STAMP "]\r\n" \
                                 "[OPT:,64,1023]\r\nok\r\n"
 #define GRBL_OK                 "ok\r\n"
 #define GRBL_ERROR_UNSUPPORTED  "error:20\r\n"
@@ -63,6 +70,10 @@
 #define GRBL_MSG_UNLOCKED       "[MSG:Caution: Unlocked]\r\n" GRBL_OK
 #define GRBL_MSG_PLANNER_ERROR  "[MSG:Planner fault; reset required]\r\n" GRBL_ERROR_ALARM
 #define GRBL_BANNER_ABORT       GRBL_BANNER "ALARM:3\r\n"
+#define GRBL_ALARM_HARD_LIMIT   "ALARM:1\r\n"
+#define GRBL_ALARM_HOMING_PULLOFF "ALARM:8\r\n"
+#define GRBL_ALARM_HOMING_SEARCH  "ALARM:9\r\n"
+#define GRBL_BANNER_HARD_LIMIT  GRBL_BANNER GRBL_ALARM_HARD_LIMIT
 #define GRBL_MSG_RESTORE         "[MSG:Restoring defaults]\r\n" GRBL_OK
 #define GRBL_MSG_PROGRAM_END     "[MSG:Pgm End]\r\n" GRBL_OK
 #define GRBL_MSG_MOTION_VALIDATION_ERROR "[MSG:Motion validation failed]\r\n" GRBL_ERROR_UNSUPPORTED
@@ -174,6 +185,10 @@ typedef enum {
 struct stepper_move;
 extern struct stepper_move stepper_move;
 
+struct segment_buffer;
+extern struct segment_buffer segment_buffer;
+
+
 /**
  * @brief Core frequency of the system
  */
@@ -215,6 +230,14 @@ extern struct stepper_move stepper_move;
 #define bit_toggle(x,mask)  ((x) ^= (mask))
 #define bit_istrue(x,mask)  (((x) & (mask)) != 0)
 #define bit_isfalse(x,mask) (((x) & (mask)) == 0)
+#define bit_atomic_true(x,mask) \
+    (__atomic_fetch_or(&(x), (mask), __ATOMIC_ACQ_REL))
+#define bit_atomic_false(x,mask) \
+    (__atomic_fetch_and(&(x), ~(mask), __ATOMIC_ACQ_REL))
+#define bit_atomic_istrue(x,mask) \
+    bit_istrue(__atomic_load_n(&(x), __ATOMIC_ACQUIRE), (mask))
+#define bit_atomic_isfalse(x,mask) \
+    bit_isfalse(__atomic_load_n(&(x), __ATOMIC_ACQUIRE), (mask))
 
 /* Realtime execution events. Multiple events may be pending simultaneously. */
 #define EXEC_STATUS_REPORT  bit(0)
@@ -224,12 +247,28 @@ extern struct stepper_move stepper_move;
 #define EXEC_RESET          bit(4)
 #define EXEC_ALARM          bit(5)
 #define EXEC_CRIT_EVENT     bit(6)
+#define EXEC_HARD_LIMIT     bit(7)
+
+#define LIMIT_CONFIG_INVERT bit(0)
+#define LIMIT_CONFIG_HARD   bit(1)
+#if defined(_A_PIN)
+#define LIMIT_AXIS_MASK     (bit(AXIS_X) | bit(AXIS_Y) | bit(AXIS_Z) | bit(AXIS_A))
+#else
+#define LIMIT_AXIS_MASK     (bit(AXIS_X) | bit(AXIS_Y) | bit(AXIS_Z))
+#endif
 
 /* Alarm properties, separate from realtime events and the machine state. */
 #define ALARM_RESET_REQUIRED bit(0)
 /** @brief Indicates that the step pulse period has been defaulted */
 #define SETTINGS_PULSE_DEFAULTED bit(0)
 #define SETTINGS_TIMER_FAULT bit(1)
+
+#define STEPPER_HOLD_ACTIVE bit(0)
+#define STEPPER_BUFFER_ACTIVE bit(1)
+#define STEPPER_BUFFER_DIRECTION_PENDING bit(2)
+
+/* Grbl suspend-condition flags, maintained by the realtime coordinator. */
+#define SUSPEND_HOLD_COMPLETE bit(0)
 
 /* Independent coolant modes. */
 #define GCODE_COOLANT_MIST  bit(0)
@@ -239,6 +278,7 @@ extern struct stepper_move stepper_move;
 #define CMD_STATUS_REPORT '?'
 #define CMD_CYCLE_START   '~'
 #define CMD_FEED_HOLD     '!'
+#define CMD_JOG_CANCEL    0x85U
 #define CMD_RESET         0x18U
 
 /* Exclusive Grbl machine states. */
@@ -296,20 +336,51 @@ typedef struct {
     volatile int32_t position_steps[AXIS_COUNT];
     bool position_referenced;
     volatile CNC_State state;
-    volatile uint8_t execute;
+    volatile uint32_t execute; /* Word-sized for lock-free realtime event updates. */
+    volatile uint32_t limit_config;
+    volatile uint32_t limit_state;
+    uint8_t suspend; /* Realtime coordinator and status reporting only. */
     uint8_t alarm_flags;
     uint16_t pulse_period;
     uint8_t settings_flags;
+    volatile uint32_t step_low_started;
+    volatile uint8_t fault;          /* CNC_FAULT_* raised inside the step interrupt. */
+    volatile uint32_t fault_detail;  /* One value that helps explain the fault. */
 } CNC_RuntimeState;
 extern CNC_RuntimeState cnc_runtime;
 
+/* Step-interrupt faults. Each stops the step timer and raises an alarm. */
+#define CNC_FAULT_NONE          0U
+#define CNC_FAULT_UNDERRUN      1U  /* The next segment was missing or did not continue. */
+#define CNC_FAULT_PULSE_ACTIVE  2U  /* A step was due while the last pulse was still high. */
+#define CNC_FAULT_LOW_TIME      3U  /* STEP had not been low long enough. Detail: core ticks. */
+#define CNC_FAULT_DEADLINE      4U  /* The next step time had already passed. Detail: count. */
+#define CNC_FAULT_EMIT          5U  /* Bad direction or position limit on a pulse. */
+#define CNC_FAULT_SEQUENCE      6U  /* The event order was wrong. Detail: pending event. */
+#define CNC_FAULT_DIRECTION     7U  /* A direction change could not be applied. */
+#define CNC_FAULT_INACTIVE      8U  /* A step event arrived with no motion active. */
+
 /** Retain a parsed block without performing motion calculations. */
 bool GCODE_QueuePendingCommand(void);
-bool GCODE_RejectUnavailableMotion(void);
+
+/** Plan pending blocks and run the motion cycle: claim planner blocks, feed
+ * the segment queue, and start or finish the Timer2/3 consumer. Call from the
+ * main loop after GCODE_Tasks().
+ */
+void GCODE_ServiceMotion(void);
+
+/** Worst foreground pass time, worst segment build time (both microseconds) and
+ * shallowest segment queue seen since the step timer last started. */
+void GCODE_MotionStats(uint32_t* loop_us, uint32_t* produce_us, uint32_t* queue_min);
 
 /** 
  * Macro to update a clock counter and toggle a flag when a certain number of ticks is reached
  */
+
+ #define STEPPER_MIN_STEP_LOW_US 5U
+ /* Shortest wait the step interrupt can reliably schedule across a segment edge. */
+ #define STEPPER_MIN_EVENT_US 40U
+
  #define PULSE_PERIOD_FROM_US(pulse_us, frequency_hz) \
     ((((uint64_t)(pulse_us) * (uint64_t)(frequency_hz) + 999999ULL) \
       / 1000000ULL) - 1ULL)
@@ -324,9 +395,23 @@ bool GCODE_RejectUnavailableMotion(void);
  * queued move. Internal handoff failures raise a reset-required alarm.
  */
 bool GCODE_ServicePendingMotion(void);
+/** Return false if a pending reset or alarm must be handled first. */
+bool GCODE_HandleCycleStop(void);
+/** Process a cycle-start event without overriding a pending reset or alarm.
+ * Restarting unfinished or queued motion is not implemented yet.
+ */
+bool GCODE_HandleCycleStart(void);
 
 //runtime.c declerations
 void CNC_ExecuteSet(uint8_t);
 uint8_t CNC_ExecuteTake(uint8_t);
+/** Record why the step interrupt stopped (only the first fault is kept) and
+ * raise a reset-required alarm. Safe to call from an interrupt. */
+void CNC_StepFault(uint8_t code, uint32_t detail);
+/** Condition axis-indexed high input levels using the published $5/$21 settings.
+ * Called by the core-timer callback; it does not implement E-stop or soft limits.
+ */
+void CNC_SampleLimits(uint32_t high_inputs);
+void GCODE_StopMotion(void);
 
 #endif // GLOBALS_H

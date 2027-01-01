@@ -77,6 +77,11 @@ void GCODE_EnterCriticalAlarm(void);
  */
 void GCODE_ReportPlannerFault(void);
 
+/** Enter a reset-required alarm and send message (for example an ALARM:n
+ * line). message must remain valid until the protocol task has sent it.
+ */
+void GCODE_ReportAlarm(const char* message);
+
 /**
  * Copy the pending, undecided motion block to block.
  * Returns 0 on success or -1 for a null destination or no undecided block.

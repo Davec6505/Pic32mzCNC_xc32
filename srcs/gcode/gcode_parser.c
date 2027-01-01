@@ -10,6 +10,7 @@
 
 #define GCODE_SETTINGS_PENDING      bit(0)
 #define GCODE_RESTORE_RESET_PENDING bit(1)
+#define GCODE_HARD_LIMIT_PENDING    bit(2)
 
 // G-code parser state groups
 #define GCODE_GROUP_MOTION   bit(0)
@@ -66,12 +67,19 @@ static const char* pending_motion_error_response;
 static gcode_command_fifo gc;
 static char parser_state_response[256];
 static char status_response[512];
+static char fault_message[64];
 static bool skip_lf;
 static bool announce_rx_alarm;
 static const char* pending_response;
 static uint8_t protocol_flags;
 static GCODE_ParserState parser_state;
 static float check_position[AXIS_COUNT];
+
+static bool GCODE_HardLimitActive(void)
+{
+    return bit_atomic_istrue(cnc_runtime.limit_config, LIMIT_CONFIG_HARD) &&
+           bit_atomic_istrue(cnc_runtime.limit_state, LIMIT_AXIS_MASK);
+}
 
 static const char* parse_gcode_line(const char* line,
                                     gcode_motion_block* destination,
@@ -82,7 +90,8 @@ static const char* machine_state_name(void)
 {
     switch (cnc_runtime.state) {
         case STATE_CYCLE:      return "Run";
-        case STATE_HOLD:       return "Hold:0";
+        case STATE_HOLD:       return bit_istrue(cnc_runtime.suspend, SUSPEND_HOLD_COMPLETE)
+                                   ? "Hold:0" : "Hold:1";
         case STATE_HOMING:     return "Home";
         case STATE_ALARM:      return "Alarm";
         case STATE_CHECK_MODE: return "Check";
@@ -239,7 +248,8 @@ static bool get_work_offset(uint8_t wcs_number,float offset[AXIS_COUNT])
         if (!isfinite(offset[axis]))
             return false;
     }
-    return true;
+    offset[AXIS_Z] += SETTINGS_GetToolLengthOffset();
+    return isfinite(offset[AXIS_Z]);
 }
 
 /**
@@ -290,27 +300,27 @@ static const char* format_parameter_report(void)
 
     for (uint8_t wcs = 0; wcs < WCS_COUNT; wcs++) {
         if (!SETTINGS_GetWorkCoordinateSystem(wcs, &values[AXIS_X], &values[AXIS_Y],
-                                              &values[AXIS_Z], &values[AXIS_A]))
+                                            &values[AXIS_Z], &values[AXIS_A]))
             return GRBL_MSG_PARAMETERS_ERROR;
         int length = snprintf(name, sizeof(name), "G%u", (unsigned int)wcs + G54);
         if (length < 0 || (size_t)length >= sizeof(name) ||
             !append_parameter_vector(response, sizeof(response), &used,
-                                     name, values, precision, false))
+                                    name, values, precision, false))
             return GRBL_MSG_PARAMETERS_ERROR;
     }
 
     SETTINGS_GetG28Position(values);
     if (!append_parameter_vector(response, sizeof(response), &used,
-                                 "G28", values, precision, false))
+                                "G28", values, precision, false))
         return GRBL_MSG_PARAMETERS_ERROR;
     SETTINGS_GetG30Position(values);
     if (!append_parameter_vector(response, sizeof(response), &used,
-                                 "G30", values, precision, false))
+                                "G30", values, precision, false))
         return GRBL_MSG_PARAMETERS_ERROR;
     SETTINGS_GetG92Offset(&values[AXIS_X], &values[AXIS_Y],
-                          &values[AXIS_Z], &values[AXIS_A]);
+                        &values[AXIS_Z], &values[AXIS_A]);
     if (!append_parameter_vector(response, sizeof(response), &used,
-                                 "G92", values, precision, false))
+                                "G92", values, precision, false))
         return GRBL_MSG_PARAMETERS_ERROR;
 
     float tool_offset = SETTINGS_GetToolLengthOffset();
@@ -319,7 +329,7 @@ static const char* format_parameter_report(void)
     if (settings->report_inches)
         tool_offset /= MM_PER_INCH;
     int length = snprintf(response + used, sizeof(response) - used,
-                          "[TLO:%.*f]\r\n", precision, (double)tool_offset);
+                        "[TLO:%.*f]\r\n", precision, (double)tool_offset);
     if (length < 0 || (size_t)length >= sizeof(response) - used)
         return GRBL_MSG_PARAMETERS_ERROR;
     used += (size_t)length;
@@ -327,7 +337,7 @@ static const char* format_parameter_report(void)
     /* No probing is implemented; report GRBL's initial unsuccessful result. */
     memset(values, 0, sizeof(values));
     if (!append_parameter_vector(response, sizeof(response), &used,
-                                 "PRB", values, precision, true))
+                                "PRB", values, precision, true))
         return GRBL_MSG_PARAMETERS_ERROR;
 
     length = snprintf(response + used, sizeof(response) - used, "%s", GRBL_OK);
@@ -371,8 +381,8 @@ static const char* format_status_report(void)
             return GRBL_MSG_STATUS_ERROR;
 
         length = snprintf(buffer_state, sizeof(buffer_state), "|Bf:%u,%u",
-                          PLANNER_BUFFER_SIZE - used,
-                          (unsigned int)UART4_ReadFree());
+                        PLANNER_BUFFER_SIZE - used,
+                        (unsigned int)UART4_ReadFree());
         if (length < 0 || (size_t)length >= sizeof(buffer_state))
             return GRBL_MSG_STATUS_ERROR;
     }
@@ -434,11 +444,28 @@ static void lock_for_reset(void)
 {
     cnc_runtime.state = STATE_ALARM;
     bit_true(cnc_runtime.alarm_flags, ALARM_RESET_REQUIRED);
-    CNC_ExecuteTake((uint8_t)~EXEC_ALARM);
+    CNC_ExecuteTake((uint8_t)~(EXEC_ALARM | EXEC_HARD_LIMIT));
 }
+
+#if defined(__XC32)
+/* Firmware diagnostic: the caller, state and events of the most recent alarm. */
+static char alarm_trace[80];
+static char alarm_report[192];
+#endif
 
 void GCODE_EnterCriticalAlarm(void)
 {
+#if defined(__XC32)
+    (void)snprintf(alarm_trace, sizeof(alarm_trace),
+                   "[MSG:Alarm site 0x%08lX state %u exec 0x%02X fault %u]\r\n",
+                   (unsigned long)__builtin_return_address(0),
+                   (unsigned int)cnc_runtime.state,
+                   (unsigned int)cnc_runtime.execute,
+                   (unsigned int)cnc_runtime.fault);
+    if (pending_response == NULL)
+        pending_response = alarm_trace;
+#endif
+    GCODE_StopMotion();
     lock_for_reset();
     reset_command_fifo();
     bit_false(protocol_flags, GCODE_SETTINGS_PENDING | GCODE_RESTORE_RESET_PENDING);
@@ -455,6 +482,12 @@ void GCODE_ReportPlannerFault(void)
     pending_response = GRBL_MSG_PLANNER_ERROR;
 }
 
+void GCODE_ReportAlarm(const char* message)
+{
+    GCODE_EnterCriticalAlarm();
+    pending_response = message;
+}
+
 /**
  * @brief Reset the G-code protocol state to its initial state.
  * @param report_banner Whether to report the GRBL banner after reset.
@@ -466,8 +499,10 @@ static void reset_protocol(bool report_banner)
     protocol_flags = 0;
     pending_response = report_banner ? GRBL_BANNER : NULL;
     cnc_runtime.state = STATE_IDLE;
-    CNC_ExecuteTake((uint8_t)~EXEC_ALARM);
+    cnc_runtime.suspend = 0U;
+    CNC_ExecuteTake((uint8_t)~(EXEC_ALARM | EXEC_HARD_LIMIT));
     cnc_runtime.alarm_flags = 0;
+    cnc_runtime.fault = CNC_FAULT_NONE;
     reset_parser_state();
     (void)UART4_RX_ErrorsGetAndClear();
     discard_received();
@@ -547,6 +582,21 @@ static const char* process_system_command(const char* command)
 {
     if (strcmp(command, "$I") == 0)
         return GRBL_BUILD_INFO;
+#if defined(__XC32)
+    if (strcmp(command, "$A") == 0) {
+        /* Not GRBL: report the most recent alarm's caller, even after a reset. */
+        uint32_t loop_us;
+        uint32_t produce_us;
+        uint32_t queue_min;
+        GCODE_MotionStats(&loop_us, &produce_us, &queue_min);
+        (void)snprintf(alarm_report, sizeof(alarm_report),
+                       "%s[MSG:Worst loop %lu us, segment build %lu us, min queue %lu]\r\nok\r\n",
+                       alarm_trace[0] != '\0' ? alarm_trace : "[MSG:No alarm recorded]\r\n",
+                       (unsigned long)loop_us, (unsigned long)produce_us,
+                       (unsigned long)(queue_min == UINT32_MAX ? 0U : queue_min));
+        return alarm_report;
+    }
+#endif
     if (strcmp(command, "$G") == 0)
         return format_gcode_parser_state();
     if (strcmp(command, "$#") == 0)
@@ -575,6 +625,8 @@ static const char* process_system_command(const char* command)
     }
 
     if (strcmp(command, "$X") == 0) {
+        if (GCODE_HardLimitActive())
+            return GRBL_ERROR_ALARM;
         if (cnc_runtime.state != STATE_ALARM)
             return GRBL_OK;
         if (bit_istrue(cnc_runtime.alarm_flags, ALARM_RESET_REQUIRED))
@@ -622,11 +674,12 @@ static const char* process_system_command(const char* command)
         bit_true(protocol_flags, GCODE_RESTORE_RESET_PENDING);
         return GRBL_MSG_RESTORE;
     }
-    if (cnc_runtime.state == STATE_ALARM)
-        return GRBL_ERROR_ALARM;
+    /* Settings can be read and changed during an alarm, as in GRBL; jogging cannot. */
     if (strncmp(command, "$J=", 3) == 0) {
         gcode_motion_block block;
         const char* error;
+        if (cnc_runtime.state == STATE_ALARM)
+            return GRBL_ERROR_ALARM;
         if (cnc_runtime.state != STATE_IDLE && cnc_runtime.state != STATE_JOG)
             return GRBL_ERROR_IDLE;
         error = parse_gcode_line(command + 3, &block, true);
@@ -645,7 +698,7 @@ static const char* process_system_command(const char* command)
 
     if (command[1] >= '0' && command[1] <= '9') {
         const char* response;
-        if (cnc_runtime.state != STATE_IDLE)
+        if (cnc_runtime.state != STATE_IDLE && cnc_runtime.state != STATE_ALARM)
             return GRBL_ERROR_IDLE;
         (void)parse_setting(command, &response);
         return response;
@@ -1200,39 +1253,67 @@ static void service_rx_error(void)
 
 /**
  * @brief Service realtime events from the UART.
- * @return true if a reset was requested, false otherwise.
+ * @return true if processing should stop for a reset or alarm.
  */
 static bool service_realtime_events(void)
 {
 
-    CNC_ExecuteSet(UART4_TakeRealtime());
-    uint8_t events = CNC_ExecuteTake(EXEC_ALARM | EXEC_RESET);
-    
-    if (bit_istrue(events, EXEC_ALARM)) {
+    if (bit_istrue(cnc_runtime.execute, EXEC_ALARM)) {
         GCODE_EnterCriticalAlarm();
+        uint8_t events = CNC_ExecuteTake(EXEC_ALARM | EXEC_HARD_LIMIT);
+        if (cnc_runtime.fault != CNC_FAULT_NONE) {
+            /* Say why the step interrupt stopped; the code and detail identify the check. */
+            (void)snprintf(fault_message, sizeof(fault_message),
+                           "[MSG:Stepper fault %u detail %lu]\r\n",
+                           (unsigned int)cnc_runtime.fault,
+                           (unsigned long)cnc_runtime.fault_detail);
+            pending_response = fault_message;
+            cnc_runtime.fault = CNC_FAULT_NONE;
+        }
+        if (bit_istrue(events, EXEC_HARD_LIMIT)) {
+            cnc_runtime.position_referenced = false;
+            bit_true(protocol_flags, GCODE_HARD_LIMIT_PENDING);
+        }
         return true;
     }
-    
-    if (bit_istrue(events, EXEC_RESET)) {
+
+    if (bit_istrue(cnc_runtime.execute, EXEC_RESET)) {
+        CNC_State state_at_stop = cnc_runtime.state;
+
+        GCODE_StopMotion();
+        (void)CNC_ExecuteTake(EXEC_RESET);
         reset_protocol(true);
-    
+
+        if (GCODE_HardLimitActive()) {
+            cnc_runtime.position_referenced = false;
+            cnc_runtime.state = STATE_ALARM;
+            bit_true(cnc_runtime.alarm_flags, ALARM_RESET_REQUIRED);
+            pending_response = GRBL_BANNER_HARD_LIMIT;
+        } else if (state_at_stop == STATE_CYCLE ||
+            state_at_stop == STATE_JOG ||
+            state_at_stop == STATE_HOMING ||
+            state_at_stop == STATE_HOLD) {
+            cnc_runtime.position_referenced = false;
+            cnc_runtime.state = STATE_ALARM;
+            pending_response = GRBL_BANNER_ABORT;
+        }
+
         if (!GCODE_SynchronizePlanner())
             GCODE_EnterCriticalAlarm();
-    
+
         return true;
     }
 
-    if (CNC_ExecuteTake(EXEC_FEED_HOLD) != 0U) {
-        // Already took the EXEC_FEED_HOLD bit, no need to take it again
-
-    }
-    if (CNC_ExecuteTake(EXEC_CYCLE_START) != 0) {
-        // Already took the EXEC_CYCLE_START bit, no need to take it again
-
+    if (cnc_runtime.state != STATE_CYCLE && cnc_runtime.state != STATE_JOG &&
+        (cnc_runtime.state != STATE_HOLD ||
+         bit_istrue(cnc_runtime.suspend, SUSPEND_HOLD_COMPLETE))) {
+        (void)CNC_ExecuteTake(EXEC_FEED_HOLD);
     }
 
-    CNC_ExecuteTake(EXEC_CYCLE_STOP);
-    return false;
+    if (!GCODE_HandleCycleStart())
+        return true;
+
+    return !GCODE_HandleCycleStop();
 }
 
 /**
@@ -1245,6 +1326,11 @@ static bool service_pending_output(void)
         if (!UART_SendMessage(pending_response))
             return false;
         pending_response = NULL;
+    }
+    if (bit_istrue(protocol_flags, GCODE_HARD_LIMIT_PENDING)) {
+        pending_response = GRBL_ALARM_HARD_LIMIT;
+        bit_false(protocol_flags, GCODE_HARD_LIMIT_PENDING);
+        return false;
     }
     if (bit_istrue(protocol_flags, GCODE_SETTINGS_PENDING)) {
         if (!SETTINGS_PrintAll(SETTINGS_GetCurrent()))

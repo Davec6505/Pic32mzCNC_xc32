@@ -1,6 +1,7 @@
 #include "planner.h"
 
 #include <assert.h>
+#include <float.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <math.h>
@@ -14,7 +15,6 @@ static float target_x_delta = 10.0f;
 
 motion_target_result_t GCODE_CalculateMotionTarget( const gcode_motion_block* block, const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])
 {
-    (void)block;
     memcpy(captured_start, start_position, sizeof(captured_start));
     
     if (!target_should_succeed)
@@ -22,6 +22,8 @@ motion_target_result_t GCODE_CalculateMotionTarget( const gcode_motion_block* bl
 
     memcpy(target_position, start_position, sizeof(captured_start));
     target_position[AXIS_X] += target_x_delta;
+    for (unsigned int axis = AXIS_Y; axis < AXIS_COUNT; axis++)
+        target_position[axis] += block->axis_values[axis];
     return MOTION_TARGET_OK;
 
 }
@@ -41,7 +43,7 @@ int main(void)
 {
     // A target calculation failure leaves the output and queue untouched.
     float position[AXIS_COUNT] = {1.0f, 2.0f, 3.0f, 4.0f};
-    motion_plan_segment_t plan = {0};
+    motion_plan_segment_t plan = {.type = PLANNER_BLOCK_COMMAND};
 
     assert(planner_buffer_init(position));
     gcode_motion_block block = {0};
@@ -316,6 +318,349 @@ int main(void)
     assert(planner_limit_step_rate(100.0, 0.0) == 0.0);
     assert(planner_limit_step_rate(NAN, 100.0) == 0.0);
     assert(planner_limit_step_rate(100.0, INFINITY) == 0.0);
+
+    // Associated actions do not reduce the 64-move queue capacity.
+    const float origin[AXIS_COUNT] = {0};
+    assert(planner_buffer_init(origin));
+    target_should_succeed = true;
+    target_x_delta = 10.0f;
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    block.modal.spindle = M3;
+    block.modal.spindle_speed = 500.0f;
+    block.dwell_seconds = 0.5f;
+    block.program_flow = M2;
+    bit_true(block.axis_words, bit(AXIS_X));
+    bit_true(block.flags, GCODE_SPINDLE_ACTION);
+    bit_true(block.flags, GCODE_DWELL_ACTION);
+    bit_true(block.flags, GCODE_PROGRAM_FLOW_ACTION);
+    for (unsigned int i = 0U; i < 64U; i++)
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_count() == 64U);
+    motion_plan_segment_t* queued;
+    assert(planner_buffer_peek(63U, &queued));
+    assert(queued->type == PLANNER_BLOCK_MOTION);
+    assert(queued->cruise.axis_steps[AXIS_X] == 800);
+    assert(bit_istrue(queued->flags, GCODE_SPINDLE_ACTION));
+    assert(bit_istrue(queued->flags, GCODE_DWELL_ACTION));
+    assert(bit_istrue(queued->flags, GCODE_PROGRAM_FLOW_ACTION));
+    assert(queued->spindle == M3 && queued->spindle_speed == 500.0f);
+    assert(queued->dwell_seconds == 0.5f && queued->program_flow == M2);
+    while (planner_buffer_count() < PLANNER_BUFFER_SIZE)
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_FULL);
+
+    // Collinear moves use look-ahead; a right-angle junction is limited by $11.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    SETTINGS_GetCurrent()->junction_deviation = 0.01f;
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    motion_plan_segment_t* first;
+    motion_plan_segment_t* second;
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+    assert(first->cruise.entry_speed == 0.0);
+    assert(first->cruise.exit_speed > 0.0);
+    assert(first->cruise.exit_speed == second->cruise.entry_speed);
+    assert(second->cruise.exit_speed == 0.0);
+    assert(first->cruise.entry_step_rate == 0.0);
+    assert(first->cruise.exit_step_rate > 0.0);
+    assert(fabs(first->cruise.exit_step_rate -
+                first->cruise.exit_speed * 80.0) < 0.0001);
+    assert(first->cruise.exit_step_rate == second->cruise.entry_step_rate);
+    assert(second->cruise.exit_step_rate == 0.0);
+
+    // A claimed block stays fixed while later look-ahead retains its exit speed.
+    motion_plan_segment_t claimed = {0};
+    assert(!planner_buffer_claim(NULL));
+    assert(planner_buffer_count() == 2U);
+    double committed_speed = first->cruise.exit_speed;
+    second->cruise.entry_speed = 0.0;
+    claimed.line_number = 123U;
+    assert(!planner_buffer_claim(&claimed));
+    assert(claimed.line_number == 123U);
+    assert(planner_buffer_count() == 2U);
+    second->cruise.entry_speed = committed_speed;
+    assert(planner_buffer_claim(&claimed));
+    assert(planner_buffer_count() == 2U);
+    assert(claimed.cruise.exit_speed == committed_speed);
+    assert(planner_buffer_peek(1U, &second));
+    assert(second->cruise.entry_speed == committed_speed);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(first->cruise.exit_speed == claimed.cruise.exit_speed);
+    assert(planner_buffer_peek(1U, &second));
+    assert(second->cruise.entry_speed == committed_speed);
+    assert(claimed.cruise.exit_speed == committed_speed);
+    assert(planner_buffer_claim(&result));
+    assert(result.cruise.entry_speed == committed_speed);
+    assert(result.cruise.exit_speed > 0.0);
+    committed_speed = result.cruise.exit_speed;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(1U, &second));
+    assert(second->cruise.exit_speed == committed_speed);
+    assert(planner_buffer_claim(&result));
+    assert(result.cruise.entry_speed == committed_speed);
+    assert(result.cruise.exit_speed > 0.0);
+    committed_speed = result.cruise.exit_speed;
+    assert(planner_buffer_claim(&result));
+    assert(result.cruise.entry_speed == committed_speed);
+    assert(result.cruise.exit_speed == 0.0);
+    assert(!planner_buffer_claim(&result));
+    assert(planner_buffer_count() == 4U);
+    assert(planner_buffer_dequeue(&result));
+    assert(result.cruise.exit_speed == claimed.cruise.exit_speed);
+    assert(planner_buffer_dequeue(&result));
+    assert(planner_buffer_dequeue(&result));
+    assert(planner_buffer_dequeue(&result));
+    assert(planner_buffer_count() == 0U);
+
+    // Restore the two queued moves used by the remaining junction tests.
+    assert(planner_buffer_init(origin));
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+
+    block.axis_values[AXIS_Y] = 10.0f;
+    target_x_delta = 0.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    motion_plan_segment_t* third;
+    assert(planner_buffer_peek(2U, &third));
+    double half_angle = sqrt(0.5);
+    double corner_speed = sqrt(5000.0 * sqrt(2.0) *
+                               (double)SETTINGS_GetCurrent()->junction_deviation *
+                                half_angle / (1.0 - half_angle));
+    assert(fabs(second->cruise.exit_speed - corner_speed) < 0.0001);
+    assert(second->cruise.exit_speed == third->cruise.entry_speed);
+    assert(third->cruise.exit_speed == 0.0);
+
+    // Reversal forces a stop at the junction.
+    block.axis_values[AXIS_Y] = -10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(third->cruise.exit_speed == 0.0);
+
+    // Look-ahead spans 64 moves, with the final move planned to stop.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 10.0f;
+    for (unsigned int i = 0U; i < 64U; i++)
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(62U, &second));
+    assert(planner_buffer_peek(63U, &third));
+    assert(first->cruise.entry_speed == 0.0);
+    assert(first->cruise.exit_speed > 0.0);
+    assert(second->cruise.exit_speed > 0.0);
+    assert(second->cruise.exit_speed == third->cruise.entry_speed);
+    assert(third->cruise.exit_speed == 0.0);
+    for (unsigned int i = 0U; i < 64U; i++) {
+        assert(planner_buffer_peek(i, &queued));
+        assert(fabs(queued->cruise.entry_step_rate -
+                    queued->cruise.entry_speed * 80.0) < 0.0001);
+        assert(fabs(queued->cruise.exit_step_rate -
+                    queued->cruise.exit_speed * 80.0) < 0.0001);
+    }
+    committed_speed = 0.0;
+    for (unsigned int i = 0U; i < 128U; i++) {
+        assert(planner_buffer_claim(&claimed));
+        assert(claimed.cruise.entry_speed == committed_speed);
+        committed_speed = claimed.cruise.exit_speed;
+        if (i == 0U) {
+            assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
+            assert(planner_create_plan(&block, &result) == PLANNER_RESULT_FULL);
+        }
+        assert(planner_buffer_dequeue(&result));
+        assert(result.cruise.exit_speed == claimed.cruise.exit_speed);
+        assert(!planner_buffer_dequeue(&result));
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+        assert(planner_buffer_count() == PLANNER_BUFFER_SIZE);
+        assert(planner_buffer_peek(0U, &queued));
+        assert(queued->cruise.entry_speed == committed_speed);
+    }
+    while (planner_buffer_count() != 0U) {
+        assert(planner_buffer_claim(&claimed));
+        assert(claimed.cruise.entry_speed == committed_speed);
+        committed_speed = claimed.cruise.exit_speed;
+        assert(planner_buffer_dequeue(&result));
+    }
+    assert(committed_speed == 0.0);
+
+    // Both planning passes limit speeds over short consecutive moves.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 0.0125f;
+    for (unsigned int i = 0U; i < 6U; i++)
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+    assert(planner_buffer_peek(5U, &third));
+    assert(fabs(first->cruise.exit_speed -
+                sqrt(2.0 * first->cruise.acceleration *
+                    first->cruise.path_length)) < 0.0001);
+    assert(second->cruise.exit_speed > first->cruise.exit_speed);
+    assert(fabs(third->cruise.entry_speed -
+                sqrt(2.0 * third->cruise.acceleration *
+                    third->cruise.path_length)) < 0.0001);
+    assert(third->cruise.exit_speed == 0.0);
+
+    // Replanning a short remaining path cannot lower its committed entry.
+    assert(planner_buffer_claim(&claimed));
+    committed_speed = claimed.cruise.exit_speed;
+    target_x_delta = -0.0125f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(1U, &first));
+    assert(first->cruise.entry_speed == committed_speed);
+    assert(planner_buffer_dequeue(&result));
+    while (planner_buffer_count() != 0U) {
+        assert(planner_buffer_claim(&result));
+        assert(result.cruise.entry_speed == committed_speed);
+        committed_speed = result.cruise.exit_speed;
+        assert(planner_buffer_dequeue(&result));
+    }
+    assert(committed_speed == 0.0);
+
+    assert(planner_buffer_init(origin));
+    target_x_delta = 0.0125f;
+    for (unsigned int i = 0U; i < 6U; i++)
+        assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+
+    // A dwell preceding a move prevents blending across that boundary.
+    bit_true(block.axis_words, bit(AXIS_X));
+    bit_true(block.flags, GCODE_DWELL_ACTION);
+    block.dwell_seconds = 0.5f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(5U, &second));
+    assert(planner_buffer_peek(6U, &third));
+    assert(second->cruise.exit_speed == 0.0);
+    assert(third->cruise.entry_speed == 0.0);
+    assert(second->cruise.exit_step_rate == 0.0);
+    assert(third->cruise.entry_step_rate == 0.0);
+
+    // A continuous path speed uses each block's own master-step scale.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    target_x_delta = 0.0f;
+    block.axis_values[AXIS_Z] = 1.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+    assert(first->cruise.exit_speed > 0.0);
+    assert(first->cruise.exit_speed == second->cruise.entry_speed);
+    assert(fabs(first->cruise.exit_step_rate / 80.0 -
+                second->cruise.entry_step_rate / 3200.0) < 0.000001);
+    assert(fabs(second->cruise.entry_step_rate -
+                first->cruise.exit_step_rate * 40.0) < 0.0001);
+    assert(planner_buffer_claim(&claimed));
+    committed_speed = claimed.cruise.exit_speed;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(1U, &second));
+    assert(second->cruise.entry_speed == committed_speed);
+    assert(fabs(second->cruise.entry_step_rate - committed_speed * 3200.0) < 0.0001);
+    assert(fabs(claimed.cruise.exit_step_rate - committed_speed * 80.0) < 0.0001);
+
+    // Direction and length retain all four axes.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 10.0f;
+    block.axis_values[AXIS_Y] = -5.0f;
+    block.axis_values[AXIS_Z] = 1.0f;
+    block.axis_values[AXIS_A] = 2.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(fabs(result.cruise.path_length - sqrt(130.0)) < 0.000001);
+    assert(fabs(result.cruise.unit_vector[AXIS_X] - 10.0 / sqrt(130.0)) < 0.000001);
+    assert(fabs(result.cruise.unit_vector[AXIS_Y] + 5.0 / sqrt(130.0)) < 0.000001);
+    assert(fabs(result.cruise.unit_vector[AXIS_Z] - 1.0 / sqrt(130.0)) < 0.000001);
+    assert(fabs(result.cruise.unit_vector[AXIS_A] - 2.0 / sqrt(130.0)) < 0.000001);
+
+    // Queued blocks retain axis limits if settings subsequently change.
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    SETTINGS_GetCurrent()->acceleration[AXIS_X] = 500.0f;
+    target_x_delta = 0.0f;
+    block.axis_values[AXIS_Y] = 10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+    assert(first->cruise.axis_acceleration[AXIS_X] == 5000.0f);
+    assert(second->cruise.axis_acceleration[AXIS_X] == 500.0f);
+    corner_speed = sqrt(500.0 * sqrt(2.0) *
+                        (double)SETTINGS_GetCurrent()->junction_deviation *
+                        half_angle / (1.0 - half_angle));
+    assert(fabs(first->cruise.exit_speed - corner_speed) < 0.0001);
+    SETTINGS_GetCurrent()->acceleration[AXIS_X] = 5000.0f;
+
+    // Invalid look-ahead settings do not alter previously queued speeds.
+    corner_speed = first->cruise.exit_speed;
+    SETTINGS_GetCurrent()->junction_deviation = NAN;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_ERROR);
+    assert(planner_buffer_count() == 2U);
+    assert(first->cruise.exit_speed == corner_speed);
+    assert(second->cruise.entry_speed == corner_speed);
+
+    // An unused axis with no acceleration setting does not block X motion.
+    SETTINGS_GetCurrent()->junction_deviation = 0.01f;
+    SETTINGS_GetCurrent()->acceleration[AXIS_A] = 0.0f;
+    assert(planner_buffer_init(origin));
+    block = (gcode_motion_block){0};
+    block.modal.motion = G0;
+    target_x_delta = 10.0f;
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+    assert(planner_create_plan(&block, &result) == PLANNER_RESULT_PLANNED);
+
+    // Directly enqueued motion is replanned and malformed geometry is rejected.
+    plan = result;
+    assert(planner_buffer_init(origin));
+    assert(planner_buffer_enqueue(&plan));
+    assert(planner_buffer_enqueue(&plan));
+    assert(planner_buffer_peek(0U, &first));
+    assert(planner_buffer_peek(1U, &second));
+    assert(first->cruise.exit_speed > 0.0);
+    assert(first->cruise.exit_speed == second->cruise.entry_speed);
+    corner_speed = first->cruise.exit_speed;
+    double boundary_rate = first->cruise.exit_step_rate;
+    plan.cruise.path_length = DBL_MIN;
+    assert(!planner_buffer_enqueue(&plan));
+    assert(planner_buffer_count() == 2U);
+    assert(first->cruise.exit_speed == corner_speed);
+    assert(first->cruise.exit_step_rate == boundary_rate);
+    plan.cruise.path_length = result.cruise.path_length;
+    plan.cruise.nominal_step_rate = result.cruise.nominal_step_rate * 2.0;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.nominal_step_rate = result.cruise.nominal_step_rate;
+    plan.cruise.acceleration = result.cruise.acceleration * 2.0;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.acceleration = result.cruise.acceleration;
+    plan.cruise.total_steps = 0U;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.total_steps = result.cruise.total_steps + 1U;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.total_steps = result.cruise.total_steps;
+    plan.cruise.nominal_step_rate = NAN;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.nominal_step_rate = result.cruise.nominal_step_rate;
+    plan.cruise.max_acceleration_steps_per_s2 = 0U;
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.max_acceleration_steps_per_s2 =
+        result.cruise.max_acceleration_steps_per_s2;
+    plan.cruise.unit_vector[AXIS_X] = -result.cruise.unit_vector[AXIS_X];
+    assert(!planner_buffer_enqueue(&plan));
+    plan.cruise.unit_vector[AXIS_X] = 0.0;
+    assert(!planner_buffer_enqueue(&plan));
+    assert(planner_buffer_count() == 2U);
+    assert(first->cruise.exit_speed == corner_speed);
 
     puts("Planner ramp tests passed");
     return 0;
