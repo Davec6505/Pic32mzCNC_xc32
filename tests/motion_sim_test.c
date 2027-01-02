@@ -570,6 +570,70 @@ static void test_homing(void)
     puts("  homing");
 }
 
+static void test_homing_wait(void)
+{
+    const uint32_t debounce_ms = 25U;
+    const uint32_t debounce_ticks = debounce_ms * (CORE_TIMER_FREQUENCY / 1000U);
+
+    for (unsigned int pass = 0U; pass < 2U; pass++) {
+        begin();
+        CNC_Settings* settings = SETTINGS_GetCurrent();
+        settings->homing_enable = bit(AXIS_X);
+        settings->homing_debounce = pass == 0U ? debounce_ms : 0U;
+        limit_model.enabled[AXIS_X] = true;
+        limit_model.positive[AXIS_X] = true;
+        limit_model.threshold[AXIS_X] = 80 * 5;
+
+        feed("$H\n");
+        for (unsigned int phase = 0U; phase < 4U; phase++) {
+            unsigned int guard = 300000U;
+            while (!t23_running && guard-- != 0U) {
+                assert(cnc_runtime.state != STATE_ALARM);
+                step();
+            }
+            assert(t23_running);
+
+            guard = 300000U;
+            while (t23_running && guard-- != 0U)
+                step();
+            assert(!t23_running);
+            assert(cnc_runtime.state == STATE_HOMING);
+            uint32_t stopped = core_count;
+
+            if (pass == 0U && phase == 1U)
+                bit_true(cnc_runtime.limit_state, bit(AXIS_X));
+            if (pass == 0U && phase == 0U)
+                feed("?");
+
+            guard = 300000U;
+            while (!t23_running && cnc_runtime.state == STATE_HOMING &&
+                   guard-- != 0U) {
+                if (pass == 0U && phase == 1U &&
+                    (uint32_t)(core_count - stopped) >= debounce_ticks / 2U)
+                    bit_false(cnc_runtime.limit_state, bit(AXIS_X));
+                step();
+            }
+
+            uint32_t waited = core_count - stopped;
+            if (pass == 0U)
+                assert(waited >= debounce_ticks);
+            else
+                assert(waited < debounce_ticks);
+            assert(cnc_runtime.state != STATE_ALARM);
+            if (phase < 3U)
+                assert(t23_running);
+            else
+                assert(cnc_runtime.state == STATE_IDLE);
+        }
+
+        if (pass == 0U)
+            assert(strstr(output, "<Home") != NULL);
+        expect_clean_finish();
+        assert(cnc_runtime.position_referenced);
+    }
+    puts("  homing settle waits");
+}
+
 static void test_homing_failure(void)
 {
     begin();
@@ -980,6 +1044,7 @@ int main(void)
     test_long_stream_without_underrun();
     test_jog_and_cancel();
     test_homing();
+    test_homing_wait();
     test_homing_failure();
     test_work_coordinates();
     test_g28_g30();

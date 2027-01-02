@@ -1,5 +1,9 @@
 # Stepper handoff - 2026-12-29
 
+> Superseded by `motion-handoff-2027-01-01.md`. The stepper, handoff and protocol
+> items listed as unresolved below have since been implemented; this note is kept
+> for history.
+
 - The user makes code changes and wants to discuss design and names first.
 - Paused stepper and kinematics work to check RGB_X scaling.
 - Timer2/3 and Timer4 are configured for 1:8 prescaling (6.25 MHz assuming a

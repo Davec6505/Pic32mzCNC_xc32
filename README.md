@@ -45,11 +45,23 @@ target before use.
 `pins.h` maps the board pins to XC32 registers.
 GPIO direction, initial levels, and UART PPS routing are configured in `pins.c`.
 
-There is currently no motion executor. Motion and other machine actions are
-rejected until one is implemented. Timer1 remains fixed at 10 microseconds.
-The restored pin initialization must be checked against the actual hardware,
-including driver enable polarity. Do not connect machinery or rely on limit
-protection.
+A motion executor is implemented (`srcs/gcode/gcode_coordinator.c`). It feeds a
+segment queue that a buffered Timer2/3 consumer steps out, with Timer4 as the
+one-shot step-pulse terminator. The restored pin initialization must still be
+checked against the actual hardware, including driver enable polarity.
+
+Motion status as of 2027-01-01:
+
+- Verified from Universal Gcode Sender on the bench with no motors connected:
+  G0/G1 at up to 26,700 steps/s, G2/G3 arcs, G4 dwell, feed hold and resume
+  (`!` / `~`), `$J` jogging, G10/G92 work offsets, and a 10-minute streamed file.
+- Not yet verified: any motion with motors attached, homing (`$H`) and limit
+  switches, jog cancel, G28/G30, and the flash save of settings on hardware.
+- Not implemented: soft limits, probing (G38), spindle and coolant outputs,
+  the E-stop input (RF4 is never read), overrides, and `$1` step idle delay.
+
+Do not connect machinery or rely on limit protection until the test rig and
+homing have been verified. The firmware does not read the E-stop input.
 
 ## UART4 receive
 
@@ -73,8 +85,10 @@ to reset. LED1 indicates the alarm. `UART4_Write()` and `printf()` can still blo
 if the TX ring fills.
 
 On Windows, with GCC, GNU Make, and an MSYS `sh.exe` on PATH, run `make test`
-from the project root (or `mingw32-make test`) to build and run all six host
-tests. Tests are separate from the firmware build, and executables are written
+from the project root (or `mingw32-make test`) to build and run every host
+test suite, including `motion_sim`, a full-stack simulation of the parser,
+planner, coordinator, stepper and settings with simulated Timer2/3 and Timer4.
+Tests are separate from the firmware build, and executables are written
 under `datasheets\.copilot`. Each test prints a green PASS or red FAIL in an
 ANSI-color-capable terminal.
 
@@ -111,9 +125,17 @@ gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs\peripheral -Iincs tests\
 ## Protocol and settings status
 
 The UART4 protocol is not yet a complete GRBL or UGS implementation. Motion,
-homing, jogging, dwell and accessory actions are rejected while no executor
-is present. Reported position is a software step count, not a measured or
-homed position.
+jogging, dwell, hold and resume, and homing are implemented; accessory actions
+(spindle and coolant outputs) are not. Reported position is a software step
+count, not a measured position, and it is only meaningful after homing.
+
+`$A` is a project-specific diagnostic: it prints the last alarm site, machine
+state, pending realtime events and fault code as `[MSG:...]` lines, followed by
+the worst foreground loop time, segment-build time and minimum queue depth seen
+since reset. After an alarm, send `$A` before resetting. A `fault` value of 1 is
+a step-queue underrun, and 2 to 8 are the other step-interrupt faults (see the
+`CNC_FAULT_*` codes in `incs/globals.h`). `$$` and `$n=value` are accepted in
+Alarm, and the firmware build stamp is reported by `$I`.
 
 Check mode validates command syntax and modal state without queuing commands,
 changing position, or calculating geometry and travel limits. It cannot yet
@@ -121,8 +143,11 @@ verify that a program is physically executable. Status reports include
 position and work offsets, with `$10` selecting machine or work coordinates
 and `$13` selecting reporting units. Startup blocks (`$N`) remain deferred.
 
-The retained ramp and interpolation calculations have host tests but are not
-connected to hardware. Their existing ramp calculations use 16-bit delays.
+Step timing uses the AVR446 constant-acceleration ramp (a first-order Taylor
+recurrence for the step delay) with 32-bit delays on Timer2/3. Each planner block
+is cut into 10 ms segments by the foreground loop, and the segment queue (5 usable
+slots, about 50 ms) keeps the step interrupt fed. Jerk limiting is not part of
+this branch; see `.vscode/copilot.md` for the plan.
 
 ```
 gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs -Iincs\motion tests\planner_test.c srcs\motion\planner.c -o datasheets\.copilot\planner_test.exe

@@ -1055,104 +1055,104 @@ unsigned int groups = 0U;
         } else {
             block.axis_values[axis] = value;
         }
+}
+
+    block.axis_words = (uint8_t)(words & GCODE_AXIS_WORDS);
+    if (jog) {
+        if (bit_istrue(groups, ~(GCODE_GROUP_UNITS | GCODE_GROUP_DISTANCE |
+                                GCODE_GROUP_NONMODAL)) ||
+            (bit_istrue(groups, GCODE_GROUP_NONMODAL) &&
+            bit_isfalse(block.flags, GCODE_MACHINE_COORDINATES)) ||
+            bit_istrue(words, ~(GCODE_AXIS_WORDS | GCODE_WORD_FEED)))
+            return GRBL_ERROR_UNSUPPORTED;
+        if (block.axis_words == 0U || bit_isfalse(words, GCODE_WORD_FEED))
+            return GRBL_ERROR_MISSING_VALUE;
+    }
+    bool axis_nonmodal = block.nonmodal_command == G10 ||
+        block.nonmodal_command == G28 || block.nonmodal_command == G30 ||
+        block.nonmodal_command == G92;
+    if ((axis_nonmodal || block.tool_length_command != 0U) &&
+        (bit_istrue(groups, GCODE_GROUP_MOTION) ||
+        (axis_nonmodal && block.tool_length_command != 0U)))
+        return GRBL_ERROR_AXIS_CONFLICT;
+    if (block.nonmodal_command == G10) {
+        if (bit_isfalse(words, GCODE_WORD_L) || bit_isfalse(words, GCODE_WORD_P))
+            return GRBL_ERROR_MISSING_VALUE;
+        if (block.axis_words == 0U)
+            return GRBL_ERROR_NO_AXIS;
+        if ((block.parameter_l != 2.0f && block.parameter_l != 20.0f) ||
+            block.parameter_p != truncf(block.parameter_p) ||
+            block.parameter_p > WCS_COUNT)
+            return GRBL_ERROR_UNSUPPORTED;
+    } else if (bit_istrue(words, GCODE_WORD_L)) {
+        return GRBL_ERROR_UNUSED_WORDS;
+    }
+    if (block.nonmodal_command == G92 && block.axis_words == 0U)
+        return GRBL_ERROR_NO_AXIS;
+    if (block.tool_length_command == G43_1 &&
+        block.axis_words != bit(AXIS_Z))
+        return GRBL_ERROR_TOOL_LENGTH_AXIS;
+    if (block.tool_length_command == G49 && block.axis_words != 0U)
+        return GRBL_ERROR_AXIS_CONFLICT;
+    if (bit_istrue(block.flags, GCODE_DWELL_ACTION)) {
+        if (bit_isfalse(words, GCODE_WORD_P))
+            return GRBL_ERROR_MISSING_VALUE;
+    } else if (bit_istrue(words, GCODE_WORD_P) && block.nonmodal_command != G10) {
+        return GRBL_ERROR_UNUSED_WORDS;
+    }
+    if (bit_istrue(block.flags, GCODE_MACHINE_COORDINATES) &&
+        block.modal.motion != G0 && block.modal.motion != G1)
+        return GRBL_ERROR_G53_MOTION;
+    if (block.modal.motion == G80 && block.axis_words != 0U)
+        return GRBL_ERROR_AXIS_WITHOUT_MOTION;
+    if (!axis_nonmodal && block.tool_length_command == 0U &&
+        (block.modal.motion == G2 || block.modal.motion == G3)) {
+        if (block.axis_words != 0U) {
+            unsigned int plane_axes = block.modal.plane == G17 ?
+                (bit(AXIS_X) | bit(AXIS_Y)) : block.modal.plane == G18 ?
+                (bit(AXIS_Z) | bit(AXIS_X)) : (bit(AXIS_Y) | bit(AXIS_Z));
+            if (bit_isfalse(block.axis_words, plane_axes))
+                return GRBL_ERROR_ARC_PLANE_AXIS;
+            if (bit_istrue(block.flags, GCODE_ARC_RADIUS_WORD)) {
+                if (block.arc_offset_words != 0U)
+                    return GRBL_ERROR_UNUSED_WORDS;
+            } else {
+                if (bit_isfalse(block.arc_offset_words, plane_axes))
+                    return GRBL_ERROR_ARC_OFFSETS;
+                if (bit_istrue(block.arc_offset_words, ~plane_axes))
+                    return GRBL_ERROR_UNUSED_WORDS;
+            }
+        } else if (bit_istrue(groups, GCODE_GROUP_MOTION) ||
+                    bit_istrue(words, GCODE_ARC_WORDS)) {
+            return GRBL_ERROR_NO_AXIS;
+        }
+    } else if (bit_istrue(words, GCODE_ARC_WORDS)) {
+        return GRBL_ERROR_UNUSED_WORDS;
     }
 
-      block.axis_words = (uint8_t)(words & GCODE_AXIS_WORDS);
-      if (jog) {
-          if (bit_istrue(groups, ~(GCODE_GROUP_UNITS | GCODE_GROUP_DISTANCE |
-                                   GCODE_GROUP_NONMODAL)) ||
-              (bit_istrue(groups, GCODE_GROUP_NONMODAL) &&
-               bit_isfalse(block.flags, GCODE_MACHINE_COORDINATES)) ||
-              bit_istrue(words, ~(GCODE_AXIS_WORDS | GCODE_WORD_FEED)))
-              return GRBL_ERROR_UNSUPPORTED;
-          if (block.axis_words == 0U || bit_isfalse(words, GCODE_WORD_FEED))
-              return GRBL_ERROR_MISSING_VALUE;
-      }
-      bool axis_nonmodal = block.nonmodal_command == G10 ||
-          block.nonmodal_command == G28 || block.nonmodal_command == G30 ||
-          block.nonmodal_command == G92;
-      if ((axis_nonmodal || block.tool_length_command != 0U) &&
-          (bit_istrue(groups, GCODE_GROUP_MOTION) ||
-           (axis_nonmodal && block.tool_length_command != 0U)))
-          return GRBL_ERROR_AXIS_CONFLICT;
-      if (block.nonmodal_command == G10) {
-          if (bit_isfalse(words, GCODE_WORD_L) || bit_isfalse(words, GCODE_WORD_P))
-              return GRBL_ERROR_MISSING_VALUE;
-          if (block.axis_words == 0U)
-              return GRBL_ERROR_NO_AXIS;
-          if ((block.parameter_l != 2.0f && block.parameter_l != 20.0f) ||
-              block.parameter_p != truncf(block.parameter_p) ||
-              block.parameter_p > WCS_COUNT)
-              return GRBL_ERROR_UNSUPPORTED;
-      } else if (bit_istrue(words, GCODE_WORD_L)) {
-          return GRBL_ERROR_UNUSED_WORDS;
-      }
-      if (block.nonmodal_command == G92 && block.axis_words == 0U)
-          return GRBL_ERROR_NO_AXIS;
-      if (block.tool_length_command == G43_1 &&
-          block.axis_words != bit(AXIS_Z))
-          return GRBL_ERROR_TOOL_LENGTH_AXIS;
-      if (block.tool_length_command == G49 && block.axis_words != 0U)
-          return GRBL_ERROR_AXIS_CONFLICT;
-      if (bit_istrue(block.flags, GCODE_DWELL_ACTION)) {
-          if (bit_isfalse(words, GCODE_WORD_P))
-              return GRBL_ERROR_MISSING_VALUE;
-      } else if (bit_istrue(words, GCODE_WORD_P) && block.nonmodal_command != G10) {
-          return GRBL_ERROR_UNUSED_WORDS;
-      }
-      if (bit_istrue(block.flags, GCODE_MACHINE_COORDINATES) &&
-          block.modal.motion != G0 && block.modal.motion != G1)
-          return GRBL_ERROR_G53_MOTION;
-      if (block.modal.motion == G80 && block.axis_words != 0U)
-          return GRBL_ERROR_AXIS_WITHOUT_MOTION;
-      if (!axis_nonmodal && block.tool_length_command == 0U &&
-          (block.modal.motion == G2 || block.modal.motion == G3)) {
-          if (block.axis_words != 0U) {
-              unsigned int plane_axes = block.modal.plane == G17 ?
-                  (bit(AXIS_X) | bit(AXIS_Y)) : block.modal.plane == G18 ?
-                  (bit(AXIS_Z) | bit(AXIS_X)) : (bit(AXIS_Y) | bit(AXIS_Z));
-              if (bit_isfalse(block.axis_words, plane_axes))
-                  return GRBL_ERROR_ARC_PLANE_AXIS;
-              if (bit_istrue(block.flags, GCODE_ARC_RADIUS_WORD)) {
-                  if (block.arc_offset_words != 0U)
-                      return GRBL_ERROR_UNUSED_WORDS;
-              } else {
-                  if (bit_isfalse(block.arc_offset_words, plane_axes))
-                      return GRBL_ERROR_ARC_OFFSETS;
-                  if (bit_istrue(block.arc_offset_words, ~plane_axes))
-                      return GRBL_ERROR_UNUSED_WORDS;
-              }
-          } else if (bit_istrue(groups, GCODE_GROUP_MOTION) ||
-                     bit_istrue(words, GCODE_ARC_WORDS)) {
-              return GRBL_ERROR_NO_AXIS;
-          }
-      } else if (bit_istrue(words, GCODE_ARC_WORDS)) {
-          return GRBL_ERROR_UNUSED_WORDS;
-      }
+    if (bit_istrue(words, GCODE_WORD_FEED)) {
+        block.modal.feed_rate = block.modal.units == G20 && block.modal.feed_mode == G94 ?
+            feed * MM_PER_INCH : feed;
+        if (!isfinite(block.modal.feed_rate))
+        return GRBL_ERROR_BAD_NUMBER;
+    } else if (block.modal.feed_mode == G93 ||
+                block.modal.feed_mode != parser_state.feed_mode) {
+        block.modal.feed_rate = 0.0f;
+    }
+    if (!axis_nonmodal && block.tool_length_command == 0U &&
+        (block.modal.motion == G1 || block.modal.motion == G2 || block.modal.motion == G3 ||
+            (block.modal.motion >= G38_2 && block.modal.motion <= G38_5)) &&
+        (bit_istrue(groups, GCODE_GROUP_MOTION) ||
+            bit_istrue(words, GCODE_AXIS_WORDS)) &&
+        (block.modal.feed_rate <= 0.0f ||
+            (block.modal.feed_mode == G93 && bit_isfalse(words, GCODE_WORD_FEED))))
+        return GRBL_ERROR_NO_FEED;
+    if (block.modal.motion >= G38_2 && block.modal.motion <= G38_5 &&
+        bit_istrue(groups, GCODE_GROUP_MOTION) && block.axis_words == 0U)
+        return GRBL_ERROR_NO_AXIS;
 
-      if (bit_istrue(words, GCODE_WORD_FEED)) {
-          block.modal.feed_rate = block.modal.units == G20 && block.modal.feed_mode == G94 ?
-              feed * MM_PER_INCH : feed;
-          if (!isfinite(block.modal.feed_rate))
-          return GRBL_ERROR_BAD_NUMBER;
-      } else if (block.modal.feed_mode == G93 ||
-                 block.modal.feed_mode != parser_state.feed_mode) {
-          block.modal.feed_rate = 0.0f;
-      }
-        if (!axis_nonmodal && block.tool_length_command == 0U &&
-            (block.modal.motion == G1 || block.modal.motion == G2 || block.modal.motion == G3 ||
-             (block.modal.motion >= G38_2 && block.modal.motion <= G38_5)) &&
-            (bit_istrue(groups, GCODE_GROUP_MOTION) ||
-             bit_istrue(words, GCODE_AXIS_WORDS)) &&
-            (block.modal.feed_rate <= 0.0f ||
-             (block.modal.feed_mode == G93 && bit_isfalse(words, GCODE_WORD_FEED))))
-            return GRBL_ERROR_NO_FEED;
-      if (block.modal.motion >= G38_2 && block.modal.motion <= G38_5 &&
-          bit_istrue(groups, GCODE_GROUP_MOTION) && block.axis_words == 0U)
-          return GRBL_ERROR_NO_AXIS;
-            
     *destination = block;
-     return NULL;
+    return NULL;
 }
 
 motion_target_result_t GCODE_CalculateMotionTarget(const gcode_motion_block* block,const float start_position[AXIS_COUNT],float target_position[AXIS_COUNT])

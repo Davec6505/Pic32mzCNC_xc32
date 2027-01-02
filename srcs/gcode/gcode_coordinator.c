@@ -30,7 +30,11 @@ typedef enum {
     HOMING_SEEK = 0,                /* Fast approach until the switch trips. */
     HOMING_PULLOFF_1,
     HOMING_LOCATE,                  /* Slow re-approach for an accurate trip point. */
-    HOMING_PULLOFF_2
+    HOMING_PULLOFF_2,
+    HOMING_WAIT_AFTER_SEEK,
+    HOMING_WAIT_AFTER_PULLOFF_1,
+    HOMING_WAIT_AFTER_LOCATE,
+    HOMING_WAIT_AFTER_PULLOFF_2
 } homing_phase_t;
 
 typedef struct {
@@ -40,6 +44,8 @@ typedef struct {
     bool active;
     bool moving;                    /* The current phase has been started. */
     bool stopping;                  /* Waiting for the steppers after a trip. */
+    uint32_t wait_last;
+    uint64_t wait_remaining;
 } motion_homing_t;
 
 typedef struct {
@@ -425,6 +431,8 @@ static bool motion_finish_hold(void)
     return true;
 }
 
+
+
 static bool motion_service_hold(void)
 {
     uint8_t queued;
@@ -575,23 +583,84 @@ static void motion_begin_homing(void)
         GCODE_ReportPlannerFault();
 }
 
+static void homing_start_wait(homing_phase_t phase)
+{
+    motion.homing.phase = phase;
+    motion.homing.wait_last = CORETIMER_CounterGet();
+    motion.homing.wait_remaining =  (uint64_t)SETTINGS_GetCurrent()->homing_debounce *
+                                    (CORE_TIMER_FREQUENCY / 1000U);
+}
+
 /* Returns false on an internal fault; a homing failure raises its own alarm. */
 static bool motion_service_homing(void)
 {
     motion_homing_t* homing = &motion.homing;
-    bool approach = homing->phase == HOMING_SEEK || homing->phase == HOMING_LOCATE;
     uint8_t queued;
+
+    if (homing->phase >= HOMING_WAIT_AFTER_SEEK) {
+        uint32_t now = CORETIMER_CounterGet();
+        uint32_t elapsed = now - homing->wait_last;
+
+        homing->wait_last = now;
+
+        if ((uint64_t)elapsed < homing->wait_remaining) {
+            homing->wait_remaining -= elapsed;
+            return true;
+        }
+
+        homing->wait_remaining = 0U;
+
+        switch (homing->phase) {
+            case HOMING_WAIT_AFTER_SEEK:
+                homing->phase = HOMING_PULLOFF_1;
+                return true;
+
+            case HOMING_WAIT_AFTER_LOCATE:
+                homing->phase = HOMING_PULLOFF_2;
+                return true;
+
+            case HOMING_WAIT_AFTER_PULLOFF_1:
+                if (homing_limit_active(homing->axis)) {
+                    GCODE_ReportAlarm(GRBL_ALARM_HOMING_PULLOFF);
+                    return true;
+                }
+
+                (void)segment_buffer_init(&segment_buffer);
+                homing->phase = HOMING_LOCATE;
+                return true;
+
+            case HOMING_WAIT_AFTER_PULLOFF_2:
+                if (homing_limit_active(homing->axis)) {
+                    GCODE_ReportAlarm(GRBL_ALARM_HOMING_PULLOFF);
+                    return true;
+                }
+
+                homing_set_position();
+                return homing_select_axis() || motion_finish_homing();
+
+            default:
+                return false;
+        }
+    }
+
+    bool approach = homing->phase == HOMING_SEEK ||
+                    homing->phase == HOMING_LOCATE;
 
     if (homing->stopping) {
         if (!STEPPER_BufferedIdle())
             return true;
+
         (void)segment_buffer_init(&segment_buffer);
         motion.producing = false;
         homing->stopping = false;
         homing->moving = false;
-        homing->phase = homing->phase == HOMING_SEEK ? HOMING_PULLOFF_1 : HOMING_PULLOFF_2;
+
+        homing_start_wait(homing->phase == HOMING_SEEK
+                            ? HOMING_WAIT_AFTER_SEEK
+                            : HOMING_WAIT_AFTER_LOCATE);
         return true;
     }
+
     if (!homing->moving)
         return homing_start_phase();
 
@@ -602,30 +671,24 @@ static bool motion_service_homing(void)
         return true;
     }
 
-    if ((motion.producing && !motion_produce()) || !motion_start_consumer() ||
+    if ((motion.producing && !motion_produce()) ||
+        !motion_start_consumer() ||
         !segment_buffer_count(&segment_buffer, &queued))
         return false;
+
     if (motion.producing || queued != 0U || !STEPPER_BufferedIdle())
         return true;
 
-    /* The whole move ran without the switch changing. */
     if (approach) {
         GCODE_ReportAlarm(GRBL_ALARM_HOMING_SEARCH);
         return true;
     }
-    if (homing_limit_active(homing->axis)) {
-        GCODE_ReportAlarm(GRBL_ALARM_HOMING_PULLOFF);
-        return true;
-    }
-    if (homing->phase == HOMING_PULLOFF_1) {
-        (void)segment_buffer_init(&segment_buffer);
-        homing->phase = HOMING_LOCATE;
-        homing->moving = false;
-        return true;
-    }
 
-    homing_set_position();
-    return homing_select_axis() || motion_finish_homing();
+    homing->moving = false;
+    homing_start_wait(homing->phase == HOMING_PULLOFF_1
+                      ? HOMING_WAIT_AFTER_PULLOFF_1
+                      : HOMING_WAIT_AFTER_PULLOFF_2);
+    return true;
 }
 
 /* ---- Planning ----------------------------------------------------------- */

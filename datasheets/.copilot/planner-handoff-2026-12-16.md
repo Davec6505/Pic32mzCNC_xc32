@@ -1,5 +1,8 @@
 # Planner handoff - 16 December 2026
 
+> Superseded by `motion-handoff-2027-01-01.md`. The planner and motion executor
+> described as missing below are implemented; this note is kept for history.
+
 ## Working style
 
 The user writes the firmware changes. Provide small, concrete steps and review

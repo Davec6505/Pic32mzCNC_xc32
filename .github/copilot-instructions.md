@@ -74,10 +74,16 @@ If `.vscode/copilot.md` is absent or unreadable, state that explicitly and proce
 - Preserve modal G-code state independently from physical motion state.
 - New four-axis work must preserve the existing X/Y/Z/A axis convention.
 - Streaming implementation must wait for actual Grbl `ok` or `error` responses and must not use status-buffer values as flow-control data.
+- Motion runs through one path: planner block, then the segment queue built by `srcs/gcode/gcode_coordinator.c`, then the buffered Timer2/Timer3 consumer in `srcs/motion/stepper.c`. Do not add a second stepping path.
+- Segment edges must keep waits and carried remainders at or above `STEPPER_MIN_EVENT_US`; only step-to-step intervals may be shorter, down to the pulse plus minimum low time. A shorter edge makes the step interrupt miss its deadline (`CNC_FAULT_DEADLINE`).
+- Keep each foreground motion pass short so the segment queue never runs dry. Queue at most one arc segment per pass, because each queued block re-plans the whole look-ahead. Check the worst loop time reported by `$A` after any change that adds foreground work.
+- Any change to ramp, segment or hold math must keep every block ending on its exact step count and must be covered in `tests/motion_sim_test.c`.
+- Hardware without motors connected is the first validation step. Do not recommend connecting motors until the user says the test rig is ready. The firmware does not read the E-stop input.
 
 ## Change discipline
 
 - Prefer adding named state, event, mask, and response constants instead of duplicated literals.
 - Reuse existing UART, settings, state, and planner interfaces where possible.
 - Add focused tests for state transitions and protocol output before expanding parser behavior.
-- Rebuild and run the smallest relevant test suite before firmware validation.
+- Rebuild and run the smallest relevant test suite before firmware validation. `make test` from the project root runs every host suite, including the full-stack `motion_sim`.
+- `$A` is a project diagnostic that reports the last alarm and the foreground timing figures. It is never sent unsolicited and is not part of GRBL 1.1.
