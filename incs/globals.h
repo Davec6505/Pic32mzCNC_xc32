@@ -378,8 +378,6 @@ void GCODE_MotionStats(uint32_t* loop_us, uint32_t* produce_us, uint32_t* queue_
  */
 
  #define STEPPER_MIN_STEP_LOW_US 5U
- /* Shortest wait the step interrupt can reliably schedule across a segment edge. */
- #define STEPPER_MIN_EVENT_US 40U
 
  #define PULSE_PERIOD_FROM_US(pulse_us, frequency_hz) \
     ((((uint64_t)(pulse_us) * (uint64_t)(frequency_hz) + 999999ULL) \

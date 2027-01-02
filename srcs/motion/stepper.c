@@ -13,11 +13,9 @@ segment_buffer_t segment_buffer;
 
 static bool STEPPER_CalculateDelay(stepper_ramp_t* ramp);
 static bool STEPPER_SetDirectionValues(const int8_t direction[AXIS_COUNT],
-                                       uint8_t step_direction_invert);
+                                        uint8_t step_direction_invert);
 
-static bool segment_buffer_reserve(segment_buffer_t* buffer,
-                                   step_segment_t** slot,
-                                   uint32_t* next_index)
+static bool segment_buffer_reserve(segment_buffer_t* buffer, step_segment_t** slot, uint32_t* next_index)
 {
     if (buffer == NULL || slot == NULL || next_index == NULL)
         return false;
@@ -35,6 +33,7 @@ static bool segment_buffer_reserve(segment_buffer_t* buffer,
     if (next == read_index)
         return false;
 
+    // address of block to write into not the buffers address
     *slot = &buffer->blocks[write_index];
     *next_index = next;
     return true;
@@ -49,11 +48,10 @@ static bool segment_buffer_valid(const step_segment_t* segment)
 {
 
     return segment != NULL &&
+        segment->total_steps != 0U &&
         segment->total_steps <= SEGMENT_STEP_CAPACITY &&
         segment->timer_frequency != 0U &&
-        segment->timer_frequency == TMR23_FrequencyGet() &&
-        segment->duration_ticks != 0U &&
-        (uint64_t)segment->duration_ticks * 100U <= segment->timer_frequency;
+        segment->timer_frequency == TMR23_FrequencyGet();
 }
 
 bool segment_buffer_init(segment_buffer_t* buffer)
@@ -140,8 +138,7 @@ bool segment_buffer_count(const segment_buffer_t* buffer, uint8_t* count)
 bool STEPPER_SegmentBegin(const step_segment_t* segment,
                           stepper_segment_cursor_t* cursor)
 {
-    if (cursor == NULL || !segment_buffer_valid(segment) ||
-        segment->remaining_delay == 0U)
+    if (cursor == NULL || !segment_buffer_valid(segment))
         return false;
 
     for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
@@ -161,20 +158,27 @@ bool STEPPER_SegmentBegin(const step_segment_t* segment,
 
     stepper_interpolation_t interpolation = segment->interpolation;
     uint8_t axes;
+
     if (STEPPER_InterpolationNext(&interpolation, &axes) != STEPPER_INTERPOLATION_STEP)
         return false;
+
     #if !defined(_A_PIN)
     if (bit_istrue(axes, bit(AXIS_A)))
         return false;
     #endif
+
     for (unsigned int i = 0U; i < AXIS_COUNT - 1U; i++) {
+
         uint64_t progressed = (uint64_t)segment->interpolation.completed *
-                              segment->interpolation.follower_steps[i];
+                                segment->interpolation.follower_steps[i];
+        
         uint32_t remainder = (uint32_t)(progressed %
-                                       segment->interpolation.master_steps);
+                                        segment->interpolation.master_steps);
+        
         int64_t expected_error = 2 * ((int64_t)segment->interpolation.follower_steps[i] -
-                                      segment->interpolation.master_steps + remainder);
-        if (segment->interpolation.error[i] != expected_error)
+                                        segment->interpolation.master_steps + remainder);
+        
+                                        if (segment->interpolation.error[i] != expected_error)
             return false;
     }
 
@@ -183,27 +187,15 @@ bool STEPPER_SegmentBegin(const step_segment_t* segment,
         segment->interpolation.master_steps - segment->interpolation.completed)
         return false;
 
-    uint32_t elapsed = 0U;
     for (uint32_t i = 0U; i < segment->total_steps; i++) {
-        uint32_t delay = segment->step_delays[i];
-        if (delay == 0U || delay > segment->duration_ticks - elapsed ||
-            (i == 0U && delay != segment->remaining_delay))
+        if (segment->step_delays[i] == 0U)
             return false;
-        elapsed += delay;
     }
-    if (segment->total_steps == 0U &&
-        segment->duration_ticks >= segment->remaining_delay)
-        return false;
-    if (segment->total_steps ==
-            segment->interpolation.master_steps - segment->interpolation.completed &&
-        elapsed != segment->duration_ticks)
-        return false;
 
     stepper_segment_cursor_t next = {
         .segment = segment,
         .interpolation = segment->interpolation,
-        .step_index = 0U,
-        .elapsed_ticks = 0U
+        .step_index = 0U
     };
     *cursor = next;
     return true;
@@ -225,28 +217,26 @@ stepper_queue_result_t STEPPER_QueueSegmentBegin(
     stepper_segment_cursor_t next = {
         .segment = segment,
         .interpolation = segment->interpolation,
-        .step_index = 0U,
-        .elapsed_ticks = 0U
+        .step_index = 0U
     };
     *cursor = next;
     return STEPPER_QUEUE_READY;
 }
 
 stepper_segment_result_t STEPPER_SegmentNext(stepper_segment_cursor_t* cursor,
-                                             uint32_t* ticks, uint8_t* axes)
+                                            uint32_t* ticks, uint8_t* axes)
 {
     if (cursor == NULL || ticks == NULL || axes == NULL || cursor->segment == NULL)
         return STEPPER_SEGMENT_ERROR;
 
     const step_segment_t* segment = cursor->segment;
     if (segment->total_steps > SEGMENT_STEP_CAPACITY ||
-        cursor->step_index > segment->total_steps ||
-        cursor->elapsed_ticks > segment->duration_ticks)
+        cursor->step_index > segment->total_steps)
         return STEPPER_SEGMENT_ERROR;
 
     if (cursor->step_index < segment->total_steps) {
         uint32_t delay = segment->step_delays[cursor->step_index];
-        if (delay == 0U || delay > segment->duration_ticks - cursor->elapsed_ticks)
+        if (delay == 0U)
             return STEPPER_SEGMENT_ERROR;
         stepper_interpolation_t interpolation = cursor->interpolation;
         uint8_t next_axes;
@@ -259,18 +249,11 @@ stepper_segment_result_t STEPPER_SegmentNext(stepper_segment_cursor_t* cursor,
         #endif
         cursor->interpolation = interpolation;
         cursor->step_index++;
-        cursor->elapsed_ticks += delay;
         *ticks = delay;
         *axes = next_axes;
         return STEPPER_SEGMENT_STEP;
     }
 
-    if (cursor->elapsed_ticks < segment->duration_ticks) {
-        *ticks = segment->duration_ticks - cursor->elapsed_ticks;
-        *axes = 0U;
-        cursor->elapsed_ticks = segment->duration_ticks;
-        return STEPPER_SEGMENT_WAIT;
-    }
     return STEPPER_SEGMENT_COMPLETE;
 }
 
@@ -303,7 +286,7 @@ stepper_segment_result_t STEPPER_ExecutionSchedule(
 
     stepper_segment_cursor_t scheduled = execution->confirmed;
     stepper_segment_result_t result = STEPPER_SegmentNext(&scheduled, ticks, axes);
-    if (result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT) {
+    if (result == STEPPER_SEGMENT_STEP) {
         execution->scheduled = scheduled;
         execution->pending = result;
     }
@@ -311,10 +294,9 @@ stepper_segment_result_t STEPPER_ExecutionSchedule(
 }
 
 bool STEPPER_ExecutionConfirm(stepper_segment_execution_t* execution,
-                              stepper_segment_result_t event)
+                                stepper_segment_result_t event)
 {
-    if (execution == NULL ||
-        (event != STEPPER_SEGMENT_STEP && event != STEPPER_SEGMENT_WAIT) ||
+    if (execution == NULL || event != STEPPER_SEGMENT_STEP ||
         execution->pending != event)
         return false;
 
@@ -328,8 +310,8 @@ static bool STEPPER_EmitPulse(uint8_t axes, const int8_t direction[AXIS_COUNT])
     for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
         if (bit_istrue(axes, bit(i)) &&
             ((direction[i] != 1 && direction[i] != -1) ||
-             (direction[i] == 1 && cnc_runtime.position_steps[i] == INT32_MAX) ||
-             (direction[i] == -1 && cnc_runtime.position_steps[i] == INT32_MIN)))
+            (direction[i] == 1 && cnc_runtime.position_steps[i] == INT32_MAX) ||
+            (direction[i] == -1 && cnc_runtime.position_steps[i] == INT32_MIN)))
             return false;
     }
 
@@ -352,7 +334,7 @@ bool STEPPER_BufferedBegin(uint32_t* ticks)
     if (ticks == NULL || TMR23_IsRunning() || TMR4_IsRunning() ||
         bit_atomic_istrue(segment_buffer.flags, STEPPER_BUFFER_ACTIVE) ||
         bit_atomic_istrue(cnc_runtime.execute,
-                          EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD))
+                        EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD))
         return false;
 
     stepper_segment_execution_t execution;
@@ -363,8 +345,7 @@ bool STEPPER_BufferedBegin(uint32_t* ticks)
     uint8_t axes;
     stepper_segment_result_t result =
         STEPPER_ExecutionSchedule(&execution, &delay, &axes);
-    if ((result != STEPPER_SEGMENT_STEP && result != STEPPER_SEGMENT_WAIT) ||
-        delay < 2U)
+    if (result != STEPPER_SEGMENT_STEP || delay < 2U)
         return false;
 
     segment_buffer.execution = execution;
@@ -414,7 +395,7 @@ static uint8_t STEPPER_BufferedNextSegment(segment_buffer_t* buffer)
         }
         if (direction_changed) {
             uint32_t flags = bit_atomic_true(buffer->flags,
-                                              STEPPER_BUFFER_DIRECTION_PENDING);
+                                            STEPPER_BUFFER_DIRECTION_PENDING);
             if (bit_istrue(flags, STEPPER_BUFFER_DIRECTION_PENDING))
                 return CNC_FAULT_DIRECTION;
             if (!TMR4_IsRunning() && !STEPPER_ApplyBufferedDirection(buffer))
@@ -480,7 +461,7 @@ static void STEPPER_BufferedTimerCallback(segment_buffer_t* buffer)
             STEPPER_BufferedFault(CNC_FAULT_EMIT, axes);
             return;
         }
-    } else if (event != STEPPER_SEGMENT_WAIT) {
+    } else {
         STEPPER_BufferedFault(CNC_FAULT_SEQUENCE, (uint32_t)event);
         return;
     }
@@ -517,7 +498,7 @@ static void STEPPER_BufferedTimerCallback(segment_buffer_t* buffer)
         }
         next = STEPPER_ExecutionSchedule(execution, &ticks, &axes);
     }
-    if ((next != STEPPER_SEGMENT_STEP && next != STEPPER_SEGMENT_WAIT) || ticks < 2U) {
+    if (next != STEPPER_SEGMENT_STEP || ticks < 2U) {
         STEPPER_BufferedFault(CNC_FAULT_SEQUENCE, ticks);
         return;
     }
@@ -729,13 +710,13 @@ static void STEPPER_Timer3Callback(uint32_t status, uintptr_t context){
                 TMR23_Stop();
                 if (move->ramp.state != STOP ||
                     (move->interpolation.completed != move->interpolation.master_steps &&
-                     bit_atomic_isfalse(move->flags, STEPPER_HOLD_ACTIVE))) {
+                    bit_atomic_isfalse(move->flags, STEPPER_HOLD_ACTIVE))) {
                     CNC_ExecuteSet(EXEC_ALARM);
                 } else if ((cnc_runtime.state == STATE_CYCLE ||
                             cnc_runtime.state == STATE_HOLD) &&
-                           bit_atomic_istrue(move->flags, STEPPER_HOLD_ACTIVE) &&
-                           !TMR4_IsRunning() &&
-                           bit_isfalse(cnc_runtime.execute, EXEC_RESET | EXEC_ALARM)) {
+                            bit_atomic_istrue(move->flags, STEPPER_HOLD_ACTIVE) &&
+                            !TMR4_IsRunning() &&
+                            bit_isfalse(cnc_runtime.execute, EXEC_RESET | EXEC_ALARM)) {
                     /* Timer4 may have finished before Timer3 stopped. */
                     CNC_ExecuteSet(EXEC_CYCLE_STOP);
                 }
@@ -904,27 +885,20 @@ bool STEPPER_PrepareMove(
         acceleration, timer_frequency, move);
 }
 
-bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
-                            step_segment_t* segment)
+
+
+bool STEPPER_PrepareSegment(stepper_move_t* move, step_segment_t* segment)
 {
-    if (move == NULL || remaining_delay == NULL || segment == NULL ||
+    if (move == NULL || segment == NULL ||
         bit_atomic_istrue(cnc_runtime.execute, EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD))
         return false;
 
     stepper_move_t next = *move;
 
-    uint32_t delay = *remaining_delay;
     uint32_t budget = next.timer_frequency / 100U;
     uint32_t minimum_delay = (uint32_t)(
         ((uint64_t)next.timer_frequency * STEPPER_MIN_STEP_LOW_US + 999999ULL) /
         1000000ULL);
-    /* A wait or carried remainder shorter than the interrupt takes to run would
-     * already have passed when the timer is reloaded. */
-    uint32_t event_minimum = (uint32_t)(
-        ((uint64_t)next.timer_frequency * STEPPER_MIN_EVENT_US + 999999ULL) /
-        1000000ULL);
-    if (event_minimum < minimum_delay)
-        event_minimum = minimum_delay;
 
     if (next.timer_frequency != TMR23_FrequencyGet() || budget == 0U ||
         next.interpolation.completed >= next.interpolation.master_steps ||
@@ -932,7 +906,7 @@ bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
         next.ramp.min_delay <= 0 || next.ramp.step_delay < next.ramp.min_delay ||
         (uint64_t)next.ramp.min_delay * 1000000ULL <
             (uint64_t)next.timer_frequency * STEPPER_MIN_STEP_LOW_US ||
-        delay < minimum_delay || delay > (uint32_t)next.ramp.step_delay)
+        (uint32_t)next.ramp.step_delay < minimum_delay)
         return false;
 
     for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
@@ -954,36 +928,22 @@ bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
     for (unsigned int i = 0U; i < AXIS_COUNT; i++)
         prepared.direction[i] = next.direction[i];
 
-    prepared.remaining_delay = delay;
     prepared.timer_frequency = next.timer_frequency;
+    uint32_t elapsed = 0U;
 
-    while (budget > 0U) {
+    for (;;) {
         if (bit_atomic_istrue(cnc_runtime.execute, EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD))
             return false;
 
-        if (delay > budget) {
-            uint32_t elapsed = budget;
-            if (delay - budget < event_minimum && delay >= event_minimum)
-                elapsed = delay - event_minimum;
-
-            /* Keep the next step delay intact instead of creating a short tail. */
-            if (prepared.total_steps != 0U && elapsed < event_minimum)
-                break;
-                
-            delay -= elapsed;
-            prepared.duration_ticks += elapsed;
-            break;
-        }
-
-        budget -= delay;
-        prepared.duration_ticks += delay;
+        uint32_t delay = (uint32_t)next.ramp.step_delay;
 
         if (prepared.total_steps >= SEGMENT_STEP_CAPACITY ||
             next.ramp.step_count == UINT32_MAX ||
             STEPPER_InterpolationNext(&next.interpolation, &axes) != STEPPER_INTERPOLATION_STEP)
             return false;
-        
+
         prepared.step_delays[prepared.total_steps] = delay;
+        elapsed += delay;
 
         next.ramp.step_count++;
         prepared.total_steps++;
@@ -996,7 +956,6 @@ bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
                 (bit_isfalse(next.flags, STEPPER_HOLD_ACTIVE) ||
                 next.ramp.step_count != next.ramp.total_steps))
                 return false;
-            delay = 0U;
             break;
         }
 
@@ -1004,9 +963,7 @@ bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
             next.ramp.step_delay < next.ramp.min_delay)
             return false;
 
-        delay = (uint32_t)next.ramp.step_delay;
-
-        if (prepared.total_steps == SEGMENT_STEP_CAPACITY)
+        if (elapsed >= budget || prepared.total_steps == SEGMENT_STEP_CAPACITY)
             break;
     }
 
@@ -1015,15 +972,13 @@ bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
 
     prepared.ends_at_rest = (next.ramp.state == STOP && next.exit_step_rate == 0.0) ? 1U : 0U;
     *move = next;
-    *remaining_delay = delay;
     *segment = prepared;
     return true;
 }
 
-bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move,
-                            uint32_t* remaining_delay)
+bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move)
 {
-    if (buffer == NULL || move == NULL || remaining_delay == NULL)
+    if (buffer == NULL || move == NULL)
         return false;
 
     step_segment_t* segment;
@@ -1033,10 +988,9 @@ bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move,
         return false;
 
     stepper_move_t next = *move;
-    uint32_t delay = *remaining_delay;
     stepper_segment_cursor_t validation;
 
-    if (!STEPPER_PrepareSegment(&next, &delay, segment) ||
+    if (!STEPPER_PrepareSegment(&next, segment) ||
         !STEPPER_SegmentBegin(segment, &validation) ||
         bit_atomic_istrue(cnc_runtime.execute,
                         EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD))
@@ -1044,7 +998,6 @@ bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move,
 
     segment_buffer_publish(buffer, next_index);
     *move = next;
-    *remaining_delay = delay;
     return true;
 }
 

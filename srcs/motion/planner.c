@@ -44,7 +44,7 @@ static bool planner_recalculate(motion_plan_segment_t* added)
     for (uint32_t i = 0U; i <= used; i++) {
         motion_plan_segment_t* current = i == used ? added :
             &planner_buffer.blocks[(planner_buffer.claim_index + i) &
-                                   (PLANNER_BUFFER_SIZE - 1U)];
+                                    (PLANNER_BUFFER_SIZE - 1U)];
         motion_plan_t* motion = &current->cruise;
         if ((unsigned int)current->type > (unsigned int)PLANNER_BLOCK_PROGRAM_FLOW)
             return false;

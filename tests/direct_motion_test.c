@@ -137,17 +137,22 @@ int main(void)
                                plan.cruise.nominal_step_rate,
                                plan.cruise.max_acceleration_steps_per_s2,
                                TMR23_FrequencyGet(), &producer));
-    uint32_t remaining_delay = (uint32_t)producer.ramp.step_delay;
     segment_buffer_t buffer;
     assert(segment_buffer_init(&buffer));
     uint32_t total_steps = 0U;
     uint32_t axis_steps[AXIS_COUNT] = {0};
     stepper_interpolation_t interpolation = producer.interpolation;
-    while (remaining_delay != 0U) {
-        assert(STEPPER_ServiceSegments(&buffer, &producer, &remaining_delay));
+    while (producer.ramp.state != STOP) {
+        assert(STEPPER_ServiceSegments(&buffer, &producer));
         const step_segment_t* segment;
         assert(segment_buffer_peek(&buffer, &segment));
-        assert(segment->duration_ticks > 0U && segment->duration_ticks <= 62500U);
+        assert(segment->total_steps > 0U);
+        uint32_t segment_ticks = 0U;
+        for (uint32_t j = 0U; j < segment->total_steps; j++)
+            segment_ticks += segment->step_delays[j];
+        /* A segment ends on the first step that reaches 10 ms, or with the block. */
+        assert(producer.ramp.state == STOP || segment_ticks >= 62500U);
+        assert(segment_ticks - segment->step_delays[segment->total_steps - 1U] < 62500U);
         assert(segment->interpolation.completed == interpolation.completed);
         stepper_segment_cursor_t cursor;
         assert(STEPPER_QueueSegmentBegin(&buffer, &cursor) == STEPPER_QUEUE_READY);
@@ -160,12 +165,8 @@ int main(void)
             stepper_segment_result_t result = STEPPER_SegmentNext(&cursor, &ticks, &axes);
             if (result == STEPPER_SEGMENT_COMPLETE)
                 break;
-            assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+            assert(result == STEPPER_SEGMENT_STEP);
             replay_ticks += ticks;
-            if (result == STEPPER_SEGMENT_WAIT) {
-                assert(axes == 0U);
-                continue;
-            }
             uint8_t expected_axes;
             assert(STEPPER_InterpolationNext(&interpolation, &expected_axes) ==
                    STEPPER_INTERPOLATION_STEP);
@@ -177,7 +178,7 @@ int main(void)
             replay_steps++;
         }
         assert(replay_steps == segment->total_steps);
-        assert(replay_ticks == segment->duration_ticks);
+        assert(replay_ticks == segment_ticks);
         total_steps += segment->total_steps;
         assert(segment_buffer_dequeue(&buffer));
     }
@@ -228,18 +229,20 @@ int main(void)
                 plan.cruise.entry_step_rate, plan.cruise.exit_step_rate,
                 plan.cruise.max_acceleration_steps_per_s2, TMR23_FrequencyGet(),
                 &producer));
-            remaining_delay = (uint32_t)producer.ramp.step_delay;
             assert(segment_buffer_init(&buffer));
             uint32_t produced_steps = 0U;
             uint64_t produced_ticks = 0U;
             uint64_t last_step_tick = 0U;
-            while (remaining_delay != 0U) {
-                assert(STEPPER_ServiceSegments(&buffer, &producer, &remaining_delay));
+            while (producer.ramp.state != STOP) {
+                assert(STEPPER_ServiceSegments(&buffer, &producer));
                 const step_segment_t* segment;
                 assert(segment_buffer_peek(&buffer, &segment));
                 stepper_segment_cursor_t cursor;
                 assert(STEPPER_QueueSegmentBegin(&buffer, &cursor) == STEPPER_QUEUE_READY);
                 uint64_t event_tick = produced_ticks;
+                uint64_t segment_ticks = 0U;
+                for (uint32_t j = 0U; j < segment->total_steps; j++)
+                    segment_ticks += segment->step_delays[j];
                 for (;;) {
                     uint32_t ticks;
                     uint8_t axes;
@@ -247,12 +250,8 @@ int main(void)
                         STEPPER_SegmentNext(&cursor, &ticks, &axes);
                     if (result == STEPPER_SEGMENT_COMPLETE)
                         break;
-                    assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+                    assert(result == STEPPER_SEGMENT_STEP);
                     event_tick += ticks;
-                    if (result == STEPPER_SEGMENT_WAIT) {
-                        assert(axes == 0U);
-                        continue;
-                    }
                     double entry = plan.cruise.entry_step_rate;
                     double exit = plan.cruise.exit_step_rate;
                     double accel = plan.cruise.max_acceleration_steps_per_s2;
@@ -285,8 +284,8 @@ int main(void)
                     last_step_tick = event_tick;
                     produced_steps++;
                 }
-                assert(event_tick == produced_ticks + segment->duration_ticks);
-                produced_ticks += segment->duration_ticks;
+                assert(event_tick == produced_ticks + segment_ticks);
+                produced_ticks += segment_ticks;
                 assert(segment_buffer_dequeue(&buffer));
             }
             assert(produced_steps == plan.cruise.total_steps);

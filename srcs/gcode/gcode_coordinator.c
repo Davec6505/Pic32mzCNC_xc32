@@ -62,7 +62,6 @@ typedef struct {
     stepper_move_t resume;          /* Remainder of a block stopped mid-way. */
     motion_homing_t homing;
     motion_arc_t arc;
-    uint32_t remaining_delay;
     uint32_t inflight;              /* Claimed motion blocks not yet released. */
     uint32_t reaped;                /* Completions already released. */
     uint32_t last_count;
@@ -151,7 +150,6 @@ static bool motion_prepare(const motion_plan_t* cruise)
         motion.producer.ramp.step_delay < motion.producer.ramp.min_delay)
         return false;
 
-    motion.remaining_delay = (uint32_t)motion.producer.ramp.step_delay;
     motion.producing = true;
     return true;
 }
@@ -198,8 +196,7 @@ static bool motion_produce(void)
         return true;
 
     uint32_t started = CORETIMER_CounterGet();
-    bool produced = STEPPER_ServiceSegments(&segment_buffer, &motion.producer,
-                                           &motion.remaining_delay);
+    bool produced = STEPPER_ServiceSegments(&segment_buffer, &motion.producer);
     uint32_t took = CORETIMER_CounterGet() - started;
     if (produced && !STEPPER_BufferedIdle() && took > motion_stats.produce_max)
         motion_stats.produce_max = took;
@@ -207,8 +204,9 @@ static bool motion_produce(void)
         return bit_atomic_istrue(cnc_runtime.execute,
                                 EXEC_RESET | EXEC_ALARM | EXEC_FEED_HOLD);
 
-    if (motion.remaining_delay == 0U)
+    if (motion.producer.ramp.state == STOP)
         motion.producing = false;
+        
     return true;
 }
 
@@ -362,8 +360,6 @@ static bool motion_prepare_hold(void)
     motion.hold_count = used;
     if (motion.producing) {
         motion.producer = motion.hold_moves[0];
-        if (motion.remaining_delay > (uint32_t)motion.producer.ramp.step_delay)
-            motion.remaining_delay = (uint32_t)motion.producer.ramp.step_delay;
         motion.hold_next = 1U;
     }
     return true;
@@ -405,7 +401,6 @@ static bool motion_claim_hold_block(void)
         return false;
     motion.inflight++;
     motion.producer = motion.hold_moves[motion.hold_next++];
-    motion.remaining_delay = (uint32_t)motion.producer.ramp.step_delay;
     motion.producing = true;
     return true;
 }
@@ -458,7 +453,6 @@ static bool motion_resume(void)
             return false;
         bit_atomic_false(motion.resume.flags, STEPPER_HOLD_ACTIVE);
         motion.producer = motion.resume;
-        motion.remaining_delay = (uint32_t)motion.producer.ramp.step_delay;
         motion.producing = true;
         motion.resume_valid = false;
     }
@@ -538,7 +532,6 @@ static bool homing_start_phase(void)
         motion.producer.ramp.step_delay < motion.producer.ramp.min_delay)
         return false;
 
-    motion.remaining_delay = (uint32_t)motion.producer.ramp.step_delay;
     motion.producing = true;
     homing->moving = true;
     return true;

@@ -58,30 +58,27 @@ typedef struct {
     int64_t error[AXIS_COUNT - 1];
 } stepper_interpolation_t;
 
-/* Start-of-segment snapshots; this buffer is not connected to motion yet. */
+/* A run of consecutive master steps, snapshotted at its first step. Every
+ * segment ends on a step, so it never splits a step interval. */
 typedef struct {
     stepper_interpolation_t interpolation;
     stepper_ramp_t ramp;
     int8_t direction[AXIS_COUNT];
-    uint32_t total_steps;      /* Master steps; zero permits a wait-only segment. */
-    uint32_t duration_ticks;   /* Duration in Timer2/3 ticks. */
-    uint32_t remaining_delay;  /* Ticks until the next master step. */
+    uint32_t total_steps;      /* Master steps in this segment; at least one. */
     uint32_t timer_frequency;
     uint8_t ends_at_rest;      /* Last segment of a ramp that stops at zero rate. */
-    uint32_t step_delays[SEGMENT_STEP_CAPACITY];
+    uint32_t step_delays[SEGMENT_STEP_CAPACITY]; /* Ticks from the previous step (or the start) to each step. */
 } step_segment_t;
 
 typedef struct {
     const step_segment_t* segment;
     stepper_interpolation_t interpolation;
     uint32_t step_index;
-    uint32_t elapsed_ticks;
 } stepper_segment_cursor_t;
 
 typedef enum {
     STEPPER_SEGMENT_ERROR,
     STEPPER_SEGMENT_STEP,
-    STEPPER_SEGMENT_WAIT,
     STEPPER_SEGMENT_COMPLETE
 } stepper_segment_result_t;
 
@@ -126,15 +123,15 @@ typedef enum {
     STEPPER_INTERPOLATION_STEP
 } stepper_interpolation_result_t;
 
-bool  STEPPER_AdvanceRamp(stepper_ramp_t* ramp);
+
 
 /** This queue has exactly one producer and one consumer.
  * Initialize it only while both are stopped.
  */
 bool segment_buffer_init(segment_buffer_t* buffer);
 
-/** Validate and enqueue a prepared segment of at most 10 ms at the Timer2/3
- * frequency; five segments fit in the buffer. This is a foreground operation.
+/** Validate and enqueue a prepared segment; five segments fit in the buffer.
+ * This is a foreground operation.
  */
 bool segment_buffer_enqueue(segment_buffer_t* buffer, const step_segment_t* segment);
 
@@ -151,6 +148,9 @@ bool segment_buffer_dequeue(segment_buffer_t* buffer);
  */
 bool segment_buffer_count(const segment_buffer_t* buffer, uint8_t* count);
 
+
+bool  STEPPER_AdvanceRamp(stepper_ramp_t* ramp);
+
 /** Validate a segment in the foreground and initialize a replay cursor.
  * The segment must remain immutable and queued until replay is complete.
  * This function can inspect every step and must not run in a timer ISR.
@@ -165,8 +165,8 @@ bool STEPPER_SegmentBegin(const step_segment_t* segment,
 stepper_queue_result_t STEPPER_QueueSegmentBegin(
     const segment_buffer_t* buffer, stepper_segment_cursor_t* cursor);
 
-/** Return the next scheduled step or trailing wait in timer ticks.
- * STEP and WAIT advance the cursor; COMPLETE and ERROR leave outputs unchanged.
+/** Return the next scheduled step in timer ticks from the previous step.
+ * STEP advances the cursor; COMPLETE and ERROR leave outputs unchanged.
  * A returned step is scheduled, not confirmation of a physical pulse.
  * This interface does not handle realtime events, timers, or motor outputs.
  */
@@ -187,8 +187,8 @@ stepper_queue_result_t STEPPER_ExecutionBegin(
 stepper_segment_result_t STEPPER_ExecutionSchedule(
     stepper_segment_execution_t* execution, uint32_t* ticks, uint8_t* axes);
 
-/** Confirm the pending event only after the step pulse has been asserted, or
- * after the complete wait has elapsed. This does not read hardware or provide
+/** Confirm the pending event only after the step pulse has been asserted.
+ * This does not read hardware or provide
  * synchronization with interrupts, queue reset, or feed-hold planning. A live
  * caller must synchronize pulse assertion, confirmation, and snapshot reads.
  */
@@ -240,22 +240,21 @@ bool STEPPER_PrepareMoveWithBoundaryRates(
     double acceleration, uint32_t timer_frequency, stepper_move_t* move);
 
 /** Prepare a segment from a producer-owned move without starting motion.
- * @param move is the prepared stepper move.
- * @param remaining_delay is the time to the next master step in Timer2/3 ticks.
+ * Steps are added until about 10 ms of step intervals are covered, the block
+ * ends, or the segment is full; the segment always ends on a step. When the
+ * move's ramp reaches STOP the block (or its braking path) is fully produced.
+ * @param move is the prepared stepper move; it advances past the segment.
  * @param segment is the output segment to be enqueued.
  * @returns false if preparation fails, true otherwise.
  */
-bool STEPPER_PrepareSegment(stepper_move_t* move, uint32_t* remaining_delay,
-                            step_segment_t* segment);
+bool STEPPER_PrepareSegment(stepper_move_t* move, step_segment_t* segment);
 
 /** Service and enqueue prepared segments from the producer-owned move.
  * @param buffer is the segment buffer to enqueue into.
  * @param move is the prepared stepper move.
- * @param remaining_delay is the time to the next master step in Timer2/3 ticks.
- * @returns false if no segments were enqueued, true otherwise.
+ * @returns false if no segment was enqueued, true otherwise.
  */
-bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move,
-                        uint32_t* remaining_delay);
+bool STEPPER_ServiceSegments(segment_buffer_t* buffer, stepper_move_t* move);
 
 /** Prepare a controlled stop within the remaining interpolation path.
  * The caller must supply the actual boundary rate and an unpublished snapshot
@@ -273,7 +272,7 @@ bool STEPPER_PrepareHold(stepper_move_t* move, double entry_step_rate);
  * The exit-rate output must not overlap the move. On failure, both are unchanged.
  */
 bool STEPPER_PrepareHoldThroughBlock(stepper_move_t* move, double entry_step_rate,
-                                     double* exit_step_rate);
+                                    double* exit_step_rate);
 
 /** Prepare a complete stop across consecutive motion blocks.
  * scales are master steps per path unit; entry_limits are junction speeds in

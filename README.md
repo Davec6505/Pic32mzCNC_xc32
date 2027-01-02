@@ -144,10 +144,12 @@ position and work offsets, with `$10` selecting machine or work coordinates
 and `$13` selecting reporting units. Startup blocks (`$N`) remain deferred.
 
 Step timing uses the AVR446 constant-acceleration ramp (a first-order Taylor
-recurrence for the step delay) with 32-bit delays on Timer2/3. Each planner block
-is cut into 10 ms segments by the foreground loop, and the segment queue (5 usable
-slots, about 50 ms) keeps the step interrupt fed. Jerk limiting is not part of
-this branch; see `.vscode/copilot.md` for the plan.
+recurrence for the step delay) with 32-bit delays on Timer2/3. The foreground loop
+turns each planner block into segments, each a list of whole step delays that ends
+on a step after about 10 ms of steps; a step interval is never split. The segment
+queue (5 usable slots) keeps the step interrupt fed, and Timer2/3 is given one
+period per step. Jerk limiting is not part of this branch; see `.vscode/copilot.md`
+for the plan.
 
 ```
 gcc -std=c99 -Wall -Wextra -Werror -Itests\mocks -Iincs -Iincs\motion tests\planner_test.c srcs\motion\planner.c -o datasheets\.copilot\planner_test.exe

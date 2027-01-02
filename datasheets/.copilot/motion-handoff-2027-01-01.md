@@ -7,13 +7,20 @@ The user makes the final design decisions and chooses names.
 
 - Constant-acceleration AVR446 ramps on 32-bit Timer2/Timer3 (6.25 MHz), with
   Timer4 ending each step pulse after 10 us.
-- The foreground loop (`GCODE_ServiceMotion`) claims planner blocks and cuts them
-  into 10 ms segments. The segment queue has 5 usable slots (about 50 ms).
+- The foreground loop (`GCODE_ServiceMotion`) claims planner blocks and produces
+  them as segments: lists of whole step delays that end on a step after about 10 ms
+  of steps. A step interval is never split across segments (the earlier time-sliced
+  design was removed, see below). The segment queue has 5 usable slots.
 - Implemented: G0/G1, G2/G3 arcs, G4, feed hold and resume, `$J` jog and cancel,
   `$H` homing, G10/G92/G92.1, G28/G30 (and .1), G43.1/G49, flash save at a barrier.
-- Bench-verified with no motors connected, from UGS: rapids and feeds up to
+- Bench-verified with no motors connected, from UGS, on the earlier time-sliced
+  build (repeat on the current build): rapids and feeds up to
   26,700 steps/s, arcs, dwells, hold and resume, jog, G10 work zero, and a
   10-minute streamed file. No alarms.
+- Scope check on the current (whole-step segment) build, no motors: clean
+  acceleration, cruise and deceleration on the STEP pin; pulse width 10 us, as set
+  by Timer4 and `$0`. Not yet measured: interval jitter across segment boundaries
+  at slow feed, and minimum STEP-low gap at top speed.
 - Not verified: any motion with motors, `$H` and the limit switches, jog cancel,
   G28/G30, flash settings on hardware.
 - Not implemented: soft limits, probing, spindle and coolant outputs, E-stop input
@@ -28,8 +35,12 @@ The user makes the final design decisions and chooses names.
 
 ## Faults found and fixed
 
-- Alarm on every fast move (`fault 4`, deadline): the segment builder could leave
-  a wait of about 5 us at a segment edge. Fixed with `STEPPER_MIN_EVENT_US` = 40 us.
+- Alarm on every fast move (`fault 4`, deadline): the time-sliced segment builder
+  could leave a wait of about 5 us at a segment edge. First patched with a 40 us
+  edge minimum, then removed at the root: segments now end on a step and step
+  intervals are never split, so no short edge wait or remainder can exist. The
+  bench timing table below and the hold/arc/streaming verification were taken
+  BEFORE this change and must be repeated on the new build.
 - Alarm at the start of the arc program (`fault 1`, underrun, worst loop 10.4 ms):
   eight arc blocks queued per pass, each re-planning the look-ahead. Fixed by
   `MOTION_ARC_BATCH` = 1 (worst loop now about 2.3 ms).

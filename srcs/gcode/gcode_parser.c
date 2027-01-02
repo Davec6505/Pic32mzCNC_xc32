@@ -590,10 +590,10 @@ static const char* process_system_command(const char* command)
         uint32_t queue_min;
         GCODE_MotionStats(&loop_us, &produce_us, &queue_min);
         (void)snprintf(alarm_report, sizeof(alarm_report),
-                       "%s[MSG:Worst loop %lu us, segment build %lu us, min queue %lu]\r\nok\r\n",
-                       alarm_trace[0] != '\0' ? alarm_trace : "[MSG:No alarm recorded]\r\n",
-                       (unsigned long)loop_us, (unsigned long)produce_us,
-                       (unsigned long)(queue_min == UINT32_MAX ? 0U : queue_min));
+                        "%s[MSG:Worst loop %lu us, segment build %lu us, min queue %lu]\r\nok\r\n",
+                        alarm_trace[0] != '\0' ? alarm_trace : "[MSG:No alarm recorded]\r\n",
+                        (unsigned long)loop_us, (unsigned long)produce_us,
+                        (unsigned long)(queue_min == UINT32_MAX ? 0U : queue_min));
         return alarm_report;
     }
 #endif

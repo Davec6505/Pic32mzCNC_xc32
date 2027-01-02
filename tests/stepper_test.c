@@ -146,27 +146,21 @@ static void verify_segment_replay(const step_segment_t* segment,
             assert(ticks == 123U && axes == 123U);
             break;
         }
-        assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
-        assert(ticks > 0U && ticks <= segment->duration_ticks - elapsed);
+        uint8_t expected_axes;
+        assert(result == STEPPER_SEGMENT_STEP);
+        assert(count < segment->total_steps);
+        assert(ticks > 0U && ticks == segment->step_delays[count]);
         elapsed += ticks;
-        if (result == STEPPER_SEGMENT_STEP) {
-            uint8_t expected_axes;
-            assert(count < segment->total_steps);
-            assert(ticks == segment->step_delays[count]);
-            assert(STEPPER_InterpolationNext(expected, &expected_axes) ==
-                   STEPPER_INTERPOLATION_STEP);
-            assert(axes == expected_axes);
-            for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
-                if (bit_istrue(axes, bit(i)))
-                    axis_steps[i]++;
-            }
-            count++;
-        } else {
-            assert(axes == 0U && count == segment->total_steps);
+        assert(STEPPER_InterpolationNext(expected, &expected_axes) ==
+               STEPPER_INTERPOLATION_STEP);
+        assert(axes == expected_axes);
+        for (unsigned int i = 0U; i < AXIS_COUNT; i++) {
+            if (bit_istrue(axes, bit(i)))
+                axis_steps[i]++;
         }
+        count++;
     }
     assert(count == segment->total_steps);
-    assert(elapsed == segment->duration_ticks);
     *elapsed_ticks += elapsed;
 }
 
@@ -187,7 +181,7 @@ int main(void)
     const E_AXIS axis[AXIS_COUNT] = {AXIS_X, AXIS_Y, AXIS_Z, AXIS_A};
     const int32_t axis_steps[AXIS_COUNT] = {10, -5, 3, 0};
 
-    /* Prepared segments are bounded to 10 ms and passed in FIFO order. */
+    /* Prepared segments end on a step and pass in FIFO order. */
     segment_buffer_t buffer;
     step_segment_t segment = {0};
     const step_segment_t* received = &segment;
@@ -205,36 +199,31 @@ int main(void)
     assert(!segment_buffer_dequeue(NULL));
     assert(!segment_buffer_dequeue(&buffer));
     stepper_segment_cursor_t queue_cursor = {0};
-    queue_cursor.elapsed_ticks = 99U;
+    queue_cursor.step_index = 99U;
     assert(STEPPER_QueueSegmentBegin(&buffer, &queue_cursor) == STEPPER_QUEUE_EMPTY);
-    assert(queue_cursor.elapsed_ticks == 99U);
+    assert(queue_cursor.step_index == 99U);
     assert(STEPPER_QueueSegmentBegin(NULL, &queue_cursor) == STEPPER_QUEUE_ERROR);
     assert(STEPPER_QueueSegmentBegin(&buffer, NULL) == STEPPER_QUEUE_ERROR);
     assert(!segment_buffer_enqueue(NULL, &segment));
     assert(!segment_buffer_enqueue(&buffer, NULL));
     assert(!segment_buffer_enqueue(&buffer, &segment));
-    segment.timer_frequency = 12500000U;
-    segment.duration_ticks = 100000U;
-    assert(!segment_buffer_enqueue(&buffer, &segment));
-    segment.timer_frequency = 6250000U;
-    segment.duration_ticks = 62501U;
-    assert(!segment_buffer_enqueue(&buffer, &segment));
-    assert(segment_buffer_count(&buffer, &count) && count == 0U);
-
-    segment.duration_ticks = 62500U;
-    segment.total_steps = SEGMENT_STEP_CAPACITY + 1U;
-    assert(!segment_buffer_enqueue(&buffer, &segment));
-    assert(segment_buffer_count(&buffer, &count) && count == 0U);
     stepper_move_t queue_move;
     assert(STEPPER_PrepareMove(
         axis, (const int32_t[AXIS_COUNT]){1, 0, 0, 0},
         10.0, 100.0, 6250000U, &queue_move));
-    uint32_t queue_remaining = (uint32_t)queue_move.ramp.step_delay;
-    assert(STEPPER_PrepareSegment(&queue_move, &queue_remaining, &segment));
-    assert(segment.total_steps == 0U && segment.duration_ticks == 62500U);
+    assert(STEPPER_PrepareSegment(&queue_move, &segment));
+    assert(segment.total_steps == 1U && queue_move.ramp.state == STOP);
+    segment.timer_frequency = 12500000U;
+    assert(!segment_buffer_enqueue(&buffer, &segment));
+    segment.timer_frequency = 6250000U;
+    segment.total_steps = 0U;
+    assert(!segment_buffer_enqueue(&buffer, &segment));
+    segment.total_steps = SEGMENT_STEP_CAPACITY + 1U;
+    assert(!segment_buffer_enqueue(&buffer, &segment));
+    segment.total_steps = 1U;
+    assert(segment_buffer_count(&buffer, &count) && count == 0U);
     segment.direction[AXIS_A] = -1;
     for (uint32_t i = 0U; i < SEGMENT_BUFFER_SIZE - 1U; i++) {
-        segment.remaining_delay = i + 70000U;
         segment.ramp.step_count = i + 30U;
         segment.step_delays[0] = i + 100U;
         segment.step_delays[SEGMENT_STEP_CAPACITY - 1U] = i + 200U;
@@ -245,20 +234,18 @@ int main(void)
     assert(!segment_buffer_enqueue(&buffer, &segment));
     for (uint32_t i = 0U; i < 3U; i++) {
         assert(segment_buffer_peek(&buffer, &received));
-        assert(received->total_steps == 0U);
-        assert(received->remaining_delay == i + 70000U);
+        assert(received->total_steps == 1U);
         assert(received->interpolation.completed == 0U);
         assert(received->ramp.step_count == i + 30U);
         assert(received->direction[AXIS_A] == -1);
-        assert(received->duration_ticks == 62500U);
         assert(received->step_delays[0] == i + 100U);
         assert(received->step_delays[SEGMENT_STEP_CAPACITY - 1U] == i + 200U);
         assert(STEPPER_QueueSegmentBegin(&buffer, &queue_cursor) == STEPPER_QUEUE_READY);
         assert(queue_cursor.segment == received);
         uint32_t ticks;
         uint8_t axes;
-        assert(STEPPER_SegmentNext(&queue_cursor, &ticks, &axes) == STEPPER_SEGMENT_WAIT);
-        assert(ticks == 62500U && axes == 0U);
+        assert(STEPPER_SegmentNext(&queue_cursor, &ticks, &axes) == STEPPER_SEGMENT_STEP);
+        assert(ticks == received->step_delays[0] && axes == bit(AXIS_X));
         assert(STEPPER_SegmentNext(&queue_cursor, &ticks, &axes) == STEPPER_SEGMENT_COMPLETE);
         assert(segment_buffer_dequeue(&buffer));
     }
@@ -270,7 +257,7 @@ int main(void)
     }
     for (uint32_t i = 3U; i < 8U; i++) {
         assert(segment_buffer_peek(&buffer, &received));
-        assert(received->total_steps == 0U);
+        assert(received->total_steps == 1U);
         assert(received->ramp.step_count == i + 30U);
         assert(received->step_delays[0] == i + 100U);
         assert(received->step_delays[SEGMENT_STEP_CAPACITY - 1U] == i + 200U);
@@ -304,8 +291,6 @@ int main(void)
     assert(expected.ramp.state == STOP);
 
     expected = prepared;
-    uint32_t remaining_delay = (uint32_t)prepared.ramp.step_delay;
-    uint32_t expected_remaining = remaining_delay;
     uint64_t segment_ticks = 0U;
     uint32_t segment_steps = 0U;
     uint32_t segment_count = 0U;
@@ -314,12 +299,11 @@ int main(void)
     uint64_t replay_ticks = 0U;
     uint32_t replay_axis_steps[AXIS_COUNT] = {0};
     while (prepared.interpolation.completed < prepared.interpolation.master_steps) {
-        assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        assert(STEPPER_PrepareSegment(&prepared, &segment));
         assert(++segment_count < 10000U);
-        assert(segment.duration_ticks > 0U && segment.duration_ticks <= 62500U);
+        assert(segment.total_steps > 0U && segment.total_steps <= SEGMENT_STEP_CAPACITY);
         assert(segment.timer_frequency == 6250000U);
         assert(segment.direction[AXIS_Y] == -1);
-        assert(segment.remaining_delay == expected_remaining);
         assert(segment.interpolation.completed == expected.interpolation.completed);
         assert(segment.ramp.state == expected.ramp.state);
         assert(segment.ramp.step_count == expected.ramp.step_count);
@@ -329,12 +313,12 @@ int main(void)
         for (unsigned int i = 0U; i < AXIS_COUNT - 1U; i++)
             assert(segment.interpolation.error[i] == expected.interpolation.error[i]);
 
-        uint32_t elapsed = segment.duration_ticks;
+        uint32_t ticks_in_segment = 0U;
         for (uint32_t i = 0U; i < segment.total_steps; i++) {
             uint8_t axes;
-            assert(segment.step_delays[i] == expected_remaining);
-            assert(elapsed >= expected_remaining);
-            elapsed -= expected_remaining;
+            uint32_t expected_delay = (uint32_t)expected.ramp.step_delay;
+            assert(segment.step_delays[i] == expected_delay);
+            ticks_in_segment += expected_delay;
             assert(STEPPER_InterpolationNext(&expected.interpolation, &axes) ==
                    STEPPER_INTERPOLATION_STEP);
             for (unsigned int axis_index = 0U; axis_index < AXIS_COUNT; axis_index++) {
@@ -343,26 +327,23 @@ int main(void)
             }
             expected.ramp.step_count++;
             assert(STEPPER_AdvanceRamp(&expected.ramp));
-            expected_remaining = (uint32_t)expected.ramp.step_delay;
         }
-        if (expected.interpolation.completed == expected.interpolation.master_steps) {
-            assert(elapsed == 0U);
-            expected_remaining = 0U;
-        } else {
-            assert(elapsed < expected_remaining);
-            expected_remaining -= elapsed;
-        }
-        assert(remaining_delay == expected_remaining);
+        /* A segment ends at the 10 ms budget or when the ramp stops. */
+        assert(expected.ramp.state == STOP || ticks_in_segment >= 62500U);
+        assert(ticks_in_segment - segment.step_delays[segment.total_steps - 1U] < 62500U);
         assert(prepared.interpolation.completed == expected.interpolation.completed);
+        assert(prepared.ramp.state == expected.ramp.state);
+        assert(prepared.ramp.step_count == expected.ramp.step_count);
         assert(prepared.ramp.step_delay == expected.ramp.step_delay);
+        assert(prepared.ramp.accel_count == expected.ramp.accel_count);
         assert(prepared.ramp.remainder == expected.ramp.remainder);
         for (unsigned int i = 0U; i < AXIS_COUNT - 1U; i++)
             assert(prepared.interpolation.error[i] == expected.interpolation.error[i]);
-        segment_ticks += segment.duration_ticks;
+        segment_ticks += ticks_in_segment;
         segment_steps += segment.total_steps;
         assert(segment_buffer_enqueue(&buffer, &segment));
         assert(segment_buffer_peek(&buffer, &received));
-        assert(received->duration_ticks == segment.duration_ticks);
+        assert(received->total_steps == segment.total_steps);
         verify_segment_replay(received, &buffer, &replay, &replay_ticks, replay_axis_steps);
         assert(segment_buffer_dequeue(&buffer));
     }
@@ -376,22 +357,20 @@ int main(void)
     assert(replay_axis_steps[AXIS_X] == 200U);
     assert(replay_axis_steps[AXIS_Y] == 100U);
     assert(replay_axis_steps[AXIS_Z] == 60U);
-    assert(remaining_delay == 0U);
     assert(prepared.ramp.state == STOP);
 
-    /* A segment boundary must not leave a wait or remainder shorter than the
-     * step interrupt can service (STEPPER_MIN_EVENT_US, 250 ticks here). */
+    /* A segment never splits a step interval, so no wait or tail shorter than
+     * one step reaches the timer (short tails used to cause a deadline alarm). */
     {
         const struct {
             double rate;
             uint32_t period;
             uint32_t first_steps;
-            uint32_t first_duration;
-            uint32_t next_delay;
+            uint32_t first_ticks;
         } cases[] = {
-            {1000.2, 6249U, 10U, 62490U, 6249U},
-            {900.45, 6941U, 9U, 62469U, 6941U},
-            {700.36, 8924U, 7U, 62468U, 8924U}
+            {1000.2, 6249U, 11U, 68739U},
+            {900.45, 6941U, 10U, 69410U},
+            {700.36, 8924U, 8U, 71392U}
         };
         for (unsigned int i = 0U; i < sizeof(cases) / sizeof(cases[0]); i++) {
             assert(STEPPER_PrepareMoveWithBoundaryRates(
@@ -399,19 +378,22 @@ int main(void)
                 cases[i].rate, cases[i].rate, cases[i].rate,
                 10000.0, 6250000U, &prepared));
             assert(prepared.ramp.step_delay == (int32_t)cases[i].period);
-            remaining_delay = cases[i].period;
             replay = prepared.interpolation;
             replay_ticks = 0U;
             for (unsigned int j = 0U; j < AXIS_COUNT; j++)
                 replay_axis_steps[j] = 0U;
             uint32_t segments = 0U;
-            while (remaining_delay != 0U) {
-                assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+            while (prepared.ramp.state != STOP) {
+                assert(STEPPER_PrepareSegment(&prepared, &segment));
                 if (segments++ == 0U) {
+                    uint32_t first_ticks = 0U;
+                    for (uint32_t j = 0U; j < segment.total_steps; j++)
+                        first_ticks += segment.step_delays[j];
                     assert(segment.total_steps == cases[i].first_steps);
-                    assert(segment.duration_ticks == cases[i].first_duration);
-                    assert(remaining_delay == cases[i].next_delay);
+                    assert(first_ticks == cases[i].first_ticks);
                 }
+                for (uint32_t j = 0U; j < segment.total_steps; j++)
+                    assert(segment.step_delays[j] == cases[i].period);
                 assert(segment_buffer_enqueue(&buffer, &segment));
                 assert(segment_buffer_peek(&buffer, &received));
                 verify_segment_replay(received, &buffer, &replay, &replay_ticks,
@@ -426,7 +408,7 @@ int main(void)
     /* Reject malformed segments without changing the cursor or event outputs. */
     {
         stepper_segment_cursor_t cursor = {0};
-        cursor.elapsed_ticks = 123U;
+        cursor.step_index = 123U;
         uint32_t saved_delay = segment.step_delays[0];
         assert(segment.total_steps > 0U);
         segment.step_delays[0] = 0U;
@@ -434,7 +416,7 @@ int main(void)
         assert(!segment_buffer_enqueue(&buffer, &segment));
         assert(segment_buffer_count(&buffer, &count) && count == 0U);
         assert(STEPPER_QueueSegmentBegin(&buffer, &queue_cursor) == STEPPER_QUEUE_EMPTY);
-        assert(cursor.segment == NULL && cursor.elapsed_ticks == 123U);
+        assert(cursor.segment == NULL && cursor.step_index == 123U);
         segment.step_delays[0] = saved_delay;
         int64_t saved_error = segment.interpolation.error[0];
         segment.interpolation.error[0] += 1;
@@ -465,7 +447,7 @@ int main(void)
         assert(ticks == 77U && axes == 55U);
     }
 
-    /* A slow move contains wait-only segments as well as four-axis steps. */
+    /* A slow move puts each step in its own segment, four axes included. */
     {
         const int32_t slow_steps[AXIS_COUNT] = {
             2, -1, 1,
@@ -488,24 +470,21 @@ int main(void)
         replay_ticks = 0U;
         for (unsigned int i = 0U; i < AXIS_COUNT; i++)
             replay_axis_steps[i] = 0U;
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
-        uint32_t wait_segments = 0U;
         uint32_t segments = 0U;
-        while (remaining_delay != 0U) {
+        while (prepared.ramp.state != STOP) {
             assert(++segments < 100U);
-            assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-            if (segment.total_steps == 0U)
-                wait_segments++;
+            assert(STEPPER_PrepareSegment(&prepared, &segment));
+            assert(segment.total_steps == 1U);
             assert(segment_buffer_enqueue(&buffer, &segment));
             assert(segment_buffer_peek(&buffer, &received));
             verify_segment_replay(received, &buffer, &replay, &replay_ticks,
                                   replay_axis_steps);
             assert(segment_buffer_dequeue(&buffer));
-            if (remaining_delay != 0U)
+            if (prepared.ramp.state != STOP)
                 assert(STEPPER_QueueSegmentBegin(&buffer, &queue_cursor) ==
                        STEPPER_QUEUE_EMPTY);
         }
-        assert(wait_segments > 0U && replay.completed == 2U);
+        assert(segments == 2U && replay.completed == 2U);
         assert(replay_ticks == slow_expected_ticks);
         assert(replay_axis_steps[AXIS_X] == 2U);
         assert(replay_axis_steps[AXIS_Y] == 1U);
@@ -526,13 +505,12 @@ int main(void)
             axis, (const int32_t[AXIS_COUNT]){40, -20, 10, 0},
             entry_rate, entry_rate, 0.0, acceleration, 6250000U, &prepared));
         assert(segment_buffer_init(&buffer));
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
         uint64_t elapsed = 0U;
         uint64_t previous_step = 0U;
         uint32_t steps = 0U;
         uint32_t axis_counts[AXIS_COUNT] = {0};
-        while (remaining_delay != 0U) {
-            assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+        while (prepared.ramp.state != STOP) {
+            assert(STEPPER_ServiceSegments(&buffer, &prepared));
             stepper_segment_cursor_t cursor;
             assert(STEPPER_QueueSegmentBegin(&buffer, &cursor) == STEPPER_QUEUE_READY);
             for (;;) {
@@ -541,12 +519,8 @@ int main(void)
                 stepper_segment_result_t result = STEPPER_SegmentNext(&cursor, &ticks, &axes);
                 if (result == STEPPER_SEGMENT_COMPLETE)
                     break;
-                assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+                assert(result == STEPPER_SEGMENT_STEP);
                 elapsed += ticks;
-                if (result == STEPPER_SEGMENT_WAIT) {
-                    assert(axes == 0U);
-                    continue;
-                }
                 assert(steps < stop_steps);
                 double start = sqrt(entry_rate * entry_rate -
                                     2.0 * acceleration * steps);
@@ -580,79 +554,65 @@ int main(void)
             axis, execution_steps, 1200.0, 1200.0, 1200.0, 8000.0,
             6250000U, &prepared));
         stepper_interpolation_t executed = prepared.interpolation;
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
         assert(segment_buffer_init(&buffer));
         stepper_segment_execution_t execution = {0};
         execution.pending = STEPPER_SEGMENT_ERROR;
         assert(STEPPER_ExecutionBegin(&buffer, &execution) == STEPPER_QUEUE_EMPTY);
         assert(execution.pending == STEPPER_SEGMENT_ERROR);
         assert(STEPPER_ExecutionBegin(&buffer, NULL) == STEPPER_QUEUE_ERROR);
-        assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+        assert(STEPPER_ServiceSegments(&buffer, &prepared));
         assert(STEPPER_ExecutionBegin(&buffer, &execution) == STEPPER_QUEUE_READY);
         assert(prepared.interpolation.completed > execution.confirmed.interpolation.completed);
 
         uint32_t steps = 0U;
-        bool saw_wait = false;
         for (;;) {
             uint32_t ticks = 123U;
             uint8_t axes = 123U;
-            uint32_t confirmed_elapsed = execution.confirmed.elapsed_ticks;
             stepper_segment_result_t result =
                 STEPPER_ExecutionSchedule(&execution, &ticks, &axes);
             if (result == STEPPER_SEGMENT_COMPLETE) {
                 assert(ticks == 123U && axes == 123U);
                 break;
             }
-            assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+            assert(result == STEPPER_SEGMENT_STEP);
             assert(ticks > 0U);
             assert(execution.confirmed.interpolation.completed == executed.completed);
-            assert(execution.confirmed.elapsed_ticks == confirmed_elapsed);
             uint32_t blocked_ticks = 456U;
             uint8_t blocked_axes = 78U;
             assert(STEPPER_ExecutionSchedule(&execution, &blocked_ticks, &blocked_axes) ==
                    STEPPER_SEGMENT_ERROR);
             assert(blocked_ticks == 456U && blocked_axes == 78U);
-            assert(!STEPPER_ExecutionConfirm(&execution,
-                result == STEPPER_SEGMENT_STEP ? STEPPER_SEGMENT_WAIT : STEPPER_SEGMENT_STEP));
+            assert(!STEPPER_ExecutionConfirm(&execution, STEPPER_SEGMENT_COMPLETE));
+            assert(!STEPPER_ExecutionConfirm(&execution, STEPPER_SEGMENT_ERROR));
             assert(execution.confirmed.interpolation.completed == executed.completed);
 
-            if (result == STEPPER_SEGMENT_STEP) {
-                uint8_t expected_axes;
-                assert(STEPPER_InterpolationNext(&executed, &expected_axes) ==
-                       STEPPER_INTERPOLATION_STEP);
-                assert(axes == expected_axes);
-                assert(execution.scheduled.interpolation.completed == executed.completed);
-                steps++;
-            } else {
-                assert(axes == 0U);
-                assert(execution.scheduled.interpolation.completed == executed.completed);
-                saw_wait = true;
-            }
+            uint8_t expected_axes;
+            assert(STEPPER_InterpolationNext(&executed, &expected_axes) ==
+                   STEPPER_INTERPOLATION_STEP);
+            assert(axes == expected_axes);
+            assert(execution.scheduled.interpolation.completed == executed.completed);
+            steps++;
             assert(STEPPER_ExecutionConfirm(&execution, result));
             assert(execution.confirmed.interpolation.completed == executed.completed);
-            assert(execution.confirmed.elapsed_ticks == confirmed_elapsed + ticks);
             assert(!STEPPER_ExecutionConfirm(&execution, result));
         }
-        assert(steps > 0U && saw_wait);
+        assert(steps > 0U);
         assert(segment_buffer_dequeue(&buffer));
 
-        /* A wait-only segment must not advance before its timer expires. */
+        /* A single-step segment must not advance before its timer expires. */
         assert(STEPPER_PrepareMove(
-            axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
+            axis, (const int32_t[AXIS_COUNT]){1, 0, 0, 0},
             1000.0, 100.0, 6250000U, &prepared));
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
-        assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+        assert(STEPPER_ServiceSegments(&buffer, &prepared));
         assert(STEPPER_ExecutionBegin(&buffer, &execution) == STEPPER_QUEUE_READY);
         uint32_t ticks = 0U;
-        uint8_t axes = 1U;
+        uint8_t axes = 0U;
         assert(STEPPER_ExecutionSchedule(&execution, &ticks, &axes) ==
-               STEPPER_SEGMENT_WAIT);
-        assert(ticks > 0U && axes == 0U);
-        assert(execution.confirmed.elapsed_ticks == 0U);
+               STEPPER_SEGMENT_STEP);
+        assert(ticks > 0U && axes == bit(AXIS_X));
         assert(execution.confirmed.interpolation.completed == 0U);
-        assert(STEPPER_ExecutionConfirm(&execution, STEPPER_SEGMENT_WAIT));
-        assert(execution.confirmed.elapsed_ticks == ticks);
-        assert(execution.confirmed.interpolation.completed == 0U);
+        assert(STEPPER_ExecutionConfirm(&execution, STEPPER_SEGMENT_STEP));
+        assert(execution.confirmed.interpolation.completed == 1U);
         assert(STEPPER_ExecutionSchedule(&execution, &ticks, &axes) ==
                STEPPER_SEGMENT_COMPLETE);
         assert(segment_buffer_dequeue(&buffer));
@@ -701,12 +661,11 @@ int main(void)
         assert(bit_istrue(prepared.flags, STEPPER_HOLD_ACTIVE));
         assert(!STEPPER_PrepareHold(&prepared, 800.0));
         assert(segment_buffer_init(&buffer));
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
         uint32_t hold_steps = 0U;
         uint64_t elapsed = 0U;
         uint64_t previous_step = 0U;
-        while (remaining_delay != 0U) {
-            assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+        while (prepared.ramp.state != STOP) {
+            assert(STEPPER_ServiceSegments(&buffer, &prepared));
             stepper_segment_cursor_t cursor;
             assert(STEPPER_QueueSegmentBegin(&buffer, &cursor) == STEPPER_QUEUE_READY);
             for (;;) {
@@ -714,12 +673,8 @@ int main(void)
                 stepper_segment_result_t result = STEPPER_SegmentNext(&cursor, &ticks, &axes);
                 if (result == STEPPER_SEGMENT_COMPLETE)
                     break;
-                assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+                assert(result == STEPPER_SEGMENT_STEP);
                 elapsed += ticks;
-                if (result == STEPPER_SEGMENT_WAIT) {
-                    assert(axes == 0U);
-                    continue;
-                }
                 uint8_t expected_axes;
                 assert(STEPPER_InterpolationNext(&expected_path, &expected_axes) ==
                        STEPPER_INTERPOLATION_STEP);
@@ -835,10 +790,9 @@ int main(void)
             uint32_t count = 0U;
             uint64_t elapsed = 0U;
             uint64_t previous_step = 0U;
-            remaining_delay = (uint32_t)blocks[block].ramp.step_delay;
             assert(segment_buffer_init(&buffer));
-            while (remaining_delay != 0U) {
-                assert(STEPPER_ServiceSegments(&buffer, &blocks[block], &remaining_delay));
+            while (blocks[block].ramp.state != STOP) {
+                assert(STEPPER_ServiceSegments(&buffer, &blocks[block]));
                 stepper_segment_cursor_t cursor;
                 assert(STEPPER_QueueSegmentBegin(&buffer, &cursor) == STEPPER_QUEUE_READY);
                 for (;;) {
@@ -848,12 +802,8 @@ int main(void)
                         STEPPER_SegmentNext(&cursor, &ticks, &axes);
                     if (result == STEPPER_SEGMENT_COMPLETE)
                         break;
-                    assert(result == STEPPER_SEGMENT_STEP || result == STEPPER_SEGMENT_WAIT);
+                    assert(result == STEPPER_SEGMENT_STEP);
                     elapsed += ticks;
-                    if (result == STEPPER_SEGMENT_WAIT) {
-                        assert(axes == 0U);
-                        continue;
-                    }
                     uint8_t expected_axes;
                     assert(STEPPER_InterpolationNext(&expected, &expected_axes) ==
                            STEPPER_INTERPOLATION_STEP);
@@ -894,16 +844,13 @@ int main(void)
             1000.0, 8000.0, 6250000U, &prepared));
         prepared.ramp.state = DECEL;
         prepared.ramp.accel_count = -1;
-        remaining_delay = 32U;
-        uint32_t saved_hold_delay = remaining_delay;
-        segment.duration_ticks = 123U;
-        assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        segment.total_steps = 123U;
+        assert(!STEPPER_PrepareSegment(&prepared, &segment));
         bit_true(prepared.flags, STEPPER_HOLD_ACTIVE);
-        assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        assert(!STEPPER_PrepareSegment(&prepared, &segment));
         assert(prepared.interpolation.completed == 0U);
         assert(prepared.ramp.step_count == 0U);
-        assert(remaining_delay == saved_hold_delay);
-        assert(segment.duration_ticks == 123U);
+        assert(segment.total_steps == 123U);
     }
 
     assert(STEPPER_PrepareMove(
@@ -911,14 +858,15 @@ int main(void)
         1000.0, 10000.0, 6250000U, &prepared));
     assert(KINEMATICS_PrepareRampWithBoundaryRates(
         25U, 1000.0, 1000.0, 1000.0, 10000.0, 6250000U, &prepared.ramp));
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
     for (uint32_t i = 0U; i < 3U; i++) {
-        assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        uint32_t segment_total = 0U;
+        assert(STEPPER_PrepareSegment(&prepared, &segment));
         assert(segment.total_steps == (i == 2U ? 5U : 10U));
-        assert(segment.duration_ticks == (i == 2U ? 31250U : 62500U));
+        for (uint32_t j = 0U; j < segment.total_steps; j++)
+            segment_total += segment.step_delays[j];
+        assert(segment_total == (i == 2U ? 31250U : 62500U));
         assert(segment.ramp.step_delay == 6250);
     }
-    assert(remaining_delay == 0U);
     assert(prepared.ramp.state == STOP);
     assert(prepared.interpolation.completed == 25U);
 
@@ -931,17 +879,15 @@ int main(void)
         assert(STEPPER_PrepareMoveWithBoundaryRates(
             axis, (const int32_t[AXIS_COUNT]){100, -50, 25, 0},
             exit_rate, entry_rate, exit_rate, acceleration, 6250000U, &prepared));
-        remaining_delay = (uint32_t)prepared.ramp.step_delay;
         uint64_t elapsed_ticks = 0U;
         uint64_t last_step_tick = 0U;
         uint32_t steps = 0U;
 
-        while (remaining_delay != 0U) {
-            assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        while (prepared.ramp.state != STOP) {
+            assert(STEPPER_PrepareSegment(&prepared, &segment));
             uint64_t event_tick = elapsed_ticks;
             for (uint32_t i = 0U; i < segment.total_steps; i++) {
                 event_tick += segment.step_delays[i];
-                assert(event_tick <= elapsed_ticks + segment.duration_ticks);
                 double start_rate = sqrt(entry_rate * entry_rate +
                                          2.0 * acceleration * steps);
                 double end_rate = sqrt(entry_rate * entry_rate +
@@ -952,7 +898,7 @@ int main(void)
                 last_step_tick = event_tick;
                 steps++;
             }
-            elapsed_ticks += segment.duration_ticks;
+            elapsed_ticks = event_tick;
         }
         assert(steps == 100U && prepared.ramp.state == STOP);
         assert(last_step_tick == elapsed_ticks);
@@ -970,34 +916,34 @@ int main(void)
     assert(KINEMATICS_PrepareRampWithBoundaryRates(
         1500U, 125000.0, 125000.0, 125000.0, 1000000000.0,
         6250000U, &prepared.ramp));
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+    assert(STEPPER_PrepareSegment(&prepared, &segment));
     assert(segment.total_steps == SEGMENT_STEP_CAPACITY);
-    assert(segment.duration_ticks == SEGMENT_STEP_CAPACITY * 50U);
     assert(segment.step_delays[0] == 50U);
     assert(segment.step_delays[SEGMENT_STEP_CAPACITY - 1U] == 50U);
-    assert(remaining_delay == 50U);
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+    assert(prepared.ramp.state != STOP && prepared.ramp.step_delay == 50);
+    assert(STEPPER_PrepareSegment(&prepared, &segment));
     assert(segment.total_steps == 1500U - SEGMENT_STEP_CAPACITY);
-    assert(segment.duration_ticks == (1500U - SEGMENT_STEP_CAPACITY) * 50U);
-    assert(remaining_delay == 0U && prepared.ramp.state == STOP);
+    assert(segment.step_delays[segment.total_steps - 1U] == 50U);
+    assert(prepared.ramp.state == STOP);
 
     assert(STEPPER_PrepareMove(
         axis, (const int32_t[AXIS_COUNT]){1, 0, 0, 0},
         1000.0, 1000000000.0, 6250000U, &prepared));
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.total_steps == 1U && segment.duration_ticks == 6250U);
-    assert(remaining_delay == 0U && prepared.ramp.state == STOP);
+    assert(STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 1U && segment.step_delays[0] == 6250U);
+    assert(prepared.ramp.state == STOP);
     {
         stepper_segment_cursor_t cursor = {0};
-        segment.duration_ticks++;
+        /* A segment longer than the remaining path is rejected. */
+        segment.total_steps++;
+        segment.step_delays[1] = 6250U;
         assert(!STEPPER_SegmentBegin(&segment, &cursor));
-        segment.duration_ticks--;
+        segment.total_steps--;
+        segment.step_delays[1] = 0U;
         assert(STEPPER_SegmentBegin(&segment, &cursor));
     }
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 6250U);
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 1U);
 
     #if defined(_A_PIN)
     assert(STEPPER_PrepareMove(
@@ -1006,10 +952,9 @@ int main(void)
     expected = prepared;
     for (unsigned int i = 0U; i < AXIS_COUNT; i++)
         segment_axis_steps[i] = 0U;
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
     segment_steps = 0U;
     while (prepared.interpolation.completed < prepared.interpolation.master_steps) {
-        assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
+        assert(STEPPER_PrepareSegment(&prepared, &segment));
         assert(segment.direction[AXIS_A] == -1);
         for (uint32_t i = 0U; i < segment.total_steps; i++) {
             uint8_t axes;
@@ -1029,114 +974,83 @@ int main(void)
     assert(segment_axis_steps[AXIS_A] == 3U);
     #endif
 
-    /* Slow initial steps can span multiple wait-only segments. */
-    assert(STEPPER_PrepareMove(
-        axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
-        1000.0, 100.0, 6250000U, &prepared));
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
-    assert(remaining_delay > 62500U);
-    uint32_t segment_initial_delay = remaining_delay;
-    uint32_t saved_delay;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.total_steps == 0U && segment.duration_ticks == 62500U);
-    assert(segment.remaining_delay == segment_initial_delay);
-    assert(remaining_delay == segment_initial_delay - 62500U);
-    assert(prepared.interpolation.completed == 0U);
-
-    while (remaining_delay > 62500U) {
-        saved_delay = remaining_delay;
-        assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-        assert(segment.total_steps == 0U && segment.duration_ticks == 62500U);
-        assert(remaining_delay == saved_delay - 62500U);
-    }
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.total_steps == 1U);
-    assert(prepared.interpolation.completed == 1U);
-
-    assert(STEPPER_PrepareMove(
-        axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
-        1000.0, 100.0, 6250000U, &prepared));
-    remaining_delay = 62501U;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 62251U && segment.total_steps == 0U);
-    assert(remaining_delay == 250U);
-
+    /* A step interval is never split: a 200-step move at 1000.2 steps/s
+     * (6249 ticks) fills the 62500-tick budget with 11 whole steps. */
     assert(STEPPER_PrepareMove(
         axis, (const int32_t[AXIS_COUNT]){200, 0, 0, 0},
         1000.2, 1000000000.0, 6250000U, &prepared));
     assert(prepared.ramp.step_delay == 6249);
-    remaining_delay = 32U;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 62272U && segment.total_steps == 10U);
-    assert(remaining_delay == 250U);
+    assert(STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 11U);
+    assert(segment.step_delays[10] == 6249U && prepared.interpolation.completed == 11U);
 
+    /* A slow first step longer than the budget is a one-step segment. */
     assert(STEPPER_PrepareMove(
         axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
         1000.0, 100.0, 6250000U, &prepared));
-    remaining_delay = 62500U;
-    assert(STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 62500U && segment.total_steps == 1U);
+    uint32_t segment_initial_delay = (uint32_t)prepared.ramp.step_delay;
+    assert(segment_initial_delay > 62500U);
+    assert(STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 1U);
+    assert(segment.step_delays[0] == segment_initial_delay);
     assert(prepared.interpolation.completed == 1U);
 
     /* Urgent events or invalid delays leave all producer outputs unchanged. */
-    saved_delay = remaining_delay;
+    int32_t saved_step_delay = prepared.ramp.step_delay;
     uint32_t saved_completed = prepared.interpolation.completed;
-    segment.duration_ticks = 123U;
+    segment.total_steps = 123U;
     const uint8_t events[] = {EXEC_RESET, EXEC_ALARM, EXEC_FEED_HOLD};
     for (unsigned int i = 0U; i < sizeof(events) / sizeof(events[0]); i++) {
         CNC_ExecuteSet(events[i]);
-        assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-        assert(remaining_delay == saved_delay);
+        assert(!STEPPER_PrepareSegment(&prepared, &segment));
+        assert(prepared.ramp.step_delay == saved_step_delay);
         assert(prepared.interpolation.completed == saved_completed);
-        assert(segment.duration_ticks == 123U);
+        assert(segment.total_steps == 123U);
         (void)CNC_ExecuteTake(events[i]);
     }
-    remaining_delay = 0U;
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 123U);
-    assert(!STEPPER_PrepareSegment(NULL, &remaining_delay, &segment));
-    assert(!STEPPER_PrepareSegment(&prepared, NULL, &segment));
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, NULL));
+    assert(!STEPPER_PrepareSegment(NULL, &segment));
+    assert(!STEPPER_PrepareSegment(&prepared, NULL));
 
-    remaining_delay = 31U;
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(remaining_delay == 31U);
+    prepared.ramp.step_delay = prepared.ramp.min_delay - 1;
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
     assert(prepared.interpolation.completed == saved_completed);
-    assert(segment.duration_ticks == 123U);
+    assert(segment.total_steps == 123U);
+    prepared.ramp.step_delay = 31;
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
+    assert(prepared.ramp.step_delay == 31);
+    assert(segment.total_steps == 123U);
+    prepared.ramp.step_delay = saved_step_delay;
 
     prepared.ramp.state = ACCEL;
     prepared.ramp.accel_count = INT32_MAX - 1;
     prepared.ramp.step_delay = prepared.ramp.min_delay;
     prepared.ramp.max_step_limit = UINT32_MAX;
     prepared.ramp.decel_start = UINT32_MAX;
-    remaining_delay = 32U;
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(remaining_delay == 32U);
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
     assert(prepared.interpolation.completed == saved_completed);
     assert(prepared.ramp.accel_count == INT32_MAX - 1);
-    assert(segment.duration_ticks == 123U);
+    assert(segment.total_steps == 123U);
     prepared.ramp.accel_count = 0;
     prepared.timer_frequency = 12500000U;
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 123U);
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 123U);
     prepared.timer_frequency = 6250000U;
     prepared.ramp.min_delay = 1;
-    assert(!STEPPER_PrepareSegment(&prepared, &remaining_delay, &segment));
-    assert(segment.duration_ticks == 123U);
+    assert(!STEPPER_PrepareSegment(&prepared, &segment));
+    assert(segment.total_steps == 123U);
 
     /* A full or interrupted segment queue must not advance the producer. */
     assert(segment_buffer_init(&buffer));
     assert(STEPPER_PrepareMove(
         axis, (const int32_t[AXIS_COUNT]){200, -100, 60, 0},
         1000.0, 10000.0, 6250000U, &prepared));
-    remaining_delay = (uint32_t)prepared.ramp.step_delay;
     for (unsigned int i = 0U; i < SEGMENT_BUFFER_SIZE - 1U; i++)
-        assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+        assert(STEPPER_ServiceSegments(&buffer, &prepared));
     assert(segment_buffer_count(&buffer, &count) && count == 5U);
-    saved_delay = remaining_delay;
+    saved_step_delay = prepared.ramp.step_delay;
     saved_completed = prepared.interpolation.completed;
-    assert(!STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
-    assert(remaining_delay == saved_delay);
+    assert(!STEPPER_ServiceSegments(&buffer, &prepared));
+    assert(prepared.ramp.step_delay == saved_step_delay);
     assert(prepared.interpolation.completed == saved_completed);
     assert(segment_buffer_count(&buffer, &count) && count == 5U);
     assert(segment_buffer_dequeue(&buffer));
@@ -1146,24 +1060,23 @@ int main(void)
     uint32_t front_step_count = front->ramp.step_count;
     stepper_move_t invalid = prepared;
     invalid.ramp.min_delay = 0;
-    assert(!STEPPER_ServiceSegments(&buffer, &invalid, &remaining_delay));
+    assert(!STEPPER_ServiceSegments(&buffer, &invalid));
     assert(invalid.interpolation.completed == saved_completed);
-    assert(remaining_delay == saved_delay);
+    assert(invalid.ramp.step_delay == saved_step_delay);
     assert(segment_buffer_count(&buffer, &count) && count == 4U);
     assert(segment_buffer_peek(&buffer, &received));
     assert(received == front && received->ramp.step_count == front_step_count);
 
     CNC_ExecuteSet(EXEC_FEED_HOLD);
-    assert(!STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
-    assert(remaining_delay == saved_delay);
+    assert(!STEPPER_ServiceSegments(&buffer, &prepared));
+    assert(prepared.ramp.step_delay == saved_step_delay);
     assert(prepared.interpolation.completed == saved_completed);
     assert(segment_buffer_count(&buffer, &count) && count == 4U);
     (void)CNC_ExecuteTake(EXEC_FEED_HOLD);
-    assert(STEPPER_ServiceSegments(&buffer, &prepared, &remaining_delay));
+    assert(STEPPER_ServiceSegments(&buffer, &prepared));
     assert(segment_buffer_count(&buffer, &count) && count == 5U);
-    assert(!STEPPER_ServiceSegments(NULL, &prepared, &remaining_delay));
-    assert(!STEPPER_ServiceSegments(&buffer, NULL, &remaining_delay));
-    assert(!STEPPER_ServiceSegments(&buffer, &prepared, NULL));
+    assert(!STEPPER_ServiceSegments(NULL, &prepared));
+    assert(!STEPPER_ServiceSegments(&buffer, NULL));
 
     /* Prepare a mixed-direction move and register the two timer callbacks. */
     assert(STEPPER_PrepareMove(axis, axis_steps, 1000.0, 10000.0,
@@ -2685,7 +2598,8 @@ int main(void)
     assert(ramp.state == DECEL && ramp.step_count == 1U);
     assert(ramp.step_delay == unchanged_delay);
 
-    /* Timer callbacks consume queued waits and steps, confirming only fired events. */
+    /* Timer callbacks consume queued steps, confirming only fired events and
+     * moving straight to the next segment's first step after a segment's last. */
     {
         stepper_move_t producer;
         int32_t steps[AXIS_COUNT] = {1000, -500, 250, 0};
@@ -2695,10 +2609,9 @@ int main(void)
         assert(STEPPER_PrepareMove(axis, steps, 1000.0, 10000.0,
                                    6250000U, &producer));
         stepper_interpolation_t expected = producer.interpolation;
-        uint32_t delay = (uint32_t)producer.ramp.step_delay;
         (void)CNC_ExecuteTake(UINT8_MAX);
         assert(segment_buffer_init(&segment_buffer));
-        while (STEPPER_ServiceSegments(&segment_buffer, &producer, &delay)) {}
+        while (STEPPER_ServiceSegments(&segment_buffer, &producer)) {}
         tmr4_start_count = tmr4_stop_count = 0U;
         tmr23_running = false;
         cnc_runtime.state = STATE_CYCLE;
@@ -2711,19 +2624,18 @@ int main(void)
         assert(!STEPPER_BufferedBegin(&initial_ticks));
         TMR23_Start();
         unsigned int steps_fired = 0U;
+        unsigned int segment_changes = 0U;
         for (unsigned int i = 0U; i < 80U; i++) {
-            stepper_segment_result_t pending = segment_buffer.execution.pending;
+            assert(segment_buffer.execution.pending == STEPPER_SEGMENT_STEP);
+            const step_segment_t* fired_segment = segment_buffer.execution.scheduled.segment;
+            uint32_t fired_index = segment_buffer.execution.scheduled.step_index - 1U;
             uint8_t expected_axes = 0U;
-            if (pending == STEPPER_SEGMENT_STEP) {
-                assert(STEPPER_InterpolationNext(&expected, &expected_axes) ==
-                       STEPPER_INTERPOLATION_STEP);
-                assert(expected_axes == segment_buffer.scheduled_axes);
-                for (unsigned int axis_index = 0U; axis_index < AXIS_COUNT; axis_index++) {
-                    if (bit_istrue(expected_axes, bit(axis_index)))
-                        expected_position[axis_index] += producer.direction[axis_index];
-                }
-            } else {
-                assert(pending == STEPPER_SEGMENT_WAIT);
+            assert(STEPPER_InterpolationNext(&expected, &expected_axes) ==
+                   STEPPER_INTERPOLATION_STEP);
+            assert(expected_axes == segment_buffer.scheduled_axes);
+            for (unsigned int axis_index = 0U; axis_index < AXIS_COUNT; axis_index++) {
+                if (bit_istrue(expected_axes, bit(axis_index)))
+                    expected_position[axis_index] += producer.direction[axis_index];
             }
             LATDSET = LATFSET = 0U;
             core_timer_count += (CORE_TIMER_FREQUENCY / 1000000U) *
@@ -2731,22 +2643,25 @@ int main(void)
             tmr23_callback(0U, tmr23_context);
             assert(TMR23_IsRunning());
             assert(bit_isfalse(cnc_runtime.execute, EXEC_ALARM));
-            assert(tmr23_period + 1U ==
-                   segment_buffer.execution.scheduled.elapsed_ticks -
-                   segment_buffer.execution.confirmed.elapsed_ticks);
-            if (pending == STEPPER_SEGMENT_STEP) {
-                assert(TMR4_IsRunning());
-                assert((LATDSET != 0U) == bit_istrue(expected_axes, bit(AXIS_X)));
-                for (unsigned int axis_index = 0U; axis_index < AXIS_COUNT; axis_index++)
-                    assert(cnc_runtime.position_steps[axis_index] == expected_position[axis_index]);
-                steps_fired++;
-                tmr4_callback(0U, tmr4_context);
+            assert(segment_buffer.execution.pending == STEPPER_SEGMENT_STEP);
+            const stepper_segment_cursor_t* next_step = &segment_buffer.execution.scheduled;
+            if (fired_index + 1U == fired_segment->total_steps) {
+                assert(next_step->segment != fired_segment && next_step->step_index == 1U);
+                segment_changes++;
             } else {
-                assert(!TMR4_IsRunning());
+                assert(next_step->segment == fired_segment &&
+                       next_step->step_index == fired_index + 2U);
             }
-            while (STEPPER_ServiceSegments(&segment_buffer, &producer, &delay)) {}
+            assert(tmr23_period + 1U == next_step->segment->step_delays[next_step->step_index - 1U]);
+            assert(TMR4_IsRunning());
+            assert((LATDSET != 0U) == bit_istrue(expected_axes, bit(AXIS_X)));
+            for (unsigned int axis_index = 0U; axis_index < AXIS_COUNT; axis_index++)
+                assert(cnc_runtime.position_steps[axis_index] == expected_position[axis_index]);
+            steps_fired++;
+            tmr4_callback(0U, tmr4_context);
+            while (STEPPER_ServiceSegments(&segment_buffer, &producer)) {}
         }
-        assert(steps_fired > 0U);
+        assert(steps_fired > 0U && segment_changes > 0U);
         uint32_t confirmed = segment_buffer.execution.confirmed.interpolation.completed;
         int32_t position = cnc_runtime.position_steps[AXIS_X];
         CNC_ExecuteSet(EXEC_RESET);
@@ -2770,11 +2685,9 @@ int main(void)
             axis, (const int32_t[AXIS_COUNT]){-1, 0, 0, 0},
             1000.0, 1000.0, 1000.0, 10000.0, 6250000U, &second));
         assert(segment_buffer_init(&segment_buffer));
-        uint32_t first_delay = (uint32_t)first.ramp.step_delay;
-        uint32_t second_delay = (uint32_t)second.ramp.step_delay;
-        assert(STEPPER_PrepareSegment(&first, &first_delay, &segment));
+        assert(STEPPER_PrepareSegment(&first, &segment));
         assert(segment_buffer_enqueue(&segment_buffer, &segment));
-        assert(STEPPER_PrepareSegment(&second, &second_delay, &segment));
+        assert(STEPPER_PrepareSegment(&second, &segment));
         assert(segment_buffer_enqueue(&segment_buffer, &segment));
         settings.step_direction_invert = 0U;
         assert(STEPPER_SetDirections(&first, settings.step_direction_invert));
@@ -2824,16 +2737,25 @@ int main(void)
     /* Running out of buffered events stops the timer and raises an alarm. */
     {
         stepper_move_t producer;
-        assert(STEPPER_PrepareMove(axis, (const int32_t[AXIS_COUNT]){1, 0, 0, 0},
-                                   10.0, 100.0, 6250000U, &producer));
-        uint32_t delay = (uint32_t)producer.ramp.step_delay;
+        assert(STEPPER_PrepareMove(axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
+                                   1000.0, 10000.0, 6250000U, &producer));
         assert(segment_buffer_init(&segment_buffer));
-        assert(STEPPER_ServiceSegments(&segment_buffer, &producer, &delay));
+        assert(STEPPER_ServiceSegments(&segment_buffer, &producer));
+        assert(producer.ramp.state != STOP);
+        const uint32_t queued_steps = segment_buffer.blocks[0].total_steps;
         uint32_t ticks;
         assert(STEPPER_BufferedBegin(&ticks));
-        assert(segment_buffer.execution.pending == STEPPER_SEGMENT_WAIT);
+        assert(segment_buffer.execution.pending == STEPPER_SEGMENT_STEP);
         TMR23_Start();
-        tmr23_callback(0U, tmr23_context);
+        for (uint32_t i = 0U; i < queued_steps; i++) {
+            assert(TMR23_IsRunning());
+            assert(bit_isfalse(cnc_runtime.execute, EXEC_ALARM));
+            core_timer_count += (CORE_TIMER_FREQUENCY / 1000000U) *
+                                STEPPER_MIN_STEP_LOW_US;
+            tmr23_callback(0U, tmr23_context);
+            if (TMR4_IsRunning())
+                tmr4_callback(0U, tmr4_context);
+        }
         assert(!TMR23_IsRunning());
         assert(bit_istrue(cnc_runtime.execute, EXEC_ALARM));
         STEPPER_StopMove();
@@ -2845,9 +2767,8 @@ int main(void)
         stepper_move_t producer;
         assert(STEPPER_PrepareMove(axis, (const int32_t[AXIS_COUNT]){10, 0, 0, 0},
                                    1000.0, 10000.0, 6250000U, &producer));
-        uint32_t delay = (uint32_t)producer.ramp.step_delay;
         assert(segment_buffer_init(&segment_buffer));
-        assert(STEPPER_ServiceSegments(&segment_buffer, &producer, &delay));
+        assert(STEPPER_ServiceSegments(&segment_buffer, &producer));
         uint32_t ticks;
         assert(STEPPER_BufferedBegin(&ticks));
         uint32_t confirmed = segment_buffer.execution.confirmed.interpolation.completed;

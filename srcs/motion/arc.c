@@ -8,8 +8,8 @@
 #define ARC_TWO_PI              6.28318530717958647692f
 
 bool ARC_Prepare(arc_t* arc, const gcode_motion_block* block,
-                 const float start[AXIS_COUNT], const float target[AXIS_COUNT],
-                 float tolerance)
+                const float start[AXIS_COUNT], const float target[AXIS_COUNT],
+                float tolerance)
 {
     if (arc == NULL || block == NULL || start == NULL || target == NULL ||
         !isfinite(tolerance) || tolerance <= 0.0f)
